@@ -148,10 +148,11 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
           )}
         </div>
 
-        {/* Portal Target for all Bottom Sheets - Covers Entire Device Screen */}
+        {/* Portal Target for all Bottom Sheets - Covers Entire Device Screen. Sheets sit outside the screen canvas, so they get the same safe areas */}
         <div
           id="mobile-sheet-portal"
           className="absolute inset-0 z-40 pointer-events-none overflow-hidden"
+          style={immersive ? ({ '--safe-top': '40px', '--safe-bottom': '0px' } as React.CSSProperties) : undefined}
         />
       </div>
     </div>

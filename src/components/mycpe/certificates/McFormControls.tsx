@@ -37,7 +37,8 @@ const AI_FACTS = [
 ] as const;
 
 /** Tap to see what it means */
-export const AiTag: React.FC = () => {
+/** prominent: stands out on a tinted note; the default stays quiet next to form labels */
+export const AiTag: React.FC<{ prominent?: boolean }> = ({ prominent }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -46,9 +47,13 @@ export const AiTag: React.FC = () => {
         aria-haspopup="dialog"
         aria-label="AI-filled, what this means"
         onClick={() => setOpen(true)}
-        className="relative pointer-events-auto h-[18px] px-1.5 rounded-full bg-mc-primary-tint text-[10.5px] font-semibold text-mc-indigo inline-flex items-center gap-1 shrink-0 align-middle active:bg-mc-primary-soft cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-2.5"
+        className={`relative pointer-events-auto rounded-full inline-flex items-center gap-1 shrink-0 align-middle font-semibold cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-2.5 ${
+          prominent
+            ? 'h-5 px-2 border border-[#C4BAF7] bg-linear-to-r from-[#F1EDFF] to-[#E6E0FE] text-[11px] text-mc-primary shadow-[0_1px_2px_rgba(105,65,198,0.12)] active:from-[#E6E0FE] active:to-[#DCD4FD]'
+            : 'h-[18px] px-1.5 bg-mc-primary-tint text-[10.5px] text-mc-indigo active:bg-mc-primary-soft'
+        }`}
       >
-        <Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
+        <Sparkles className={prominent ? 'w-3 h-3' : 'w-2.5 h-2.5'} aria-hidden="true" />
         AI-filled
       </button>
       <BottomSheet isOpen={open} onClose={() => setOpen(false)} maxHeight="max-h-[82%]" className="font-mc text-mc-ink">
@@ -337,7 +342,12 @@ const useSearch = (isOpen: boolean, options: string[]) => {
   const listRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
-    if (isOpen) setHeight(listRef.current?.clientHeight ?? 0);
+    if (!isOpen) return;
+    const box = listRef.current;
+    setHeight(box?.clientHeight ?? 0);
+    // Opens on what's already chosen, so it can be seen
+    const chosen = box?.querySelector<HTMLElement>('[aria-checked=true]');
+    if (box && chosen) box.scrollTop = chosen.offsetTop - box.offsetTop - (box.clientHeight - chosen.offsetHeight) / 2;
   }, [isOpen]);
   const q = query.trim().toLowerCase();
   return { query, setQuery, listRef, listStyle: { minHeight: q ? height : undefined }, list: options.filter((o) => o.toLowerCase().includes(q)) };

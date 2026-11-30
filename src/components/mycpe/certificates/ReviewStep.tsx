@@ -9,7 +9,7 @@ import { CertificateTabs, CourseHeader } from './CertificateTabs';
 import { fillBlanks } from './certQuickFill';
 import { FinalCheck } from './FinalCheck';
 import { scrollToError, useKeyboardRoom } from './formScroll';
-import { McConfirm, McErrorText } from './McFormControls';
+import { McConfirm } from './McFormControls';
 import { SessionPage } from './SessionPage';
 
 interface ReviewStepProps {
@@ -31,6 +31,8 @@ interface ReviewStepProps {
   onManual: (id: string) => void;
   onConfirm: (c: McConfirm) => void;
   onSubmit: () => void;
+  /** Add Certificate Manually: one certificate, typed in, with its file picked in the form */
+  manual?: { onPick: (f: File) => void; onRetry: () => void; onSampleFile: () => void };
 }
 
 /** One certificate at a time with the tabs as a map, then a final check */
@@ -43,7 +45,6 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const scrolls = useRef<Record<string, number>>({});
   const [checking, setChecking] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const [agreeError, setAgreeError] = useState(false);
   const [openSession, setOpenSession] = useState<{ id: string; isNew?: boolean; errorKey?: string } | null>(null);
   useKeyboardRoom(scrollRef);
 
@@ -66,7 +67,6 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   // Confirmed again for whatever is about to be submitted
   useEffect(() => {
     setAgreed(false);
-    setAgreeError(false);
   }, [final, total]);
 
   // Back from a session: its card has the focus and is in view
@@ -86,7 +86,15 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   }, [openSession]);
 
   // Studio Quick Fill: blanks of the certificate on screen
-  useQuickFill(current && current.source !== 'failed' && !final ? () => change(fillBlanks(current)) : undefined);
+  useQuickFill(
+    current && current.source !== 'failed' && !final
+      ? () => {
+          // Manual: a sample file too, when none is in yet
+          if (p.manual && !['uploaded', 'uploading'].includes(fileOf(current.id).status)) p.manual.onSampleFile();
+          change(fillBlanks(current));
+        }
+      : undefined
+  );
 
   if (!current) return null;
   const c = current;
@@ -97,7 +105,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const invalid = c.flagged.length ? validateCertificate(c, file).filter((e) => c.flagged.includes(e.key)) : [];
   const errors = Object.fromEntries(invalid.map((e) => [e.key, e.message]));
   const errorSessions = [...new Set(invalid.flatMap((e) => e.sessionId ?? []))];
-  const titleOf = (x: Certificate) => x.title.trim() || fileOf(x.id).name;
+  const titleOf = (x: Certificate) => x.title.trim() || fileOf(x.id).name || 'New Certificate';
 
   function change(next: Certificate, edited?: AiField) {
     const keys = validateCertificate(next, fileOf(next.id)).map((e) => e.key);
@@ -131,8 +139,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const main = () => {
     if (failed) return p.onRetry(c.id);
     if (final) {
+      // Submit stays disabled until the details are confirmed
       if (agreed) p.onSubmit();
-      else setAgreeError(true);
       return;
     }
     if (!confirmReview()) return;
@@ -165,7 +173,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
     <>
       <div className="flex-1 min-h-0 flex flex-col" inert={Boolean(session) || p.viewing}>
         <McPageHeader
-          title={final ? 'Final Check' : 'Review Certificates'}
+          title={final ? 'Review & Submit' : p.manual ? 'Add Certificate Manually' : 'Review Certificates'}
           onBack={() => {
             if (p.submitting) return;
             if (final) setChecking(false);
@@ -183,7 +191,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 onSelect={open}
               />
             )}
-            <CourseHeader title={titleOf(c)} meta={meta} onView={() => p.onView(c.id)} />
+            {!p.manual && <CourseHeader title={titleOf(c)} meta={meta} onView={() => p.onView(c.id)} />}
           </div>
         )}
 
@@ -199,7 +207,11 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
           }}
           className={`flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-6 ${final ? 'pt-4 bg-mc-page' : 'pt-3'}`}
         >
-          {!final && <p className="mb-4 text-sm leading-5 text-mc-text">Review and confirm the details of your uploaded certificates.</p>}
+          {!final && (
+            <p className="mb-4 text-sm leading-5 text-mc-text">
+              {p.manual ? 'Upload your certificate and enter its details exactly as they appear on it.' : 'Review and confirm the details of your uploaded certificates.'}
+            </p>
+          )}
           {final ? (
             <FinalCheck certificates={certificates} warningsOf={warningsOf} onEdit={open} />
           ) : failed ? (
@@ -230,6 +242,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 });
               }}
               onConfirm={p.onConfirm}
+              manual={p.manual}
             />
           )}
         </div>
@@ -247,18 +260,13 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 type="button"
                 role="checkbox"
                 aria-checked={agreed}
-                aria-describedby={agreeError ? `${panelId}-agree` : undefined}
                 disabled={p.submitting}
-                onClick={() => {
-                  setAgreed((a) => !a);
-                  setAgreeError(false);
-                }}
+                onClick={() => setAgreed((a) => !a)}
                 className="w-full min-h-11 flex items-center gap-2.5 text-left text-[13px] leading-[18px] text-mc-ink-2 cursor-pointer"
               >
                 <McCheckBox checked={agreed} />
                 I confirm that these details match my {total === 1 ? 'certificate' : 'certificates'}.
               </button>
-              <McErrorText id={`${panelId}-agree`} message={agreeError ? 'Please confirm before submitting.' : undefined} />
             </div>
           )}
           {total > 1 && !final && (
@@ -273,7 +281,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
               </span>
             </div>
           )}
-          <McButton disabled={busy} aria-busy={busy} onClick={main}>
+          <McButton disabled={busy || (final && !agreed)} aria-busy={busy} onClick={main}>
             {busy && <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {label}
           </McButton>

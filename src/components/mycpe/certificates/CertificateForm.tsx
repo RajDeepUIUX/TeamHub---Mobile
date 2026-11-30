@@ -26,6 +26,7 @@ import { FileBadge } from './CertificateViewer';
 import { CourseSessions } from './CourseSessions';
 import { McConfirm, McDateSheet, McErrorText, McMultiSheet, McPickField, McSingleSheet, McTextField, McYesNo, removeQualifications, useFloating, useStack } from './McFormControls';
 import { QualificationCredits } from './QualificationCredits';
+import { ManualFileField } from './ManualFileField';
 import { useLicenseOptions } from './certLicenses';
 
 /** Worth checking, but doesn't stop anyone */
@@ -92,6 +93,8 @@ interface CertificateFormProps {
   onView: () => void;
   onRemove: () => void;
   onConfirm: (c: McConfirm) => void;
+  /** Add Certificate Manually: the file is picked here, at the top */
+  manual?: { onPick: (f: File) => void; onRetry: () => void };
 }
 
 export const CertificateForm: React.FC<CertificateFormProps> = ({
@@ -106,6 +109,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   onView,
   onRemove,
   onConfirm,
+  manual,
 }) => {
   const [sheet, setSheet] = useState<'date' | 'delivery' | 'learning' | 'provider' | 'quals' | null>(null);
   const close = () => setSheet(null);
@@ -131,11 +135,16 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   /** Method / learning / sessions changes that would remove entered session details ask first; Cancel keeps everything */
   const restructure = (next: Certificate, edited: AiField) => {
     if (!losesSessions(c, next)) return onChange(next, edited);
+    // Says plainly what's lost: the new method has no sessions, so the ones added are deleted
+    const n = plural(c.sessions.length, 'session');
+    const to = edited === 'multiple' ? null : (edited === 'learning' ? next.learning : next.delivery) || next.delivery;
     onConfirm({
-      title: 'Change the certificate structure?',
-      text: `This certificate will no longer have course sessions. The ${plural(c.sessions.length, 'session')} you've entered, with their dates, qualifications and credits, will be removed.`,
-      confirmLabel: 'Change',
-      cancelLabel: 'Keep Sessions',
+      title: 'Remove course sessions?',
+      text: to
+        ? `${to} doesn't have course sessions. If you change to it, the ${n} you've added will be removed, along with their dates, qualifications and credits.`
+        : `If you choose No, the ${n} you've added will be removed, along with their dates, qualifications and credits.`,
+      confirmLabel: 'Remove Sessions',
+      cancelLabel: 'Cancel',
       onConfirm: () => onChange(next, edited),
     });
   };
@@ -151,6 +160,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   return (
     <div className={`space-y-6 ${floating ? 'pt-2' : ''}`}>
       <Warnings list={warnings} />
+      {manual && <ManualFileField file={file} error={errors.file} onPick={manual.onPick} onRetry={manual.onRetry} onView={onView} />}
       {unidentified.length > 0 && (
         <p className="p-3 rounded-xl bg-white border border-mc-line-strong flex items-start gap-2 text-[13px] leading-[18px] text-mc-text">
           <CircleAlert className="w-4 h-4 mt-px shrink-0 text-mc-muted" aria-hidden="true" />
@@ -204,17 +214,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
             onOpen={() => setSheet('learning')}
           />
         )}
-        <McPickField
-          label="Continuing Education Provider"
-          required
-          ai={ai('provider')}
-          value={c.provider ?? ''}
-          placeholder="Select provider"
-          error={errors.provider}
-          errorKey="provider"
-          onOpen={() => setSheet('provider')}
-        />
-        {/* Right above what it decides: course sessions or license selection */}
+        {/* Asked right after the learning method it depends on */}
         {asksSessions(c) && (
           <McYesNo
             label="Does this certificate include multiple sessions?"
@@ -225,6 +225,16 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
             onChange={(v) => restructure(setMultiple(c, v), 'multiple')}
           />
         )}
+        <McPickField
+          label="Continuing Education Provider"
+          required
+          ai={ai('provider')}
+          value={c.provider ?? ''}
+          placeholder="Select provider"
+          error={errors.provider}
+          errorKey="provider"
+          onOpen={() => setSheet('provider')}
+        />
         {!sessions && (
           <McPickField
             label="License Selection"
@@ -260,6 +270,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         </section>
       )}
 
+      {!manual && (
       <section data-error-key="file" aria-label="Uploaded Certificate">
         <h3 className="mb-2 text-[15px] leading-5 font-semibold text-mc-ink">Uploaded Certificate</h3>
         <button
@@ -279,8 +290,9 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         </button>
         <McErrorText message={errors.file} />
       </section>
+      )}
 
-      <RemoveCertificate onRemove={onRemove} />
+      {!manual && <RemoveCertificate onRemove={onRemove} />}
 
       <McDateSheet
         isOpen={sheet === 'date'}

@@ -1,14 +1,15 @@
 import React, { useRef } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
-/** White header with a back arrow and a centred title */
-export const McPageHeader: React.FC<{ title: string; onBack: () => void }> = ({ title, onBack }) => (
+/** White header with a back arrow, a centred title and an optional action on the right */
+export const McPageHeader: React.FC<{ title: string; onBack: () => void; action?: React.ReactNode }> = ({ title, onBack, action }) => (
   <header className="shrink-0 bg-white" style={{ paddingTop: 'var(--safe-top)' }}>
     <div className="relative h-[54px] flex items-center px-4">
       <button type="button" onClick={onBack} className="-ml-3 w-12 h-12 flex items-center justify-center text-mc-text cursor-pointer" aria-label="Back">
         <ChevronLeft className="w-6 h-6 stroke-[1.4]" />
       </button>
-      <h1 className="absolute inset-x-14 text-center text-base font-medium text-mc-ink-2 truncate pointer-events-none">{title}</h1>
+      <h1 className={`absolute ${action ? "inset-x-20" : "inset-x-14"} text-center text-base font-medium text-mc-ink-2 truncate pointer-events-none`}>{title}</h1>
+      {action && <div className="ml-auto -mr-2 relative">{action}</div>}
     </div>
   </header>
 );

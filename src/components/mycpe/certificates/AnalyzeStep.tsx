@@ -175,7 +175,7 @@ export const AnalyzeStep: React.FC<AnalyzeStepProps> = ({ files, analysis, onRet
           <p className="mt-4 px-3.5 py-3 rounded-xl bg-mc-primary-tint text-[13px] leading-5 text-mc-text">
             <span className="font-semibold text-mc-ink-2">Note:</span> Fields where AI has successfully fetched the data show an{' '}
             <span className="px-0.5 rounded-full bg-white inline-flex align-middle">
-              <AiTag />
+              <AiTag prominent />
             </span>{' '}
             tag.
           </p>

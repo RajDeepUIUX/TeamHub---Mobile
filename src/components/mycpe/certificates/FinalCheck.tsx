@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Certificate, creditSummary, formatCredits, formatDate, isSessionMode, learningMethodsFor, plural } from './certModel';
+import { Certificate, creditSummary, formatCredits, formatDate, isSessionMode, learningMethodsFor, plural, totalCredits } from './certModel';
 import { Warnings } from './CertificateForm';
 import { StatusText } from './CertificateTabs';
 
@@ -29,14 +29,31 @@ export const FinalCheck: React.FC<{ certificates: Certificate[]; warningsOf: (c:
             </span>
             <ChevronRight className="w-5 h-5 mx-1 shrink-0 text-mc-muted" aria-hidden="true" />
           </span>
-          <span className="block mx-3.5 py-2.5 border-t border-mc-line space-y-1">
-            {creditSummary(c).map((q) => (
-              <span key={q.qualification} className="flex justify-between gap-3 text-[13px] leading-5">
-                <span className="min-w-0 text-mc-text break-words">{q.qualification}</span>
-                <span className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{formatCredits(q.credits)}</span>
-              </span>
-            ))}
-          </span>
+          {isSessionMode(c) ? (
+            // Conference / event: each session with its own credits
+            <span className="block mx-3.5 pt-2.5 pb-3 border-t border-mc-line space-y-2">
+              {c.sessions.map((s, n) => (
+                <span key={s.id} className="block px-3 py-2.5 rounded-lg border border-[#DAD5F9] bg-[#F8F7FE]">
+                  <span className="block text-[13px] leading-5 font-semibold text-mc-ink-2 truncate">
+                    Session {n + 1}
+                    {s.name.trim() && ` – ${s.name.trim()}`}
+                  </span>
+                  <span className="block text-xs leading-4 text-mc-muted">{formatDate(s.date)}</span>
+                  <span className="mt-2 pt-2 block border-t border-[#E6E2FB] space-y-1">
+                    {s.allocations.map((a) => (
+                      <Line key={a.id} name={a.qualification} credits={totalCredits(a)} />
+                    ))}
+                  </span>
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="block mx-3.5 py-2.5 border-t border-mc-line space-y-1">
+              {creditSummary(c).map((q) => (
+                <Line key={q.qualification} name={q.qualification} credits={q.credits} />
+              ))}
+            </span>
+          )}
         </button>
         {warningsOf(c).length > 0 && (
           <div className="mt-2">
@@ -46,4 +63,11 @@ export const FinalCheck: React.FC<{ certificates: Certificate[]; warningsOf: (c:
       </li>
     ))}
   </ul>
+);
+
+const Line: React.FC<{ name: string; credits: number }> = ({ name, credits }) => (
+  <span className="flex justify-between gap-3 text-[13px] leading-5">
+    <span className="min-w-0 text-mc-text break-words">{name}</span>
+    <span className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{formatCredits(credits)}</span>
+  </span>
 );

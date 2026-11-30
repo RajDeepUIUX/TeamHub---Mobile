@@ -81,7 +81,8 @@ export interface CertFile {
   blob?: Blob;
   /** Same content, same hash */
   hash?: string;
-  status: 'uploading' | 'uploaded' | 'error';
+  /** empty: Add Certificate Manually, before a file is picked */
+  status: 'empty' | 'uploading' | 'uploaded' | 'error';
   error?: UploadError;
 }
 
@@ -392,11 +393,14 @@ export interface SubmittedCertificate {
   delivery: string;
   learning: string | null;
   dates: string[];
-  sessions: { name: string; date: string }[];
+  /** Conference / event: each session with its own credits */
+  sessions: { name: string; date: string; credits: { qualification: string; credits: number }[] }[];
   credits: { qualification: string; credits: number }[];
   submittedOn: string;
   fileName: string;
   hash?: string;
+  /** What was reviewed, so Edit can open it again */
+  source: { certificate: Certificate; file: CertFile };
 }
 export const toSubmitted = (c: Certificate, file: CertFile): SubmittedCertificate => ({
   id: c.id,
@@ -405,9 +409,10 @@ export const toSubmitted = (c: Certificate, file: CertFile): SubmittedCertificat
   delivery: c.delivery ?? '',
   learning: learningMethodsFor(c.delivery).length ? c.learning : null,
   dates: [...new Set(datesOf(c))].sort(),
-  sessions: isSessionMode(c) ? c.sessions.map((x) => ({ name: x.name.trim(), date: x.date })) : [],
+  sessions: isSessionMode(c) ? c.sessions.map((x) => ({ name: x.name.trim(), date: x.date, credits: x.allocations.map((a) => ({ qualification: a.qualification, credits: totalCredits(a) })) })) : [],
   credits: creditSummary(c),
   submittedOn: today(),
   fileName: file.name,
   hash: file.hash,
+  source: { certificate: c, file: { ...file, url: undefined } },
 });
