@@ -1,53 +1,54 @@
-import React, { useMemo, useState } from 'react';
-import { CalendarDays, ChevronRight, FileCheck2, Mail, MonitorPlay, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Download, FileText, Mail, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { CertificateIcon, NoCertificatesArt } from '../common/McIcons';
 import { McPageHeader } from '../common/McPage';
 import { BottomSheet } from '../../common/BottomSheet';
-import { formatCredits, formatDate, plural, SubmittedCertificate, today } from '../certificates/certModel';
-import { McConfirmSheet, McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
+import { plural } from '../certificates/certModel';
+import { CertificateViewer } from '../certificates/CertificateViewer';
+import { McConfirm, McConfirmSheet, McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
+import { CardSkeleton, CertificateCard } from './CertificateCard';
+import { CertificateDetails } from './CertificateDetails';
+import { appliedChips, filterCount, Filters, FilterSheet, matches, matchesQuery, NO_FILTERS } from './CertificateFilters';
+import { ActionSheet, DownloadSheet, IrsDetails, IrsFixSheet, McToast, McToastData, SheetAction } from './CertificateSheets';
+import { CreditCertificate, CreditSession } from './creditData';
 
 const OPTIONS = [
-  { title: 'Upload & Auto-Fill with AI', text: "Snap or upload your certificate. We'll read the title, hours, and date for you.", icon: CertificateIcon, recommended: true },
-  { title: 'Add Certificate Manually', text: 'Type in course name, No. of credits, and many more.', icon: Pencil },
+  { title: 'Upload & Auto-Fill with AI', text: 'Upload or capture your certificates. AI extracts available details for your review.', icon: CertificateIcon, recommended: true },
+  { title: 'Add Certificate Manually', text: 'Enter certificate details, qualifications and credits manually.', icon: Pencil },
   { title: 'Forward by email', text: "Forward your certificate to your private MY-CPE inbox and we'll add it automatically.", icon: Mail },
 ];
 
-/** Completion date filter: how far back */
-const PERIODS = [
-  { id: 'all', label: 'Any time', days: 0 },
-  { id: '30', label: 'Last 30 days', days: 30 },
-  { id: '180', label: 'Last 6 months', days: 180 },
-  { id: '365', label: 'Last 12 months', days: 365 },
-] as const;
-type PeriodId = (typeof PERIODS)[number]['id'];
-
-interface Filters {
-  qualifications: string[];
-  delivery: string[];
-  period: PeriodId;
-}
-const NO_FILTERS: Filters = { qualifications: [], delivery: [], period: 'all' };
-const filterCount = (f: Filters) => f.qualifications.length + f.delivery.length + (f.period === 'all' ? 0 : 1);
-
-/**
- * First visit (nothing added yet): empty state with the ways to add a certificate.
- * Once something is added: the list, with search and filters, and Add in the header for the same ways.
- */
-export const McCreditCertificates: React.FC<{
-  submitted: SubmittedCertificate[];
+interface Props {
+  certificates: CreditCertificate[];
+  /** The top page: anything opened from here (session edit) comes back to its details */
+  active: boolean;
+  account: { firstName: string; lastName: string };
+  /** Feedback from screens opened from here (saved, deleted, evaluation done) */
+  notice: McToastData | null;
   onBack: () => void;
   onOpen: (title: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
-}> = ({ submitted, onBack, onOpen, onEdit, onDelete }) => {
+  onEditSession: (id: string, sessionId: string) => void;
+  onDeleteSession: (id: string, sessionId: string) => void;
+  onComplete: (id: string) => void;
+  /** Error message, or null once the IRS resubmission was accepted */
+  onResubmitIrs: (id: string, d: IrsDetails) => Promise<string | null>;
+}
+
+/**
+ * MYCPE ONE, firm-issued and imported certificates in one list: search, filters, details, downloads and bulk selection.
+ * With none at all (first visit): the ways to add one.
+ */
+export const McCreditCertificates: React.FC<Props> = (p) => {
   const [adding, setAdding] = useState(false);
-  const listed = submitted.length > 0;
+  const listed = p.certificates.length > 0;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-[#FAFBFC]">
+    <div className="relative flex-1 min-h-0 flex flex-col bg-[#FAFBFC]">
       <McPageHeader
         title="Credit Certificates"
-        onBack={onBack}
+        onBack={p.onBack}
         action={
           listed && (
             <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className="h-12 px-2 flex items-center gap-1 text-[15px] font-semibold text-mc-primary cursor-pointer active:opacity-70">
@@ -58,7 +59,7 @@ export const McCreditCertificates: React.FC<{
         }
       />
       {listed ? (
-        <CertificateList certificates={submitted} onEdit={onEdit} onDelete={onDelete} />
+        <CertificateList {...p} onAdd={() => setAdding(true)} />
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-[30px]" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
           <NoCertificatesArt className="w-[136px] h-[124px] mx-auto" />
@@ -69,7 +70,7 @@ export const McCreditCertificates: React.FC<{
             that will be available for download here. Keep learning and achieve your goals!
           </p>
           <div className="mt-9">
-            <AddOptions onOpen={onOpen} />
+            <AddOptions onOpen={p.onOpen} />
           </div>
         </div>
       )}
@@ -81,7 +82,7 @@ export const McCreditCertificates: React.FC<{
           <AddOptions
             onOpen={(title) => {
               setAdding(false);
-              onOpen(title);
+              p.onOpen(title);
             }}
           />
         </div>
@@ -121,313 +122,387 @@ const AddOptions: React.FC<{ onOpen: (title: string) => void }> = ({ onOpen }) =
   </div>
 );
 
-const daysAgo = (days: number) => {
-  const d = new Date(`${today()}T00:00:00`);
-  d.setDate(d.getDate() - days);
-  return d.toLocaleDateString('en-CA');
-};
-const lastDate = (c: SubmittedCertificate) => c.dates[c.dates.length - 1] ?? '';
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+// Demo: this one's download fails the first time, to show Retry
+const failsOnce = new Set(['mycpe-estate']);
 
-/** Search, filters and the certificates, latest completion first */
-const CertificateList: React.FC<{ certificates: SubmittedCertificate[]; onEdit: (id: string) => void; onDelete: (id: string) => void }> = ({ certificates, onEdit, onDelete }) => {
-  const [deleting, setDeleting] = useState<SubmittedCertificate | null>(null);
+const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
+  const { certificates } = p;
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [filtering, setFiltering] = useState(false);
-  const [viewing, setViewing] = useState<SubmittedCertificate | null>(null);
+  const [viewing, setViewing] = useState<{ id: string; focus?: 'sessions' } | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [sessionMenu, setSessionMenu] = useState<{ id: string; session: CreditSession; index: number } | null>(null);
+  const [confirm, setConfirm] = useState<McConfirm | null>(null);
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const [fixing, setFixing] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState<string[]>([]);
+  const [toast, setToast] = useState<McToastData | null>(null);
+  const reopen = useRef<string | null>(null);
+  const toastSeq = useRef(0);
 
-  const qualifications = useMemo(() => [...new Set(certificates.flatMap((c) => c.credits.map((q) => q.qualification)))].sort(), [certificates]);
-  const deliveries = useMemo(() => [...new Set(certificates.map((c) => c.delivery).filter(Boolean))].sort(), [certificates]);
+  useEffect(() => {
+    const t = window.setTimeout(() => setLoading(false), 650);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (p.notice) setToast(p.notice);
+  }, [p.notice]);
+  // Back from editing a session: its certificate's details again
+  useEffect(() => {
+    if (!p.active || !reopen.current) return;
+    const id = reopen.current;
+    reopen.current = null;
+    const t = window.setTimeout(() => setViewing({ id, focus: 'sessions' }), 250);
+    return () => window.clearTimeout(t);
+  }, [p.active]);
 
-  const q = query.trim().toLowerCase();
-  const period = PERIODS.find((p) => p.id === filters.period)!;
-  const from = period.days ? daysAgo(period.days) : '';
-  const shown = certificates
-    .filter((c) => !q || c.title.toLowerCase().includes(q) || c.provider.toLowerCase().includes(q))
-    .filter((c) => !filters.qualifications.length || c.credits.some((x) => filters.qualifications.includes(x.qualification)))
-    .filter((c) => !filters.delivery.length || filters.delivery.includes(c.delivery))
-    .filter((c) => !from || c.dates.some((d) => d >= from))
-    .sort((a, b) => lastDate(b).localeCompare(lastDate(a)));
+  const say = (text: string, tone: McToastData['tone'], action?: McToastData['action']) => setToast({ id: ++toastSeq.current, text, tone, action });
+  const find = (id: string | null | undefined) => certificates.find((c) => c.id === id) ?? null;
+
+  const shown = certificates.filter((c) => matchesQuery(c, query) && matches(c, filters)).sort((a, b) => (b.dates.at(-1) ?? '').localeCompare(a.dates.at(-1) ?? ''));
   const count = filterCount(filters);
-  const narrowed = Boolean(q) || count > 0;
+  const chips = appliedChips(filters);
+  const eligible = shown.filter((c) => c.status === 'completed');
+  const picked = selected.filter((id) => eligible.some((c) => c.id === id));
+  const allPicked = eligible.length > 0 && picked.length === eligible.length;
+
+  /* --------------------------------- Downloads --------------------------------- */
+
+  const run = async (key: string, progress: string, done: string, fail?: boolean, retry?: () => void) => {
+    // One at a time for the same thing
+    if (busy.includes(key)) return;
+    setBusy((b) => [...b, key]);
+    say(progress, 'progress');
+    await wait(1300);
+    setBusy((b) => b.filter((x) => x !== key));
+    if (fail) return say("Couldn't download. Check your connection and try again.", 'error', retry && { label: 'Retry', onClick: retry });
+    say(done, 'success');
+  };
+  const download = (c: CreditCertificate, qualification?: string) => {
+    if (c.downloads.length > 1 && !qualification) return setChoosing(c.id);
+    setChoosing(null);
+    const fail = failsOnce.delete(c.id);
+    const file = c.imported?.file;
+    void run(c.id, 'Downloading certificate…', 'Certificate downloaded.', fail, () => download(c, qualification)).then(() => {
+      // The learner's own upload, when this session still has it
+      if (!fail && file?.blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file.blob);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+    });
+  };
+  const bulk = (kind: 'zip' | 'report') =>
+    kind === 'zip'
+      ? run('zip', `Preparing ${plural(picked.length, 'certificate')} (ZIP)…`, `${plural(picked.length, 'certificate')} downloaded as a ZIP file.`)
+      : run('report', 'Preparing your certificate report…', 'Certificate report downloaded.');
+
+  /* ---------------------------------- Actions ---------------------------------- */
+
+  const menuFor = find(menu);
+  const actions: SheetAction[] = menuFor
+    ? [
+        {
+          label: 'Edit Certificate',
+          icon: Pencil,
+          onSelect: () => {
+            setMenu(null);
+            p.onEdit(menuFor.id);
+          },
+        },
+        {
+          label: 'Delete Certificate',
+          icon: Trash2,
+          danger: true,
+          onSelect: () => {
+            setMenu(null);
+            const conference = menuFor.sessions.length > 0;
+            setConfirm({
+              title: 'Delete this certificate?',
+              text: conference
+                ? `“${menuFor.title}” and all its sessions and associated credits will be removed from your Credit Certificates. This can't be undone.`
+                : `“${menuFor.title}” and its credits will be removed from your Credit Certificates. This can't be undone.`,
+              confirmLabel: conference ? 'Delete Certificate' : 'Delete',
+              onConfirm: () => {
+                setSelected((s) => s.filter((x) => x !== menuFor.id));
+                p.onDelete(menuFor.id);
+                say('Certificate deleted.', 'success');
+              },
+            });
+          },
+        },
+      ]
+    : [];
+  const sessionActions: SheetAction[] = sessionMenu
+    ? [
+        {
+          label: 'Edit Session',
+          icon: Pencil,
+          onSelect: () => {
+            const { id, session } = sessionMenu;
+            setSessionMenu(null);
+            setViewing(null);
+            reopen.current = id;
+            p.onEditSession(id, session.id);
+          },
+        },
+        {
+          label: 'Delete Session',
+          icon: Trash2,
+          danger: true,
+          onSelect: () => {
+            const { id, session, index } = sessionMenu;
+            const c = find(id);
+            setSessionMenu(null);
+            const name = session.name || `Session ${index + 1}`;
+            const last = (c?.sessions.length ?? 0) <= 1;
+            setConfirm({
+              title: 'Delete this session?',
+              text: last
+                ? `“${name}” is the only session, so “${c?.title}” will be removed from your Credit Certificates. This can't be undone.`
+                : `“${name}” and its associated credits will be removed from this conference certificate. Other sessions will remain unchanged.`,
+              confirmLabel: 'Delete Session',
+              onConfirm: () => {
+                p.onDeleteSession(id, session.id);
+                say(last ? 'Certificate deleted.' : 'Session deleted.', 'success');
+              },
+            });
+          },
+        },
+      ]
+    : [];
+
+  const viewed = find(viewing?.id);
+  const fixFor = find(fixing);
+  const previewFile = find(previewing)?.imported?.file;
+  const chooseFor = find(choosing);
+
+  const cardProps = (c: CreditCertificate) => ({
+    certificate: c,
+    selecting,
+    selected: selected.includes(c.id),
+    downloading: busy.includes(c.id),
+    onOpen: (focus?: 'sessions') => setViewing({ id: c.id, focus }),
+    onToggle: () => setSelected((s) => (s.includes(c.id) ? s.filter((x) => x !== c.id) : [...s, c.id])),
+    onMenu: () => setMenu(c.id),
+    onDownload: () => download(c),
+    onComplete: () => p.onComplete(c.id),
+    onFixReporting: () => setFixing(c.id),
+  });
 
   return (
     <>
-      <div className="shrink-0 px-4 pt-3 pb-3 flex items-center gap-2 bg-white border-b border-mc-line">
-        <label className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2 focus-within:border-mc-primary">
-          <Search className="w-[18px] h-[18px] shrink-0 text-mc-muted" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by course or provider"
-            aria-label="Search certificates"
-            className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-mc-ink placeholder:text-mc-muted [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <button type="button" onClick={() => setQuery('')} className="-mr-2 w-9 h-9 flex items-center justify-center text-mc-muted cursor-pointer" aria-label="Clear search">
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </label>
-        <button
-          type="button"
-          onClick={() => setFiltering(true)}
-          aria-haspopup="dialog"
-          aria-label={count ? `Filters, ${count} applied` : 'Filters'}
-          className={`relative w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center cursor-pointer active:bg-mc-primary-tint ${
-            count ? 'border-mc-primary bg-mc-primary-tint text-mc-primary' : 'border-mc-line-strong bg-white text-mc-text'
-          }`}
-        >
-          <SlidersHorizontal className="w-5 h-5 stroke-[1.8]" />
-          {count > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-mc-primary text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">{count}</span>
-          )}
-        </button>
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
-        <div className="mb-2.5 min-h-8 flex items-center justify-between gap-3">
-          <p className="text-[13px] leading-5 font-medium text-mc-muted">
-            {narrowed ? `${shown.length} of ${plural(certificates.length, 'certificate')}` : plural(certificates.length, 'certificate')}
-          </p>
-          {narrowed && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setFilters(NO_FILTERS);
-              }}
-              className="h-8 -mr-1 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer"
-            >
-              Clear all
-            </button>
-          )}
+      <div className="shrink-0 px-4 pt-3 pb-3 bg-white border-b border-mc-line">
+        <div className="flex items-center gap-2">
+          <label className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2 focus-within:border-mc-primary">
+            <Search className="w-[18px] h-[18px] shrink-0 text-mc-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by course or provider"
+              aria-label="Search certificates"
+              className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-mc-ink placeholder:text-mc-muted [&::-webkit-search-cancel-button]:hidden select-text"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} className="-mr-2 w-9 h-9 flex items-center justify-center text-mc-muted cursor-pointer" aria-label="Clear search">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </label>
+          <button
+            type="button"
+            onClick={() => setFiltering(true)}
+            aria-haspopup="dialog"
+            aria-label={count ? `Filters, ${count} applied` : 'Filters'}
+            className={`relative w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center cursor-pointer active:bg-mc-primary-tint ${
+              count ? 'border-mc-primary bg-mc-primary-tint text-mc-primary' : 'border-mc-line-strong bg-white text-mc-text'
+            }`}
+          >
+            <SlidersHorizontal className="w-5 h-5 stroke-[1.8]" />
+            {count > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-mc-primary text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">{count}</span>
+            )}
+          </button>
         </div>
-
-        {shown.length ? (
-          <ul className="space-y-3">
-            {shown.map((c) => (
-              <li key={c.id} className="rounded-xl border border-mc-line-strong bg-white overflow-hidden">
-                <button type="button" aria-haspopup="dialog" onClick={() => setViewing(c)} className="w-full px-3.5 pt-3 pb-3 flex items-start gap-2 text-left cursor-pointer active:bg-mc-page">
-                  <span className="flex-1 min-w-0">
-                    <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-mc-primary-tint border border-[#DAD5F9] text-[11px] font-semibold text-mc-primary">
-                      <FileCheck2 className="w-3 h-3" aria-hidden="true" />
-                      Imported Certificate
-                    </span>
-                    <span className="mt-2 block text-[15px] leading-5 font-semibold text-mc-ink-2 line-clamp-2 [overflow-wrap:anywhere]">{c.title}</span>
-                    <span className="mt-1.5 flex items-center gap-1.5 text-[13px] leading-[18px] text-mc-text">
-                      <CalendarDays className="w-3.5 h-3.5 shrink-0 text-mc-muted" aria-hidden="true" />
-                      <span className="truncate">Completed {dateText(c.dates)}</span>
-                    </span>
-                    <span className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-mc-text">
-                      <MonitorPlay className="w-3.5 h-3.5 shrink-0 text-mc-muted" aria-hidden="true" />
-                      <span className="truncate">
-                        {[c.delivery, c.learning].filter(Boolean).join(' · ')}
-                        {c.sessions.length > 0 && ` (${plural(c.sessions.length, 'Session')})`}
-                      </span>
-                    </span>
-                  </span>
-                  <ChevronRight className="w-5 h-5 mt-7 shrink-0 stroke-[1.8] text-[#98A2B3]" aria-hidden="true" />
-                </button>
-                <div className="flex border-t border-mc-line">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(c.id)}
-                    aria-label={`Edit ${c.title}`}
-                    className="flex-1 h-11 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-tint"
-                  >
-                    <Pencil className="w-4 h-4" aria-hidden="true" />
-                    Edit
-                  </button>
-                  <span className="w-px my-2.5 bg-mc-line" aria-hidden="true" />
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(c)}
-                    aria-label={`Delete ${c.title}`}
-                    className="flex-1 h-11 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#D92D20] cursor-pointer active:bg-[#FEF3F2]"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    Delete
-                  </button>
-                </div>
-              </li>
+        {chips.length > 0 && (
+          <div className="mt-2.5 -mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar" aria-label="Applied filters">
+            {chips.map((x) => (
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => setFilters(x.remove(filters))}
+                aria-label={`Remove filter ${x.label}`}
+                className="shrink-0 h-8 pl-3 pr-2 rounded-full border border-mc-primary bg-mc-primary-tint flex items-center gap-1 text-[13px] font-medium text-mc-primary whitespace-nowrap cursor-pointer active:bg-mc-primary-soft"
+              >
+                {x.label}
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
             ))}
-          </ul>
-        ) : (
-          <div className="pt-10 text-center">
-            <p className="text-base leading-6 font-semibold text-mc-ink-2">No certificates found</p>
-            <p className="mt-1 text-sm leading-5 text-mc-muted">Try a different search or change the filters.</p>
+            <button type="button" onClick={() => setFilters({ ...NO_FILTERS, hideNull: filters.hideNull })} className="shrink-0 h-8 px-1 text-[13px] font-semibold text-mc-primary whitespace-nowrap cursor-pointer">
+              Clear All
+            </button>
           </div>
         )}
       </div>
 
-      <FilterSheet
-        open={filtering}
-        value={filters}
-        qualifications={qualifications}
-        deliveries={deliveries}
-        onApply={(f) => {
-          setFilters(f);
-          setFiltering(false);
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-2" style={{ paddingBottom: selecting ? 24 : 'calc(var(--safe-bottom) + 24px)' }}>
+        {!loading && shown.length > 0 && (
+          <div className="mb-2 min-h-10 flex items-center justify-between gap-3">
+            {selecting ? (
+              <>
+                <span className="flex items-center gap-1">
+                  <button type="button" onClick={() => { setSelecting(false); setSelected([]); }} aria-label="Exit selection" className="-ml-2 w-10 h-10 flex items-center justify-center text-mc-text cursor-pointer">
+                    <X className="w-5 h-5" />
+                  </button>
+                  <span className="text-[13px] leading-5 font-semibold text-mc-ink-2" aria-live="polite">
+                    {picked.length} selected
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={!eligible.length}
+                  onClick={() => setSelected(allPicked ? [] : eligible.map((c) => c.id))}
+                  className="h-10 -mr-1 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer disabled:text-mc-muted"
+                >
+                  {allPicked ? 'Deselect All' : `Select All (${eligible.length})`}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-[13px] leading-5 font-medium text-mc-muted">{plural(shown.length, 'certificate')}</p>
+                <button type="button" onClick={() => setSelecting(true)} className="h-10 -mr-1 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer">
+                  Select
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {loading ? (
+          <ul className="pt-2 space-y-3" aria-label="Loading certificates">
+            {[0, 1, 2].map((i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </ul>
+        ) : shown.length ? (
+          <ul className="space-y-3">
+            {shown.map((c) => (
+              <CertificateCard key={c.id} {...cardProps(c)} />
+            ))}
+          </ul>
+        ) : count > 0 ? (
+          <div className="pt-12 text-center">
+            <p className="text-base leading-6 font-semibold text-mc-ink-2">No certificates match your filters.</p>
+            <button
+              type="button"
+              onClick={() => setFilters({ ...NO_FILTERS, hideNull: filters.hideNull })}
+              className="mt-4 h-11 px-5 rounded-xl border border-mc-primary text-[15px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-tint"
+            >
+              Clear Filters
+            </button>
+          </div>
+        ) : (
+          <div className="pt-12 text-center">
+            <p className="text-base leading-6 font-semibold text-mc-ink-2">No certificates found.</p>
+            <p className="mt-1 text-sm leading-5 text-mc-muted">Try searching with a different course or provider name.</p>
+          </div>
+        )}
+      </div>
+
+      {selecting && (
+        <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <button
+            type="button"
+            disabled={!picked.length || busy.includes('zip')}
+            onClick={() => void bulk('zip')}
+            className="w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:bg-mc-primary-soft disabled:text-white disabled:cursor-default"
+          >
+            <Download className="w-5 h-5" aria-hidden="true" />
+            Download Certificates (ZIP)
+          </button>
+          <button
+            type="button"
+            disabled={!picked.length || busy.includes('report')}
+            onClick={() => void bulk('report')}
+            className="w-full h-12 rounded-xl border border-mc-primary text-mc-primary text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:bg-mc-primary-tint disabled:border-mc-line-strong disabled:text-mc-muted disabled:cursor-default"
+          >
+            <FileText className="w-5 h-5" aria-hidden="true" />
+            Download Report
+          </button>
+        </footer>
+      )}
+
+      <FilterSheet open={filtering} value={filters} certificates={certificates} query={query} onApply={(f) => { setFilters(f); setFiltering(false); }} onClose={() => setFiltering(false)} />
+      <CertificateDetails
+        certificate={viewed}
+        focus={viewing?.focus}
+        downloading={viewed ? busy.includes(viewed.id) : false}
+        onClose={() => setViewing(null)}
+        onDownload={() => viewed && download(viewed)}
+        onComplete={() => {
+          if (!viewed) return;
+          setViewing(null);
+          p.onComplete(viewed.id);
         }}
-        onClose={() => setFiltering(false)}
+        onFixReporting={() => viewed && setFixing(viewed.id)}
+        onPreview={() => {
+          if (!viewed) return;
+          setViewing(null);
+          setPreviewing(viewed.id);
+        }}
+        onSessionMenu={(session, index) => viewed && setSessionMenu({ id: viewed.id, session, index })}
       />
-      <SubmittedSheet certificate={viewing} onClose={() => setViewing(null)} />
-      <McConfirmSheet
-        confirm={
-          deleting && {
-            title: 'Delete this certificate?',
-            text: `"${deleting.title}" and its credits will be removed from your Credit Certificates. This can't be undone.`,
-            confirmLabel: 'Delete',
-            cancelLabel: 'Cancel',
-            onConfirm: () => onDelete(deleting.id),
+      <ActionSheet open={menuFor !== null} eyebrow="Certificate" title={menuFor?.title ?? ''} actions={actions} onClose={() => setMenu(null)} />
+      <ActionSheet
+        open={sessionMenu !== null}
+        eyebrow={sessionMenu ? `Session ${sessionMenu.index + 1} · ${find(sessionMenu.id)?.title ?? ''}` : ''}
+        title={sessionMenu?.session.name || `Session ${(sessionMenu?.index ?? 0) + 1}`}
+        actions={sessionActions}
+        onClose={() => setSessionMenu(null)}
+      />
+      <DownloadSheet
+        open={chooseFor !== null}
+        title={chooseFor?.title ?? ''}
+        qualifications={chooseFor?.downloads ?? []}
+        busy={null}
+        onPick={(q) => chooseFor && download(chooseFor, q)}
+        onClose={() => setChoosing(null)}
+      />
+      <IrsFixSheet
+        open={fixFor !== null && fixFor.reporting?.state === 'failed'}
+        initial={{ firstName: p.account.firstName, lastName: p.account.lastName, ptin: fixFor?.reporting && 'ptin' in fixFor.reporting ? fixFor.reporting.ptin : '' }}
+        onClose={() => setFixing(null)}
+        onSubmit={async (d) => {
+          if (!fixFor) return null;
+          const error = await p.onResubmitIrs(fixFor.id, d);
+          if (!error) {
+            setFixing(null);
+            say("Details sent to the IRS. We'll update the reporting status once the IRS confirms.", 'success');
           }
-        }
-        onClose={() => setDeleting(null)}
+          return error;
+        }}
       />
+      <McConfirmSheet confirm={confirm} onClose={() => setConfirm(null)} />
+      {previewFile && (
+        <CertificateViewer
+          file={previewFile}
+          onClose={() => {
+            const id = previewing;
+            setPreviewing(null);
+            if (id) setViewing({ id });
+          }}
+        />
+      )}
+      <McToast toast={toast} onDone={() => setToast(null)} />
     </>
   );
 };
-
-/** Filters are picked here and only applied with Apply */
-const FilterSheet: React.FC<{
-  open: boolean;
-  value: Filters;
-  qualifications: string[];
-  deliveries: string[];
-  onApply: (f: Filters) => void;
-  onClose: () => void;
-}> = ({ open, value, qualifications, deliveries, onApply, onClose }) => {
-  const [draft, setDraft] = useState<Filters>(value);
-  const [wasOpen, setWasOpen] = useState(open);
-  // Starts from what's applied each time it opens
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setDraft(value);
-  }
-  const toggle = (key: 'qualifications' | 'delivery', item: string) =>
-    setDraft((d) => ({ ...d, [key]: d[key].includes(item) ? d[key].filter((x) => x !== item) : [...d[key], item] }));
-
-  return (
-    <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[85%]" className="font-mc text-mc-ink">
-      <McSheetHandle />
-      <McSheetHeader title="Filters" onClose={onClose} />
-      <div className="min-h-0 overflow-y-auto no-scrollbar px-4 pt-1 pb-4 space-y-5">
-        <ChipGroup label="Date of Completion" items={PERIODS.map((p) => ({ id: p.id, label: p.label }))} selected={[draft.period]} onToggle={(id) => setDraft((d) => ({ ...d, period: id as PeriodId }))} />
-        <ChipGroup label="Qualification" items={qualifications.map((x) => ({ id: x, label: x }))} selected={draft.qualifications} onToggle={(x) => toggle('qualifications', x)} />
-        <ChipGroup label="Method of Delivery" items={deliveries.map((x) => ({ id: x, label: x }))} selected={draft.delivery} onToggle={(x) => toggle('delivery', x)} />
-      </div>
-      <div className="shrink-0 px-4 pt-3 flex gap-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <button
-          type="button"
-          onClick={() => setDraft(NO_FILTERS)}
-          disabled={filterCount(draft) === 0}
-          className="flex-1 h-12 rounded-xl border border-mc-line-strong text-[15px] font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page disabled:text-mc-muted disabled:cursor-default"
-        >
-          Reset
-        </button>
-        <button type="button" onClick={() => onApply(draft)} className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold cursor-pointer active:opacity-90">
-          Apply
-        </button>
-      </div>
-    </BottomSheet>
-  );
-};
-
-const ChipGroup: React.FC<{ label: string; items: { id: string; label: string }[]; selected: string[]; onToggle: (id: string) => void }> = ({ label, items, selected, onToggle }) =>
-  items.length ? (
-    <fieldset>
-      <legend className="mb-2 text-sm leading-5 font-semibold text-mc-ink-2">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {items.map((x) => {
-          const on = selected.includes(x.id);
-          return (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onToggle(x.id)}
-              className={`h-9 px-3.5 rounded-full border text-[13px] font-medium cursor-pointer transition-colors ${
-                on ? 'border-mc-primary bg-mc-primary-tint text-mc-primary' : 'border-mc-line-strong bg-white text-mc-text active:bg-mc-page'
-              }`}
-            >
-              {x.label}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
-  ) : null;
-
-const dateText = (dates: string[]) => (dates.length > 1 ? `${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}` : formatDate(dates[0] ?? ''));
-
-const CreditLines: React.FC<{ credits: { qualification: string; credits: number }[] }> = ({ credits }) => (
-  <dl className="divide-y divide-[#E6E2FB] text-sm leading-5">
-    {credits.map((q) => (
-      <div key={q.qualification} className="py-2 flex justify-between gap-4">
-        <dt className="min-w-0 text-mc-text">{q.qualification}</dt>
-        <dd className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{formatCredits(q.credits)}</dd>
-      </div>
-    ))}
-  </dl>
-);
-
-/** What was sent; a conference or event shows each session with its own credits */
-const SubmittedSheet: React.FC<{ certificate: SubmittedCertificate | null; onClose: () => void }> = ({ certificate: c, onClose }) => (
-  <BottomSheet isOpen={c !== null} onClose={onClose} maxHeight="max-h-[85%]" className="font-mc text-mc-ink">
-    <McSheetHandle />
-    <McSheetHeader title="Certificate Details" onClose={onClose} />
-    {c && (
-      <div className="min-h-0 overflow-y-auto no-scrollbar px-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
-        <p className="text-base leading-[22px] font-semibold text-mc-ink">{c.title}</p>
-        <dl className="mt-3 divide-y divide-mc-line border-y border-mc-line text-sm leading-5">
-          {(
-            [
-              ['Status', 'Submitted'],
-              ['Submitted on', formatDate(c.submittedOn)],
-              ['Date of Completion', dateText(c.dates)],
-              ['Method of Delivery', c.delivery],
-              ['Learning Method', c.learning],
-              ['Provider', c.provider],
-              ['File', c.fileName],
-            ] as [string, string | null][]
-          )
-            .filter(([, v]) => v)
-            .map(([k, v]) => (
-              <div key={k} className="py-2.5 flex justify-between gap-4">
-                <dt className="shrink-0 text-mc-muted">{k}</dt>
-                <dd className="min-w-0 text-right font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{v}</dd>
-              </div>
-            ))}
-        </dl>
-        {c.sessions.length > 0 ? (
-          <>
-            <h3 className="mt-5 text-[15px] leading-5 font-semibold">Course Sessions ({c.sessions.length})</h3>
-            <ul className="mt-2 space-y-2">
-              {c.sessions.map((x, i) => (
-                <li key={i} className="px-3 pt-2.5 pb-1 rounded-xl border border-[#DAD5F9] bg-[#F8F7FE]">
-                  <p className="text-sm leading-5 font-semibold text-mc-ink-2">
-                    Session {i + 1}
-                    {x.name && ` – ${x.name}`}
-                  </p>
-                  <p className="text-xs leading-4 text-mc-muted">{formatDate(x.date)}</p>
-                  <div className="mt-1.5 border-t border-[#E6E2FB]">
-                    <CreditLines credits={x.credits} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <>
-            <h3 className="mt-5 text-[15px] leading-5 font-semibold">Credits</h3>
-            <div className="mt-2 px-3 rounded-xl border border-[#DAD5F9] bg-[#F8F7FE]">
-              <CreditLines credits={c.credits} />
-            </div>
-          </>
-        )}
-      </div>
-    )}
-  </BottomSheet>
-);

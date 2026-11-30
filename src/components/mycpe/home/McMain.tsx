@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { McBottomNav, McTab } from './McBottomNav';
 import { McHome } from './McHome';
 import { McPageHeader, McPending } from '../common/McPage';
@@ -6,13 +6,23 @@ import { McProfile } from '../profile/McProfile';
 import { McCreditCertificates } from '../profile/McCreditCertificates';
 import { McAiUpload } from '../certificates/McAiUpload';
 import { SubmittedCertificate } from '../certificates/certModel';
+import { CreditCertificate, EARNED_CERTIFICATES, fromSubmitted, importedSeed, resubmit, startsEmpty } from '../profile/creditData';
+import { McToastData } from '../profile/CertificateSheets';
+import { McEvaluation, SessionEditor } from '../profile/SessionEditor';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { LICENSE_STATES, McAccount, McHomeState } from '../data/mycpeHomeData';
 import { MyCpePlanId } from '../data/mycpeAuthData';
 
 /** Screens opened over the tabs; the last one is showing */
-type McPageId = { kind: 'profile' } | { kind: 'certificates' } | { kind: 'ai-upload'; edit?: string; manual?: boolean } | { kind: 'plans'; plan?: MyCpePlanId } | { kind: 'pending'; title: string };
+type McPageId =
+  | { kind: 'profile' }
+  | { kind: 'certificates' }
+  | { kind: 'ai-upload'; edit?: string; manual?: boolean }
+  | { kind: 'edit-session'; id: string; sessionId: string }
+  | { kind: 'evaluation'; id: string }
+  | { kind: 'plans'; plan?: MyCpePlanId }
+  | { kind: 'pending'; title: string };
 
 interface McMainProps {
   account: McAccount;
@@ -39,8 +49,15 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           : []
   );
   const [bookmarks, setBookmarks] = useState<string[]>([]);
-  // Submitted through Upload & Autofill with AI in this session
-  const [submitted, setSubmitted] = useState<SubmittedCertificate[]>([]);
+  // Imported (Upload & Autofill with AI or manually); &certs=new starts with none at all
+  const [submitted, setSubmitted] = useState<SubmittedCertificate[]>(() => (startsEmpty() ? [] : importedSeed()));
+  // Earned through MYCPE ONE or issued by the firm
+  const [earned, setEarned] = useState<CreditCertificate[]>(() => (startsEmpty() ? [] : EARNED_CERTIFICATES));
+  const [notice, setNotice] = useState<McToastData | null>(null);
+  const noticeSeq = useRef(0);
+  const notify = (text: string) => setNotice({ id: ++noticeSeq.current, text, tone: 'success' });
+  const licenses = home.complianceAdded ? LICENSE_STATES.map((l) => `${l.state} - ${l.qualification}`) : [];
+  const replaceSubmitted = (next: SubmittedCertificate) => setSubmitted((prev) => prev.map((x) => (x.id === next.id ? next : x)));
   // All of a submission went through: a short celebration over the list
   const [celebrate, setCelebrate] = useState<{ count: number; edited: boolean } | null>(null);
 
@@ -61,19 +78,72 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       case 'certificates':
         return (
           <McCreditCertificates
-            submitted={submitted}
+            certificates={[...earned, ...submitted.map(fromSubmitted)]}
+            active={pages[pages.length - 1] === p}
+            account={account}
+            notice={notice}
             onBack={back}
             onOpen={open}
             onEdit={(id) => push({ kind: 'ai-upload', edit: id })}
             onDelete={(id) => setSubmitted((prev) => prev.filter((x) => x.id !== id))}
+            onEditSession={(id, sessionId) => push({ kind: 'edit-session', id, sessionId })}
+            onDeleteSession={(id, sessionId) => {
+              const s = submitted.find((x) => x.id === id);
+              if (!s) return;
+              const c = s.source.certificate;
+              const sessions = c.sessions.filter((x) => x.id !== sessionId);
+              // The last session goes with its certificate
+              if (!sessions.length) return setSubmitted((prev) => prev.filter((x) => x.id !== id));
+              replaceSubmitted(resubmit(s, { ...c, sessions }));
+            }}
+            onComplete={(id) => push({ kind: 'evaluation', id })}
+            onResubmitIrs={async (id, d) => {
+              await new Promise((done) => setTimeout(done, 1400));
+              // Demo: an all-zero PTIN shows the request failing
+              if (d.ptin === '00000000') return "Your details couldn't be sent. Please try again.";
+              setEarned((prev) => prev.map((x) => (x.id === id ? { ...x, reporting: { state: 'resubmitted', body: 'IRS', ptin: d.ptin } } : x)));
+              return null;
+            }}
           />
         );
+      case 'edit-session': {
+        const s = submitted.find((x) => x.id === p.id);
+        return s ? (
+          <SessionEditor
+            certificate={s}
+            sessionId={p.sessionId}
+            licenses={licenses}
+            onClose={back}
+            onSave={async (c) => {
+              await new Promise((done) => setTimeout(done, 900));
+              replaceSubmitted(resubmit(s, c));
+              back();
+              notify('Session updated.');
+            }}
+          />
+        ) : null;
+      }
+      case 'evaluation': {
+        const c = earned.find((x) => x.id === p.id);
+        return (
+          <McEvaluation
+            title={c?.title ?? ''}
+            onBack={back}
+            onSubmit={async () => {
+              await new Promise((done) => setTimeout(done, 1200));
+              setEarned((prev) => prev.map((x) => (x.id === p.id ? { ...x, status: 'completed' } : x)));
+              back();
+              notify('Evaluation submitted. Your certificate is ready to download.');
+            }}
+          />
+        );
+      }
       case 'ai-upload': {
         const editing = p.edit ? submitted.find((x) => x.id === p.edit) : undefined;
         return (
           <McAiUpload
             account={account.email}
-            licenses={home.complianceAdded ? LICENSE_STATES.map((l) => `${l.state} - ${l.qualification}`) : []}
+            licenses={licenses}
             history={editing ? submitted.filter((x) => x.id !== editing.id) : submitted}
             edit={editing?.source}
             manual={p.manual || editing?.source.certificate.source === 'manual'}
@@ -81,7 +151,9 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             onSubmitted={(list, complete) => {
               // An edited certificate replaces the one it came from
               setSubmitted((prev) => [...list, ...prev.filter((x) => !list.some((y) => y.id === x.id))]);
-              if (complete) setCelebrate({ count: list.length, edited: Boolean(editing) });
+              // A saved edit gets short feedback on the list; a new submission is celebrated
+              if (complete && editing) notify('Certificate updated.');
+              else if (complete) setCelebrate({ count: list.length, edited: false });
             }}
           />
         );

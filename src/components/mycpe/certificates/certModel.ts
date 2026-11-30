@@ -40,6 +40,7 @@ export const QUALIFICATIONS = [
   'CPE',
   'CPP',
   'California - IAR',
+  'EA',
   'Idaho - CPA (US)',
   'Iowa - CPA (US)',
 ];

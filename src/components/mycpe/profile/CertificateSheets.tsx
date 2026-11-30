@@ -1,0 +1,273 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CircleAlert, CircleCheck, Download, Loader2, LucideIcon, RotateCw, X } from 'lucide-react';
+import { BottomSheet } from '../../common/BottomSheet';
+import { McErrorText, McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
+
+/* --------------------------------- Action menu --------------------------------- */
+
+export interface SheetAction {
+  label: string;
+  icon: LucideIcon;
+  danger?: boolean;
+  onSelect: () => void;
+}
+
+/** Edit / Delete for a certificate or one of its sessions; the heading says which */
+export const ActionSheet: React.FC<{ open: boolean; eyebrow: string; title: string; actions: SheetAction[]; onClose: () => void }> = ({ open, eyebrow, title, actions, onClose }) => (
+  <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[70%]" className="font-mc text-mc-ink">
+    <McSheetHandle />
+    <div className="px-4 pt-3 pb-2 border-b border-mc-line">
+      <p className="text-xs leading-4 font-medium text-mc-muted">{eyebrow}</p>
+      <p className="mt-0.5 text-[15px] leading-5 font-semibold text-mc-ink-2 line-clamp-2 [overflow-wrap:anywhere]">{title}</p>
+    </div>
+    <ul className="px-2 pt-1" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
+      {actions.map(({ label, icon: Icon, danger, onSelect }) => (
+        <li key={label}>
+          <button
+            type="button"
+            onClick={onSelect}
+            className={`w-full h-13 px-2 rounded-xl flex items-center gap-3 text-[15px] font-medium cursor-pointer ${danger ? 'text-mc-error active:bg-[#FEF3F2]' : 'text-mc-ink-2 active:bg-mc-page'}`}
+          >
+            <span className={`w-9 h-9 rounded-full flex items-center justify-center ${danger ? 'bg-[#FEF3F2]' : 'bg-mc-primary-tint text-mc-primary'}`}>
+              <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+            </span>
+            {label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  </BottomSheet>
+);
+
+/* ------------------------------- Download selector ------------------------------- */
+
+/** More than one certificate file: one per qualification */
+export const DownloadSheet: React.FC<{ open: boolean; title: string; qualifications: string[]; busy: string | null; onPick: (q: string) => void; onClose: () => void }> = ({
+  open,
+  title,
+  qualifications,
+  busy,
+  onPick,
+  onClose,
+}) => (
+  <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[80%]" className="font-mc text-mc-ink">
+    <McSheetHandle />
+    <McSheetHeader title="Download Certificate" onClose={onClose} />
+    <p className="px-4 -mt-1 pb-3 text-[13px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
+    <ul className="min-h-0 overflow-y-auto no-scrollbar px-4 space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
+      {qualifications.map((q) => (
+        <li key={q}>
+          <button
+            type="button"
+            onClick={() => onPick(q)}
+            disabled={busy !== null}
+            aria-busy={busy === q}
+            className="w-full min-h-13 px-3.5 py-2 rounded-xl border border-mc-line-strong bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-primary-tint disabled:cursor-default"
+          >
+            <span className="flex-1 min-w-0 text-[15px] leading-5 font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{q}</span>
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-mc-primary">
+              {busy === q ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
+              {busy === q ? 'Downloading' : 'Download'}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </BottomSheet>
+);
+
+/* --------------------------------- IRS details --------------------------------- */
+
+export interface IrsDetails {
+  firstName: string;
+  lastName: string;
+  ptin: string;
+}
+
+const inputClass = (error?: string) =>
+  `w-full min-h-12 px-3.5 rounded-xl border bg-white text-base text-mc-ink outline-hidden focus-visible:border-mc-primary focus-visible:ring-3 focus-visible:ring-mc-primary-soft placeholder:text-[#98A2B3] select-text ${
+    error ? 'border-mc-error' : 'border-mc-line-strong'
+  }`;
+
+const Field: React.FC<{ label: string; error?: string; children: (ids: { id: string; errorId?: string }) => React.ReactNode; hint?: string }> = ({ label, error, hint, children }) => {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block mb-1 text-[13px] leading-5 font-medium text-mc-ink-2">
+        {label}
+        <span className="text-mc-error" aria-label="required">
+          {' *'}
+        </span>
+      </label>
+      {children({ id, errorId: error ? `${id}-error` : undefined })}
+      {hint && !error && <p className="mt-1.5 text-xs leading-4 text-mc-muted">{hint}</p>}
+      <McErrorText id={`${id}-error`} message={error} />
+    </div>
+  );
+};
+
+/** IRS rejected the reporting: correct the name or PTIN and it's sent again */
+export const IrsFixSheet: React.FC<{
+  open: boolean;
+  initial: IrsDetails;
+  onClose: () => void;
+  /** Resolves with an error message, or null once the resubmission was accepted for processing */
+  onSubmit: (d: IrsDetails) => Promise<string | null>;
+}> = ({ open, initial, onClose, onSubmit }) => {
+  const [d, setD] = useState<IrsDetails>({ ...initial, ptin: '' });
+  const [errors, setErrors] = useState<Partial<Record<keyof IrsDetails, string>>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setD({ ...initial, ptin: '' });
+      setErrors({});
+      setFailure(null);
+    }
+  }
+
+  const set = (k: keyof IrsDetails, v: string) => {
+    setD((x) => ({ ...x, [k]: v }));
+    // Shown on Submit; cleared as it's fixed
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
+    setFailure(null);
+  };
+
+  const submit = async () => {
+    if (lock.current) return;
+    const found: typeof errors = {};
+    if (!d.firstName.trim()) found.firstName = 'Enter your first name.';
+    if (!d.lastName.trim()) found.lastName = 'Enter your last name.';
+    if (!/^\d{8}$/.test(d.ptin)) found.ptin = 'Enter the 8 digits of your PTIN.';
+    else if (d.ptin === initial.ptin && d.firstName.trim() === initial.firstName && d.lastName.trim() === initial.lastName)
+      found.ptin = 'These are the details the IRS rejected. Update your name or PTIN.';
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+    lock.current = true;
+    setBusy(true);
+    const error = await onSubmit({ firstName: d.firstName.trim(), lastName: d.lastName.trim(), ptin: d.ptin });
+    lock.current = false;
+    setBusy(false);
+    if (error) setFailure(error);
+  };
+
+  return (
+    <BottomSheet isOpen={open} onClose={() => !busy && onClose()} maxHeight="max-h-[92%]" className="font-mc text-mc-ink">
+      <McSheetHandle />
+      <div className="pl-4 pr-1.5 pt-1 flex items-center gap-2.5 shrink-0">
+        <span className="w-9 h-9 rounded-full bg-[#FEE4E2] text-mc-error flex items-center justify-center shrink-0">
+          <CircleAlert className="w-[18px] h-[18px]" aria-hidden="true" />
+        </span>
+        <h2 className="flex-1 text-lg leading-7 font-semibold text-mc-ink">Edit Details</h2>
+        <button type="button" onClick={onClose} disabled={busy} className="w-12 h-12 flex items-center justify-center text-mc-text cursor-pointer" aria-label="Close">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="min-h-0 overflow-y-auto no-scrollbar px-4 pt-2 pb-4" inert={busy}>
+        <p className="text-sm leading-5 text-mc-text">
+          The IRS rejected this submission. It usually means the name or PTIN on file doesn’t match their records. Update the details below and we’ll resubmit automatically.
+        </p>
+        <div className="mt-4 space-y-3">
+          <Field label="First Name" error={errors.firstName}>
+            {({ id, errorId }) => (
+              <input id={id} value={d.firstName} onChange={(e) => set('firstName', e.target.value)} autoComplete="given-name" aria-invalid={Boolean(errors.firstName)} aria-describedby={errorId} className={inputClass(errors.firstName)} />
+            )}
+          </Field>
+          <Field label="Last Name" error={errors.lastName}>
+            {({ id, errorId }) => (
+              <input id={id} value={d.lastName} onChange={(e) => set('lastName', e.target.value)} autoComplete="family-name" aria-invalid={Boolean(errors.lastName)} aria-describedby={errorId} className={inputClass(errors.lastName)} />
+            )}
+          </Field>
+          <Field label="PTIN ID" error={errors.ptin} hint={`Last used: ${initial.ptin}`}>
+            {({ id, errorId }) => (
+              <div className={`${inputClass(errors.ptin)} flex items-center gap-2 focus-within:border-mc-primary focus-within:ring-3 focus-within:ring-mc-primary-soft`}>
+                <span className="text-base font-semibold text-mc-ink-2" aria-hidden="true">
+                  P
+                </span>
+                <span className="w-px h-6 bg-mc-line-strong" aria-hidden="true" />
+                <input
+                  id={id}
+                  value={d.ptin}
+                  onChange={(e) => set('ptin', e.target.value.replace(/\D/g, '').slice(0, 8))}
+                  inputMode="numeric"
+                  maxLength={8}
+                  placeholder="00000000"
+                  aria-label="PTIN ID, after the P"
+                  aria-invalid={Boolean(errors.ptin)}
+                  aria-describedby={errorId}
+                  className="flex-1 min-w-0 bg-transparent outline-hidden tracking-[0.08em] tabular-nums placeholder:text-[#98A2B3] select-text"
+                />
+              </div>
+            )}
+          </Field>
+        </div>
+        {failure && (
+          <p role="alert" className="mt-4 p-3 rounded-xl bg-[#FEF3F2] flex items-start gap-2 text-[13px] leading-[18px] font-medium text-mc-error">
+            <CircleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
+            {failure}
+          </p>
+        )}
+      </div>
+      <div className="shrink-0 px-4 pt-3 grid grid-cols-2 gap-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <button type="button" onClick={onClose} disabled={busy} className="h-12 rounded-xl border border-mc-line-strong text-[15px] font-semibold text-mc-text cursor-pointer active:bg-mc-page disabled:opacity-60">
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={busy}
+          aria-busy={busy}
+          className="h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:opacity-80 disabled:cursor-default"
+        >
+          {busy && <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+          {busy ? 'Submitting' : 'Submit'}
+        </button>
+      </div>
+    </BottomSheet>
+  );
+};
+
+/* ------------------------------------ Toast ------------------------------------ */
+
+export interface McToastData {
+  id: number;
+  text: string;
+  tone: 'progress' | 'success' | 'error';
+  action?: { label: string; onClick: () => void };
+}
+
+/** Short feedback at the top, clear of sheet buttons; progress stays until it's replaced */
+export const McToast: React.FC<{ toast: McToastData | null; onDone: () => void }> = ({ toast, onDone }) => {
+  useEffect(() => {
+    if (!toast || toast.tone === 'progress') return;
+    const t = window.setTimeout(onDone, toast.action ? 6000 : 3200);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toast?.id]);
+  if (!toast) return null;
+  const Icon = toast.tone === 'progress' ? Loader2 : toast.tone === 'success' ? CircleCheck : CircleAlert;
+  // Over any open sheet too
+  const layer = document.getElementById('mobile-sheet-portal');
+  const node = (
+    <div className="absolute inset-x-4 z-[100] flex justify-center pointer-events-none" style={{ top: 'calc(var(--safe-top) + 10px)' }}>
+      <div role={toast.tone === 'error' ? 'alert' : 'status'} className="pointer-events-auto w-full max-w-[400px] min-h-12 pl-3.5 pr-2 py-2 rounded-xl bg-mc-ink-2 text-white shadow-lg flex items-center gap-2.5 animate-in fade-in slide-in-from-top-2 duration-200">
+        <Icon
+          className={`w-[18px] h-[18px] shrink-0 ${toast.tone === 'progress' ? 'animate-spin motion-reduce:animate-none text-white/80' : toast.tone === 'success' ? 'text-[#47CD89]' : 'text-[#F97066]'}`}
+          aria-hidden="true"
+        />
+        <p className="flex-1 text-[13px] leading-[18px] font-medium">{toast.text}</p>
+        {toast.action && (
+          <button type="button" onClick={toast.action.onClick} className="h-9 px-2.5 rounded-lg flex items-center gap-1 text-[13px] font-semibold text-[#BDB4FE] cursor-pointer active:bg-white/10">
+            <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+            {toast.action.label}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+  return layer ? createPortal(node, layer) : node;
+};

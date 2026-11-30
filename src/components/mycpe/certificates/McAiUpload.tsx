@@ -30,9 +30,13 @@ interface McAiUploadProps {
   onSubmitted: (certificates: SubmittedCertificate[], complete: boolean) => void;
   /** Edit a submitted certificate: opens on its review */
   edit?: SubmittedCertificate['source'];
-  /** Add Certificate Manually: one certificate, nothing read by AI, its file picked in the form */
+  /** Add Certificate Manually: nothing read by AI, each file picked in the form; up to five */
   manual?: boolean;
 }
+
+/** What the learner can change, to tell whether anything was */
+const signature = (c: Certificate, f: CertFile) =>
+  JSON.stringify([c.title, c.date, c.delivery, c.learning, c.multiple, c.provider, c.allocations.map((a) => [a.qualification, a.rows.map((r) => [r.field, r.credits])]), c.sessions.map((x) => [x.name, x.date, x.allocations.map((a) => [a.qualification, a.rows.map((r) => [r.field, r.credits])])]), f.name, f.size]);
 
 const kindOf = (f: File): CertFile['kind'] => {
   const ext = f.name.toLowerCase().split('.').pop();
@@ -58,6 +62,8 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
   const [submitted, setSubmitted] = useState<SubmittedCertificate[]>([]);
 
   const submitLock = useRef(false);
+  // Editing: what it was when opened, to ask before leaving with changes
+  const original = useRef('');
   const run = useRef<AbortController | null>(null);
   const urls = useRef<string[]>([]);
   const gone = useRef(false);
@@ -129,18 +135,27 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
     added.filter((f) => f.status === 'uploading').forEach((f, i) => void upload(f, i));
   };
   /** Manual: the picked file takes the place of the one before */
-  const setManualFile = (f: File | Omit<CertFile, 'id' | 'status'>) => {
-    const base = f instanceof File ? { id: manualId, name: f.name, size: f.size, kind: kindOf(f) } : { ...f, id: manualId };
-    const old = files.find((x) => x.id === manualId)?.url;
+  const setManualFile = (id: string, f: File | Omit<CertFile, 'id' | 'status'>) => {
+    const base = f instanceof File ? { id, name: f.name, size: f.size, kind: kindOf(f) } : { ...f, id };
+    const old = files.find((x) => x.id === id)?.url;
     if (old) URL.revokeObjectURL(old);
-    forgetHash(manualId);
+    forgetHash(id);
+    const swap = (next: CertFile) => setFiles((prev) => prev.map((x) => (x.id === id ? next : x)));
     const error: UploadError | null = base.kind === 'FILE' ? 'format' : base.size > MAX_BYTES ? 'size' : null;
-    if (error) return setFiles([{ ...base, status: 'error', error }]);
+    if (error) return swap({ ...base, status: 'error', error });
     const url = f instanceof File ? URL.createObjectURL(f) : undefined;
     if (url) urls.current.push(url);
     const next: CertFile = { ...base, url, blob: f instanceof File ? f : undefined, status: 'uploading' };
-    setFiles([next]);
+    swap(next);
     void upload(next, 0);
+  };
+  /** Manual: one more empty certificate, opened */
+  const addManual = (id = uid('manual')) => {
+    // Once per id (the opening effect can run twice in development)
+    setFiles((prev) => (prev.some((f) => f.id === id) ? prev : [...prev, { id, name: '', size: 0, kind: 'FILE', status: 'empty' }]));
+    setCertificates((prev) => ({ ...prev, [id]: blankCertificate(id, { source: 'manual' }) }));
+    setAnalysis((prev) => ({ ...prev, [id]: { state: 'manual', stage: 0 } }));
+    setOpenId(id);
   };
   const retryUpload = (id: string) => {
     const f = files.find((x) => x.id === id);
@@ -285,6 +300,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
 
   /** Opens on a certificate's review (Edit) */
   const seed = (file: CertFile, certificate: Certificate) => {
+    original.current = signature(withoutAiTags(certificate), file);
     const url = file.blob ? URL.createObjectURL(file.blob) : undefined;
     if (url) urls.current.push(url);
     if (file.hash) hashes.current.set(file.hash, file.id);
@@ -299,10 +315,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
     if (edit) return seed(edit.file, edit.certificate);
     // Add Certificate Manually: one empty certificate, its file still to be picked
     if (manual) {
-      setFiles([{ id: manualId, name: '', size: 0, kind: 'FILE', status: 'empty' }]);
-      setCertificates({ [manualId]: blankCertificate(manualId, { source: 'manual' }) });
-      setAnalysis({ [manualId]: { state: 'manual', stage: 0 } });
-      setOpenId(manualId);
+      addManual(manualId);
       setStep('review');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -319,18 +332,28 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
   const back = () => {
     if (submitting) return;
     if (manual && !edit) {
-      const c = certificates[manualId];
-      const file = files.find((f) => f.id === manualId);
-      if (!(c && certificateHasData(c)) && file?.status === 'empty') return onClose();
+      const untouched = files.every((f) => f.status === 'empty' && !(certificates[f.id] && certificateHasData(certificates[f.id])));
+      if (untouched) return onClose();
       return setConfirm({
         title: 'Discard this process?',
-        text: "The certificate you've uploaded and the details you've entered will be removed.",
+        text: `The ${files.length > 1 ? 'certificates' : 'certificate'} you've uploaded and the details you've entered will be removed.`,
         confirmLabel: 'Discard',
         cancelLabel: 'Cancel',
         onConfirm: onClose,
       });
     }
-    if (edit) return onClose();
+    if (edit) {
+      const c = certificates[edit.certificate.id];
+      const f = files.find((x) => x.id === edit.certificate.id);
+      if (!c || !f || signature(c, f) === original.current) return onClose();
+      return setConfirm({
+        title: 'Discard changes?',
+        text: "The changes you've made to this certificate won't be saved.",
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep Editing',
+        onConfirm: onClose,
+      });
+    }
     // Review and analysis go back to the uploads; nothing is lost
     if (step === 'review') return setStep('upload');
     if (step === 'analyze') {
@@ -438,6 +461,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
   };
 
   const viewed = files.find((f) => f.id === viewing);
+  const sampleFor = (id: string) => SAMPLE_FILES[(files.findIndex((f) => f.id === id) + 1) % SAMPLE_FILES.length];
 
   return (
     <LicensesProvider value={licenses}>
@@ -480,7 +504,12 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
           onConfirm={setConfirm}
           onSubmit={submit}
           onUploadNew={askNewFile}
-          manual={manual ? { onPick: setManualFile, onRetry: () => retryUpload(manualId), onSampleFile: () => setManualFile(SAMPLE_FILES[1]) } : undefined}
+          editing={Boolean(edit)}
+          manual={
+            manual
+              ? { onPick: setManualFile, onRetry: retryUpload, onSampleFile: (id) => setManualFile(id, sampleFor(id)), onAdd: !edit && files.length < MAX_FILES ? () => addManual() : undefined }
+              : undefined
+          }
         />
       )}
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { CircleAlert, Loader2 } from 'lucide-react';
+import { CircleAlert, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 import { McPageHeader } from '../common/McPage';
 import { McButton, McCheckBox } from '../common/McUi';
@@ -33,8 +33,10 @@ interface ReviewStepProps {
   onSubmit: () => void;
   /** A certificate AI read: pick a new file to replace its file */
   onUploadNew?: (id: string) => void;
-  /** Add Certificate Manually: one certificate, typed in, with its file picked in the form */
-  manual?: { onPick: (f: File) => void; onRetry: () => void; onSampleFile: () => void };
+  /** Add Certificate Manually: typed in, each with its file picked in the form; up to five */
+  manual?: { onPick: (id: string, f: File) => void; onRetry: (id: string) => void; onSampleFile: (id: string) => void; onAdd?: () => void };
+  /** Editing a submitted certificate: saved straight away, no final check */
+  editing?: boolean;
 }
 
 /** One certificate at a time with the tabs as a map, then a final check */
@@ -92,7 +94,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
     current && current.source !== 'failed' && !final
       ? () => {
           // Manual: a sample file too, when none is in yet
-          if (p.manual && !['uploaded', 'uploading'].includes(fileOf(current.id).status)) p.manual.onSampleFile();
+          if (p.manual && !['uploaded', 'uploading'].includes(fileOf(current.id).status)) p.manual.onSampleFile(current.id);
           change(fillBlanks(current));
         }
       : undefined
@@ -146,6 +148,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
       return;
     }
     if (!confirmReview()) return;
+    if (p.editing) return p.onSubmit();
     // The next one still to review, wrapping round; after the last one, the final check
     const i = certificates.findIndex((x) => x.id === c.id);
     const next = [...certificates.slice(i + 1), ...certificates.slice(0, i)].find((x) => !x.reviewed);
@@ -155,7 +158,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
     } else setChecking(true);
   };
   const submitLabel = total === 1 ? 'Submit Certificate' : `Submit ${total} Certificates`;
-  const label = failed ? (retrying ? 'Analyzing' : 'Retry') : p.submitting ? 'Submitting' : final ? submitLabel : 'Confirm & Continue';
+  const label = failed ? (retrying ? 'Analyzing' : 'Retry') : p.editing ? (p.submitting ? 'Saving' : 'Save Changes') : p.submitting ? 'Submitting' : final ? submitLabel : 'Confirm & Continue';
   const busy = p.submitting || (failed && retrying);
 
   /* --------------------------------- Sessions --------------------------------- */
@@ -175,7 +178,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
     <>
       <div className="flex-1 min-h-0 flex flex-col" inert={Boolean(session) || p.viewing}>
         <McPageHeader
-          title={final ? 'Review & Submit' : p.manual ? 'Add Certificate Manually' : 'Review Certificates'}
+          title={final ? 'Review & Submit' : p.editing ? 'Edit Certificate' : p.manual ? 'Add Certificate Manually' : 'Review Certificates'}
           onBack={() => {
             if (p.submitting) return;
             if (final) setChecking(false);
@@ -209,7 +212,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
           }}
           className={`flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-6 ${final ? 'pt-4 bg-mc-page' : 'pt-3'}`}
         >
-          {!final && (
+          {!final && !(p.editing && !p.manual) && (
             <p className="mb-4 text-sm leading-5 text-mc-text">
               {p.manual ? 'Upload your certificate and enter its details exactly as they appear on it.' : 'Review and confirm the details of your uploaded certificates.'}
             </p>
@@ -244,14 +247,46 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 });
               }}
               onConfirm={p.onConfirm}
-              manual={p.manual}
+              manual={p.manual && { onPick: (f) => p.manual!.onPick(c.id, f), onRetry: () => p.manual!.onRetry(c.id) }}
               onUploadNew={c.source === 'ai' && p.onUploadNew ? () => p.onUploadNew!(c.id) : undefined}
             />
+          )}
+          {p.manual && !final && !p.editing && (
+            <div className="mt-5 space-y-2">
+              {total > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!certificateHasData(c) && file.status === 'empty') return p.onRemove(c.id);
+                    p.onConfirm({
+                      title: 'Remove this certificate?',
+                      text: 'The file and details of this certificate will be removed. Your other certificates stay as they are.',
+                      confirmLabel: 'Remove',
+                      onConfirm: () => p.onRemove(c.id),
+                    });
+                  }}
+                  className="w-full min-h-11 text-sm font-semibold text-mc-error flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  Remove This Certificate
+                </button>
+              )}
+              {p.manual.onAdd && (
+                <button
+                  type="button"
+                  onClick={p.manual.onAdd}
+                  className="w-full h-12 rounded-xl border border-dashed border-mc-primary bg-mc-primary-tint text-[15px] font-semibold text-mc-primary flex items-center justify-center gap-1.5 cursor-pointer active:bg-mc-primary-soft"
+                >
+                  <Plus className="w-5 h-5" aria-hidden="true" />
+                  Add Another Certificate
+                </button>
+              )}
+            </div>
           )}
         </div>
 
         <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          {p.submitError && final && (
+          {p.submitError && (final || p.editing) && (
             <p role="alert" className="mb-2 flex items-start gap-1.5 text-[13px] leading-[18px] font-medium text-mc-error">
               <CircleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
               {p.submitError}

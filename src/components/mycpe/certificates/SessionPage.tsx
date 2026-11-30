@@ -26,12 +26,18 @@ interface SessionPageProps {
   /** Viewing the certificate over this page */
   covered: boolean;
   onChange: (s: Session) => void;
-  onRemove: () => void;
+  /** Not given: no Remove Session here */
+  onRemove?: () => void;
   onView: () => void;
   onConfirm: (c: McConfirm) => void;
   /** Done with something missing: show it */
   onInvalid: (keys: string[]) => void;
   onClose: () => void;
+  /** Editing a saved session: Back asks first, Done saves */
+  onBack?: () => void;
+  onDone?: (s: Session) => void;
+  heading?: string;
+  doneLabel?: string;
 }
 
 /** One course session, over its certificate: a page or a bottom sheet with the same form. Entries are kept as they're made, so Back never loses anything. */
@@ -51,6 +57,10 @@ export const SessionPage: React.FC<SessionPageProps> = ({
   onConfirm,
   onInvalid,
   onClose,
+  onBack,
+  onDone,
+  heading: headingText,
+  doneLabel = 'Done',
 }) => {
   const root = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -97,12 +107,13 @@ export const SessionPage: React.FC<SessionPageProps> = ({
   };
   const save = () => {
     const found = sessionErrors(s);
-    if (!found.length) return setLeaving(true);
+    if (!found.length) return onDone ? onDone(s) : setLeaving(true);
     onInvalid(found.map((e) => e.key));
     scrollToError(scrollRef, found[0].key);
   };
 
-  const heading = `Session ${number} of ${total}`;
+  const heading = headingText ?? `Session ${number} of ${total}`;
+  const leave = () => (onBack ? onBack() : setLeaving(true));
   const form = (
     <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-6">
       <div className={`${floating ? 'pt-6' : 'pt-4'} ${stack}`}>
@@ -152,7 +163,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
           }}
         />
       </div>
-      {total > 1 && (
+      {total > 1 && onRemove && (
         <button type="button" onClick={onRemove} className="mt-3 w-full min-h-12 text-sm font-semibold text-mc-error flex items-center justify-center gap-1.5 cursor-pointer">
           <Trash2 className="w-4 h-4" aria-hidden="true" />
           Remove Session
@@ -186,11 +197,11 @@ export const SessionPage: React.FC<SessionPageProps> = ({
   if (ui === 'UI-2')
     return (
       <>
-        <BottomSheet isOpen={!leaving} onClose={() => setLeaving(true)} maxHeight="max-h-[92%]" className="font-mc text-mc-ink">
+        <BottomSheet isOpen={!leaving} onClose={leave} maxHeight="max-h-[92%]" className="font-mc text-mc-ink">
           <McSheetHandle />
           <McSheetHeader
             title={heading}
-            onClose={() => setLeaving(true)}
+            onClose={leave}
             action={
               <button type="button" onClick={onView} className="w-12 h-12 -mr-2 flex items-center justify-center text-mc-primary cursor-pointer" aria-label="View Certificate">
                 <Eye className="w-[22px] h-[22px] stroke-[1.7]" />
@@ -200,7 +211,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
           <p className="shrink-0 px-4 pb-3 border-b border-mc-line text-[13px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
           {form}
           <footer className="shrink-0 px-4 pt-3 pb-6 bg-white border-t border-mc-line">
-            <McButton onClick={save}>Done</McButton>
+            <McButton onClick={save}>{doneLabel}</McButton>
           </footer>
         </BottomSheet>
         {pickers}
@@ -217,11 +228,11 @@ export const SessionPage: React.FC<SessionPageProps> = ({
       inert={leaving || covered}
       className={`absolute inset-0 z-10 flex flex-col bg-white outline-hidden ${leaving ? 'mc-page-out' : 'mc-page-in'}`}
     >
-      <McPageHeader title={heading} onBack={() => setLeaving(true)} />
+      <McPageHeader title={heading} onBack={leave} />
       <CourseHeader title={title} meta={meta} onView={onView} />
       {form}
       <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <McButton onClick={save}>Done</McButton>
+        <McButton onClick={save}>{doneLabel}</McButton>
       </footer>
       {pickers}
     </div>
