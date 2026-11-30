@@ -55,7 +55,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       case 'profile':
         return <McProfile account={account} showLicenses={home.complianceAdded} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} />;
       case 'certificates':
-        return <McCreditCertificates submitted={submitted} onBack={back} onOpen={open} />;
+        return <McCreditCertificates onBack={back} onOpen={open} />;
       case 'ai-upload':
         return (
           <McAiUpload

@@ -39,6 +39,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const total = certificates.length;
   const panelId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   const scrolls = useRef<Record<string, number>>({});
   const [checking, setChecking] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -172,7 +173,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
           }}
         />
         {!final && (
-          <>
+          // Stays put while the form scrolls; the shadow shows the form going under it
+          <div className={`relative z-10 shrink-0 flex flex-col transition-shadow ${scrolled ? 'shadow-[0_6px_12px_-6px_rgba(16,24,40,0.18)]' : ''}`}>
             {total > 1 && (
               <CertificateTabs
                 tabs={certificates.map((x) => ({ id: x.id, title: titleOf(x), status: reviewStatus(x, fileOf(x.id), x.id === c.id) }))}
@@ -181,8 +183,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 onSelect={open}
               />
             )}
-            <CourseHeader title={titleOf(c)} meta={meta} joined={total > 1} onView={() => p.onView(c.id)} />
-          </>
+            <CourseHeader title={titleOf(c)} meta={meta} onView={() => p.onView(c.id)} />
+          </div>
         )}
 
         <div
@@ -193,6 +195,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
           inert={p.submitting}
           onScroll={(e) => {
             if (!final) scrolls.current[c.id] = e.currentTarget.scrollTop;
+            setScrolled(e.currentTarget.scrollTop > 4);
           }}
           className={`flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-6 ${final ? 'pt-4 bg-mc-page' : 'pt-3'}`}
         >

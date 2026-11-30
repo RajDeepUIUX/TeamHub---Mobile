@@ -90,11 +90,9 @@ export const CertificateTabs: React.FC<{ tabs: CertificateTab[]; activeId: strin
 export const CourseHeader: React.FC<{
   title: string;
   meta?: string;
-  /** Content of the selected tab above it */
-  joined?: boolean;
   onView: () => void;
-}> = ({ title, meta, joined, onView }) => (
-  <div className={`shrink-0 pl-4 pr-2 py-2 flex items-center gap-1 border-mc-line ${joined ? 'bg-white border-b' : 'bg-mc-primary-tint border-y'}`}>
+}> = ({ title, meta, onView }) => (
+  <div className="shrink-0 pl-4 pr-2 py-2 flex items-center gap-1 bg-mc-primary-tint border-b border-[#DAD5F9]">
     <div className="flex-1 min-w-0">
       <h2 className="text-[15px] leading-5 font-semibold text-mc-ink line-clamp-2 [overflow-wrap:anywhere]">{title}</h2>
       {meta && <p className="text-[13px] leading-[18px] text-mc-text">{meta}</p>}

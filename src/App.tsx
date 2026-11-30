@@ -50,6 +50,7 @@ import { MyCpeApp } from './components/mycpe/MyCpeApp';
 import { McFieldStyle, McFieldStyleProvider, MC_FIELD_STYLES } from './components/mycpe/common/McFieldStyle';
 import { McSessionStyle, McSessionStyleProvider, MC_SESSION_STYLES } from './components/mycpe/common/McSessionStyle';
 import { runQuickFill } from './hooks/useQuickFill';
+import { PhoneQuickFill } from './components/PhoneQuickFill';
 import { ClientApp } from './components/client/ClientApp';
 import { HomeDashboard } from './components/home/HomeDashboard';
 import { CelebrationsView, CelebrationTab } from './components/home/CelebrationsView';
@@ -2837,6 +2838,7 @@ export default function App() {
         </BottomSheetProvider>
         </ProductProvider>
       </div>
+      {isPhone && product && <PhoneQuickFill />}
       </main>
     </div>
   );
