@@ -45,7 +45,7 @@ export const McCreditCertificates: React.FC<Props> = (p) => {
   const listed = p.certificates.length > 0;
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col bg-[#FAFBFC]">
+    <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
       <McPageHeader
         title="Credit Certificates"
         onBack={p.onBack}
@@ -378,7 +378,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
               </>
             ) : (
               <>
-                <p className="text-[13px] leading-5 font-medium text-mc-muted">{plural(shown.length, 'certificate')}</p>
+                <p className="text-[13px] leading-5 font-semibold text-mc-text">{plural(shown.length, 'certificate')}</p>
                 <button type="button" onClick={() => setSelecting(true)} className="h-10 -mr-1 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer">
                   Select
                 </button>

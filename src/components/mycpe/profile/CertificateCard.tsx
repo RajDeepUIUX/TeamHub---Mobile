@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Building2, CalendarDays, ChevronRight, CircleAlert, CircleCheck, ClipboardList, Clock3, Download, FileCheck2, Layers, Loader2, MoreVertical, ShieldCheck } from 'lucide-react';
+import { Award, BookOpen, Building2, CalendarDays, ChevronRight, CircleAlert, CircleCheck, ClipboardList, Clock3, Download, FileCheck2, Layers, Loader2, MoreVertical, ShieldCheck } from 'lucide-react';
 import { formatDate, plural } from '../certificates/certModel';
 import { McCheckBox } from '../common/McUi';
 import { CertSource, CertStatus, creditText, CreditCertificate, qualificationTotals, Reporting, STATUS_LABEL } from './creditData';
@@ -23,12 +23,12 @@ export const SourcePill: React.FC<{ source: CertSource }> = ({ source }) =>
 
 export const StatusChip: React.FC<{ status: CertStatus }> = ({ status }) =>
   status === 'completed' ? (
-    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#ECFDF3] text-xs font-semibold text-[#067647] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-[#ECFDF3] border border-[#D1FADF] text-xs font-semibold text-[#067647] whitespace-nowrap">
       <CircleCheck className="w-3.5 h-3.5" aria-hidden="true" />
       {STATUS_LABEL.completed}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#FFFAEB] text-xs font-semibold text-[#B54708] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-[#FFFAEB] border border-[#FEF0C7] text-xs font-semibold text-[#B54708] whitespace-nowrap">
       <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
       {STATUS_LABEL.evaluation}
     </span>
@@ -44,7 +44,7 @@ export const ReportingRow: React.FC<{ reporting: Reporting; onFix: () => void; c
       type="button"
       onClick={onFix}
       aria-haspopup="dialog"
-      className={`w-full flex items-center gap-1.5 text-left cursor-pointer active:bg-[#FEE4E2] bg-[#FEF3F2] text-[#B42318] ${compact ? 'min-h-10 px-3 rounded-lg' : 'min-h-10 px-3.5'}`}
+      className={`w-full flex items-center gap-1.5 text-left cursor-pointer active:bg-[#FEE4E2] bg-[#FEF3F2] text-[#B42318] ${compact ? 'min-h-10 px-3 rounded-lg' : 'min-h-11 px-4'}`}
     >
       <CircleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span className="flex-1 text-[13px] leading-[18px] font-semibold">IRS Reporting Failed</span>
@@ -54,7 +54,7 @@ export const ReportingRow: React.FC<{ reporting: Reporting; onFix: () => void; c
       </span>
     </button>
   ) : (
-    <p className={`flex items-center gap-1.5 text-[13px] leading-[18px] ${compact ? '' : 'min-h-9 px-3.5'} ${r.state === 'reported' ? 'text-mc-text' : 'text-[#B54708]'}`}>
+    <p className={`flex items-center gap-1.5 text-[13px] leading-[18px] ${compact ? '' : 'min-h-10 px-4'} ${r.state === 'reported' ? 'text-mc-text' : 'text-[#B54708]'}`}>
       {r.state === 'reported' ? <ShieldCheck className="w-4 h-4 shrink-0 text-[#079455]" aria-hidden="true" /> : <Clock3 className="w-4 h-4 shrink-0" aria-hidden="true" />}
       {reportingText(r)}
     </p>
@@ -83,7 +83,9 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
 
   return (
     <li
-      className={`rounded-xl border overflow-hidden transition-colors ${selecting && selected ? 'border-mc-primary bg-[#F8F7FE]' : 'border-mc-line-strong bg-white'} ${selecting && !eligible ? 'opacity-60' : ''}`}
+      className={`rounded-2xl border overflow-hidden transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_-4px_rgba(16,24,40,0.06)] ${
+        selecting && selected ? 'border-mc-primary bg-[#FAF9FF] ring-1 ring-mc-primary' : 'border-[#E4E7EC] bg-white'
+      } ${selecting && !eligible ? 'opacity-55' : ''}`}
     >
       <div className="flex">
         {selecting && (
@@ -94,20 +96,20 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
             aria-disabled={!eligible}
             aria-label={eligible ? `Select ${c.title}` : `${c.title}, not available for download`}
             onClick={() => eligible && onToggle()}
-            className={`pl-3.5 pr-1 pt-3 flex items-start ${eligible ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+            className={`pl-4 pr-0.5 pt-4 flex items-start ${eligible ? 'cursor-pointer' : 'cursor-not-allowed'}`}
           >
             <McCheckBox checked={selected} />
           </button>
         )}
         <div className="flex-1 min-w-0">
           {c.source !== 'mycpe' && (
-            <div className="pl-3.5 pr-1 pt-2 flex items-center gap-2 min-h-9">
+            <div className="pl-4 pr-1.5 pt-3 flex items-center gap-2 min-h-9">
               <span className="flex-1 min-w-0">
                 <SourcePill source={c.source} />
               </span>
               {imported && !selecting && (
-                <button type="button" onClick={onMenu} aria-haspopup="dialog" aria-label={`Actions for ${c.title}`} className="w-10 h-9 -my-1 flex items-center justify-center text-mc-text rounded-lg cursor-pointer active:bg-mc-page">
-                  <MoreVertical className="w-5 h-5" />
+                <button type="button" onClick={onMenu} aria-haspopup="dialog" aria-label={`Actions for ${c.title}`} className="w-10 h-9 -my-1.5 flex items-center justify-center text-mc-muted rounded-full cursor-pointer active:bg-mc-page">
+                  <MoreVertical className="w-[18px] h-[18px]" />
                 </button>
               )}
             </div>
@@ -116,53 +118,58 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
             type="button"
             aria-haspopup={selecting ? undefined : 'dialog'}
             onClick={() => (selecting ? eligible && onToggle() : onOpen())}
-            className={`w-full pl-3.5 pr-2.5 pb-3 flex items-start gap-1.5 text-left cursor-pointer ${c.source === 'mycpe' ? 'pt-3' : 'pt-1.5'} ${selecting ? '' : 'active:bg-mc-page'}`}
+            className={`w-full pl-4 pr-3 pb-3.5 flex items-start gap-2 text-left cursor-pointer ${c.source === 'mycpe' ? 'pt-4' : 'pt-2'} ${selecting ? '' : 'active:bg-[#FCFCFD]'}`}
           >
             <span className="flex-1 min-w-0">
-              <span className="flex items-start gap-3">
-                <span className="flex-1 min-w-0 text-[15px] leading-5 font-semibold text-mc-ink-2 [overflow-wrap:anywhere]">{c.title}</span>
-                {c.credits !== undefined && <span className="shrink-0 pt-px text-[13px] leading-[18px] font-semibold text-mc-primary whitespace-nowrap">{creditText(c.credits)}</span>}
-              </span>
+              <span className="block text-base leading-[22px] font-semibold text-mc-ink [overflow-wrap:anywhere]">{c.title}</span>
               {learningLine && (
                 <span className="mt-1.5 flex items-start gap-1.5 text-[13px] leading-[18px] text-mc-text">
-                  <BookOpen className="w-3.5 h-3.5 mt-0.5 shrink-0 text-mc-muted" aria-hidden="true" />
+                  <BookOpen className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#98A2B3]" aria-hidden="true" />
                   <span className="min-w-0">{learningLine}</span>
                 </span>
               )}
               <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-[18px] text-mc-text">
-                <CalendarDays className="w-3.5 h-3.5 mt-0.5 shrink-0 text-mc-muted" aria-hidden="true" />
+                <CalendarDays className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#98A2B3]" aria-hidden="true" />
                 <span className="min-w-0">{whenText(c)}</span>
               </span>
-              {totals.length > 0 && (
-                <span className="mt-2 block px-2.5 py-1.5 rounded-lg bg-[#F8F7FE] border border-[#E6E2FB]">
-                  {totals.slice(0, 2).map((t) => (
-                    <span key={t.qualification} className="flex justify-between gap-3 text-[13px] leading-5">
-                      <span className="min-w-0 text-mc-text [overflow-wrap:anywhere]">{t.qualification}</span>
-                      <span className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{creditText(t.credits)}</span>
-                    </span>
-                  ))}
-                  {totals.length > 2 && <span className="block text-[13px] leading-5 font-semibold text-mc-primary">+{plural(totals.length - 2, 'more qualification')}</span>}
+              {(c.credits !== undefined || totals.length > 0) && (
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  {c.credits !== undefined ? (
+                    <CreditBadge text={creditText(c.credits)} strong />
+                  ) : (
+                    <>
+                      {totals.slice(0, 2).map((t) => (
+                        <CreditBadge key={t.qualification} label={t.qualification} text={creditText(t.credits)} />
+                      ))}
+                      {totals.length > 2 && (
+                        <span className="h-7 px-2.5 rounded-lg flex items-center text-xs font-semibold text-mc-primary">+{plural(totals.length - 2, 'more qualification')}</span>
+                      )}
+                    </>
+                  )}
                 </span>
               )}
             </span>
-            {!selecting && <ChevronRight className="w-5 h-5 mt-px shrink-0 stroke-[1.8] text-[#98A2B3]" aria-hidden="true" />}
+            {!selecting && <ChevronRight className="w-5 h-5 mt-0.5 shrink-0 stroke-[1.8] text-[#98A2B3]" aria-hidden="true" />}
           </button>
           {c.sessions.length > 0 && (
             <button
               type="button"
               aria-haspopup={selecting ? undefined : 'dialog'}
               onClick={() => (selecting ? eligible && onToggle() : onOpen('sessions'))}
-              className="w-[calc(100%-24px)] mx-3 mb-3 h-10 px-2.5 rounded-lg bg-[#F8F7FE] border border-[#E6E2FB] flex items-center gap-2 text-left cursor-pointer active:bg-mc-primary-tint"
+              className="w-[calc(100%-32px)] mx-4 mb-3.5 h-11 pl-1.5 pr-3 rounded-xl bg-linear-to-r from-mc-primary-tint to-[#FAF9FF] flex items-center gap-2.5 text-left cursor-pointer active:from-mc-primary-soft"
             >
-              <Layers className="w-4 h-4 shrink-0 text-mc-primary" aria-hidden="true" />
+              <span className="w-8 h-8 rounded-lg bg-white text-mc-primary flex items-center justify-center shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
+                <Layers className="w-4 h-4" aria-hidden="true" />
+              </span>
               <span className="flex-1 text-[13px] font-semibold text-mc-ink-2">{plural(c.sessions.length, 'Course Session')}</span>
-              <ChevronRight className="w-4 h-4 shrink-0 text-mc-primary" aria-hidden="true" />
+              <span className="text-xs font-semibold text-mc-primary">View</span>
+              <ChevronRight className="w-4 h-4 -ml-1.5 shrink-0 text-mc-primary" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
-      <div className="min-h-12 px-3.5 py-2 flex items-center justify-between gap-2 border-t border-mc-line">
+      <div className="min-h-[52px] px-4 py-2.5 flex items-center justify-between gap-2 border-t border-[#F2F4F7] bg-[#FCFCFD]">
         <StatusChip status={c.status} />
         {selecting ? (
           !eligible && <span className="text-xs text-mc-muted">Not available for download</span>
@@ -172,25 +179,38 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
             onClick={onDownload}
             disabled={downloading}
             aria-busy={downloading}
-            className="-mr-2 h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-[13px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-tint disabled:cursor-default"
+            className="h-9 pl-3 pr-3.5 rounded-full bg-mc-primary-tint flex items-center gap-1.5 text-[13px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-soft disabled:cursor-default"
           >
             {downloading ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
             {downloading ? 'Downloading' : 'Download'}
           </button>
         ) : (
-          <button type="button" onClick={onComplete} className="h-9 px-3.5 rounded-lg bg-mc-primary text-white text-[13px] font-semibold cursor-pointer active:opacity-90">
+          <button type="button" onClick={onComplete} className="h-9 px-4 rounded-full bg-mc-primary text-white text-[13px] font-semibold shadow-[0_2px_6px_-2px_rgba(113,98,234,0.6)] cursor-pointer active:opacity-90">
             Complete Now
           </button>
         )}
       </div>
       {c.reporting && (
-        <div className="border-t border-mc-line">
+        <div className="border-t border-[#F2F4F7]">
           <ReportingRow reporting={c.reporting} onFix={onFixReporting} />
         </div>
       )}
     </li>
   );
 };
+
+/** Credits: the certificate's own value stands out; per qualification it names the qualification */
+const CreditBadge: React.FC<{ label?: string; text: string; strong?: boolean }> = ({ label, text, strong }) => (
+  <span
+    className={`h-7 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs whitespace-nowrap ${
+      strong ? 'bg-mc-primary-tint text-mc-primary font-semibold' : 'bg-[#F8F7FE] border border-[#E6E2FB] text-mc-ink-2'
+    }`}
+  >
+    <Award className={`w-3.5 h-3.5 ${strong ? '' : 'text-mc-primary'}`} aria-hidden="true" />
+    {label && <span className="font-medium text-mc-text">{label}</span>}
+    <span className="font-semibold">{text}</span>
+  </span>
+);
 
 /** Listing refresh: placeholders the size of a card */
 export const CardSkeleton: React.FC = () => (

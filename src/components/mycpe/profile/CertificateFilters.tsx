@@ -166,6 +166,7 @@ export const FilterSheet: React.FC<{
     { label: 'Status', multi: true, list: visible('Status', options.status, draft.status), selected: draft.status, onToggle: (id: string) => toggle('status', id) },
     {
       label: 'Certificate Source',
+      rows: true,
       list: visible('Certificate Source', options.source, [draft.source]),
       selected: [draft.source],
       onToggle: (id: string) => setDraft((d) => ({ ...d, source: id as Filters['source'] })),
@@ -182,6 +183,7 @@ export const FilterSheet: React.FC<{
     { label: 'Qualification', multi: true, list: visible('Qualification', options.quals, draft.qualifications), selected: draft.qualifications, onToggle: (id: string) => toggle('qualifications', id), long: true },
     {
       label: 'Method of Delivery',
+      rows: true,
       list: visible('Method of Delivery', options.delivery, draft.delivery ? [draft.delivery] : []),
       selected: draft.delivery ? [draft.delivery] : [],
       onToggle: (id: string) => setDraft((d) => ({ ...d, delivery: d.delivery === id ? null : id })),
@@ -232,11 +234,11 @@ export const FilterSheet: React.FC<{
             </span>
           </button>
         </div>
-        <div className="min-h-0 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-4 [&>fieldset:first-of-type]:pt-0 [&>fieldset:first-of-type]:border-t-0">
+        <div className="min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-5 space-y-6">
           {nothing && <p className="py-6 text-center text-sm text-mc-muted">No filters match “{find.trim()}”.</p>}
           {sections.map((s) =>
             s.list.length ? (
-              <ChipGroup key={s.label} label={s.label} multi={Boolean(s.multi)} items={s.list} selected={s.selected} onToggle={s.onToggle} long={s.long && !term}>
+              <ChipGroup key={s.label} label={s.label} multi={Boolean(s.multi)} rows={Boolean(s.rows)} items={s.list} selected={s.selected} onToggle={s.onToggle} long={s.long && !term}>
                 {s.label === 'Date of Completion' && draft.period === 'custom' && (
                   <div className="mt-2.5">
                     <div className="grid grid-cols-2 gap-2.5">
@@ -295,17 +297,27 @@ export const FilterSheet: React.FC<{
 
 const LONG = 6;
 
+/** Selected: centred dot drawn as the fill inside an inset white ring */
+const Radio: React.FC<{ on: boolean }> = ({ on }) => (
+  <span
+    className={`w-[18px] h-[18px] shrink-0 rounded-full border-[1.5px] ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3.5px_#fff]' : 'border-[#C5CAD3] bg-white'}`}
+    aria-hidden="true"
+  />
+);
+
 const ChipGroup: React.FC<{
   label: string;
-  /** Select any (checkboxes) or select one (radios) */
+  /** Select any or select one */
   multi: boolean;
+  /** Long labels: one option per row in a list instead of pills */
+  rows?: boolean;
   items: Option[];
   selected: string[];
   onToggle: (id: string) => void;
   /** Many options: searchable, a few shown and the rest on request */
   long?: boolean;
   children?: React.ReactNode;
-}> = ({ label, multi, items, selected, onToggle, long, children }) => {
+}> = ({ label, multi, rows, items, selected, onToggle, long, children }) => {
   const [all, setAll] = useState(false);
   const [find, setFind] = useState('');
   const term = find.trim().toLowerCase();
@@ -313,15 +325,17 @@ const ChipGroup: React.FC<{
   // Selected ones are always in view
   const list = long && !all && !term && found.length > LONG + 1 ? [...found.slice(0, LONG), ...found.slice(LONG).filter((x) => selected.includes(x.id))] : found;
   const hidden = found.length - list.length;
+  const role = multi ? 'checkbox' : 'radio';
+
   return (
-    <fieldset className="pt-4 border-t border-mc-line">
+    <fieldset>
       <legend className="sr-only">{label}</legend>
-      <div className="mb-2 flex items-center gap-2" aria-hidden="true">
-        <span className="text-sm leading-5 font-semibold text-mc-ink-2">{label}</span>
-        <span className={`h-5 px-2 rounded-full flex items-center text-[11px] font-semibold ${multi ? 'bg-mc-primary-tint text-mc-primary' : 'bg-mc-page text-mc-text'}`}>{multi ? 'Select any' : 'Select one'}</span>
+      <div className="mb-2.5 flex items-center justify-between gap-2" aria-hidden="true">
+        <span className="text-[15px] leading-5 font-semibold text-mc-ink-2">{label}</span>
+        <span className="text-xs font-medium text-mc-muted">{multi ? 'Select any' : 'Select one'}</span>
       </div>
       {long && items.length > LONG + 1 && (
-        <label className="mb-2 h-10 px-3 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2 focus-within:border-mc-primary">
+        <label className="mb-2.5 h-10 px-3 rounded-xl bg-mc-page flex items-center gap-2 focus-within:ring-2 focus-within:ring-mc-primary-soft">
           <Search className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />
           <input
             type="search"
@@ -333,43 +347,60 @@ const ChipGroup: React.FC<{
           />
         </label>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        {list.map((x) => {
-          const on = selected.includes(x.id);
-          return (
-            <button
-              key={x.id}
-              type="button"
-              role={multi ? 'checkbox' : 'radio'}
-              aria-checked={on}
-              onClick={() => onToggle(x.id)}
-              className={`w-full min-w-0 min-h-10 pl-2.5 pr-2.5 py-2 rounded-lg border flex items-center gap-2 text-[13px] leading-[18px] font-medium text-left cursor-pointer transition-colors ${
-                on ? 'border-mc-primary bg-mc-primary-tint text-mc-primary' : 'border-mc-line-strong bg-white text-mc-text active:bg-mc-page'
-              }`}
-            >
-              {multi ? (
-                <span className={`w-4 h-4 shrink-0 rounded-[4px] border flex items-center justify-center ${on ? 'bg-mc-primary border-mc-primary' : 'bg-white border-mc-line-strong'}`} aria-hidden="true">
-                  {on && <Check className="w-3 h-3 text-white stroke-[3]" />}
-                </span>
-              ) : (
-                // One element: the dot is its fill inside an inset white ring, so it's always centred
-                <span
-                  className={`w-4 h-4 shrink-0 rounded-full border ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-mc-line-strong bg-white'}`}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{x.label}</span>
-              {x.count >= 0 && <span className={`tabular-nums ${on ? 'text-mc-primary' : 'text-mc-muted'}`}>{x.count}</span>}
-            </button>
-          );
-        })}
-        {hidden > 0 && (
-          <button type="button" onClick={() => setAll(true)} className="col-span-2 min-h-9 px-1 text-left text-[13px] font-semibold text-mc-primary cursor-pointer">
-            Show {hidden} more
-          </button>
-        )}
-        {term && !found.length && <p className="col-span-2 py-1 text-[13px] text-mc-muted">No matches.</p>}
-      </div>
+
+      {rows ? (
+        <div className="rounded-xl border border-mc-line overflow-hidden divide-y divide-mc-line">
+          {list.map((x) => {
+            const on = selected.includes(x.id);
+            return (
+              <button
+                key={x.id}
+                type="button"
+                role={role}
+                aria-checked={on}
+                onClick={() => onToggle(x.id)}
+                className={`w-full min-h-11 px-3.5 py-2.5 flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint' : 'bg-white active:bg-mc-page'}`}
+              >
+                <Radio on={on} />
+                <span className={`flex-1 min-w-0 text-sm leading-5 ${on ? 'font-semibold text-mc-primary' : 'text-mc-ink-2'}`}>{x.label}</span>
+                {x.count >= 0 && <span className={`text-[13px] tabular-nums ${on ? 'font-semibold text-mc-primary' : 'text-mc-muted'}`}>{x.count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {list.map((x) => {
+            const on = selected.includes(x.id);
+            return (
+              <button
+                key={x.id}
+                type="button"
+                role={role}
+                aria-checked={on}
+                onClick={() => onToggle(x.id)}
+                className={`min-h-9 px-3.5 py-1.5 rounded-full border flex items-center gap-1.5 text-[13px] leading-[18px] font-medium cursor-pointer transition-colors ${
+                  on ? 'border-mc-primary bg-mc-primary-tint text-mc-primary' : 'border-mc-line-strong bg-white text-mc-ink-2 active:bg-mc-page'
+                }`}
+              >
+                {on && <Check className="w-3.5 h-3.5 -ml-0.5 stroke-[2.6]" aria-hidden="true" />}
+                {x.label}
+                {x.count >= 0 && (
+                  <span className={`min-w-5 h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold tabular-nums ${on ? 'bg-mc-primary text-white' : 'bg-mc-page text-mc-muted'}`}>
+                    {x.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {hidden > 0 && (
+        <button type="button" onClick={() => setAll(true)} className="mt-1.5 min-h-9 text-[13px] font-semibold text-mc-primary cursor-pointer">
+          Show {hidden} more
+        </button>
+      )}
+      {term && !found.length && <p className="py-1 text-[13px] text-mc-muted">No matches.</p>}
       {children}
     </fieldset>
   );
