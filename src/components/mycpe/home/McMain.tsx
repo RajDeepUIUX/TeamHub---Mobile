@@ -6,7 +6,7 @@ import { McProfile } from '../profile/McProfile';
 import { McCreditCertificates } from '../profile/McCreditCertificates';
 import { McAiUpload } from '../certificates/McAiUpload';
 import { SubmittedCertificate } from '../certificates/certModel';
-import { CreditCertificate, EARNED_CERTIFICATES, fromSubmitted, importedSeed, resubmit, startsEmpty } from '../profile/creditData';
+import { CreditCertificate, EARNED_CERTIFICATES, fromSubmitted, importedSeed, resubmit } from '../profile/creditData';
 import { McToastData } from '../profile/CertificateSheets';
 import { McEvaluation, SessionEditor } from '../profile/SessionEditor';
 import { McSubscribe } from '../subscription/McSubscribe';
@@ -49,10 +49,10 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           : []
   );
   const [bookmarks, setBookmarks] = useState<string[]>([]);
-  // Imported (Upload & Autofill with AI or manually); &certs=new starts with none at all
-  const [submitted, setSubmitted] = useState<SubmittedCertificate[]>(() => (startsEmpty() ? [] : importedSeed()));
+  // Imported (Upload & Autofill with AI or manually). A new sign-up starts with none at all; signing in shows the learner's certificates.
+  const [submitted, setSubmitted] = useState<SubmittedCertificate[]>(() => (home.newAccount ? [] : importedSeed()));
   // Earned through MYCPE ONE or issued by the firm
-  const [earned, setEarned] = useState<CreditCertificate[]>(() => (startsEmpty() ? [] : EARNED_CERTIFICATES));
+  const [earned, setEarned] = useState<CreditCertificate[]>(() => (home.newAccount ? [] : EARNED_CERTIFICATES));
   const [notice, setNotice] = useState<McToastData | null>(null);
   const noticeSeq = useRef(0);
   const notify = (text: string) => setNotice({ id: ++noticeSeq.current, text, tone: 'success' });

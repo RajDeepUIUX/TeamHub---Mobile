@@ -278,5 +278,3 @@ export const importedSeed = (): SubmittedCertificate[] => [
   ),
 ];
 
-/** Credit Certificates opens empty (first visit) with &certs=new in the URL */
-export const startsEmpty = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('certs') === 'new';

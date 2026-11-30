@@ -86,9 +86,11 @@ export interface McHomeState {
   complianceAdded: boolean;
   hasStartedCourses: boolean;
   subscribeCardDismissed: boolean;
+  /** Just signed up: nothing earned or imported yet (Credit Certificates opens on its empty state) */
+  newAccount: boolean;
 }
-export const NEW_HOME: McHomeState = { personalization: 'ask', complianceAdded: false, hasStartedCourses: false, subscribeCardDismissed: false };
-export const RETURNING_HOME: McHomeState = { personalization: 'on', complianceAdded: true, hasStartedCourses: true, subscribeCardDismissed: false };
+export const NEW_HOME: McHomeState = { personalization: 'ask', complianceAdded: false, hasStartedCourses: false, subscribeCardDismissed: false, newAccount: true };
+export const RETURNING_HOME: McHomeState = { personalization: 'on', complianceAdded: true, hasStartedCourses: true, subscribeCardDismissed: false, newAccount: false };
 
 export const COMPLIANCE_PERCENT = 27;
 
