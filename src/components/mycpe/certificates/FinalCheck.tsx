@@ -1,10 +1,11 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Certificate, creditSummary, formatCredits, formatDate, isSessionMode, learningMethodsFor, plural } from './certModel';
+import { Warnings } from './CertificateForm';
 import { StatusText } from './CertificateTabs';
 
 /** Everything that's about to be submitted; tap a certificate to edit it */
-export const FinalCheck: React.FC<{ certificates: Certificate[]; onEdit: (id: string) => void }> = ({ certificates, onEdit }) => (
+export const FinalCheck: React.FC<{ certificates: Certificate[]; warningsOf: (c: Certificate) => string[]; onEdit: (id: string) => void }> = ({ certificates, warningsOf, onEdit }) => (
   <ul className="space-y-3">
     {certificates.map((c, i) => (
       <li key={c.id}>
@@ -37,6 +38,11 @@ export const FinalCheck: React.FC<{ certificates: Certificate[]; onEdit: (id: st
             ))}
           </span>
         </button>
+        {warningsOf(c).length > 0 && (
+          <div className="mt-2">
+            <Warnings list={warningsOf(c)} />
+          </div>
+        )}
       </li>
     ))}
   </ul>

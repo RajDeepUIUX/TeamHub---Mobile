@@ -4,25 +4,24 @@ import { useQuickFill } from '../../../hooks/useQuickFill';
 import { McPageHeader } from '../common/McPage';
 import { McButton } from '../common/McUi';
 import { Analysis, AnalyzeStep } from './AnalyzeStep';
-import { blankCertificate, Certificate, certificateHasData, CertFile, MAX_BYTES, MAX_FILES, toPayload, uid, UploadError } from './certModel';
+import { clearDraft, contentHash, Draft, loadDraft, saveDraft } from './certDraft';
+import { LicensesProvider } from './certLicenses';
+import { blankCertificate, Certificate, certificateHasData, CertFile, MAX_BYTES, MAX_FILES, plural, SubmittedCertificate, toPayload, toSubmitted, uid, UploadError } from './certModel';
 import { analyzeCertificate, SAMPLE_FILES, submitCertificates, uploadCertificate } from './certService';
 import { CertificateViewer } from './CertificateViewer';
 import { McConfirm, McConfirmSheet } from './McFormControls';
 import { ReviewStep } from './ReviewStep';
-import { SessionUi } from './SessionPage';
 import { UploadStep } from './UploadStep';
 
 type Step = 'upload' | 'analyze' | 'review' | 'success';
 
-/** Shown on Credit Certificates after a submission */
-export interface SubmittedCertificate {
-  id: string;
-  title: string;
-  delivery: string;
-  provider: string;
-}
-
 interface McAiUploadProps {
+  /** Whose draft this is */
+  account: string;
+  /** The learner's own licences */
+  licenses: string[];
+  /** Submitted before, to catch the same certificate twice */
+  history: SubmittedCertificate[];
   /** Leave the flow, back to Credit Certificates */
   onClose: () => void;
   onSubmitted: (certificates: SubmittedCertificate[]) => void;
@@ -37,7 +36,7 @@ const kindOf = (f: File): CertFile['kind'] => {
 };
 
 /** Profile › Credit Certificates › Upload & Autofill with AI: upload, analyze, review, submitted */
-export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) => {
+export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, history, onClose, onSubmitted }) => {
   const [step, setStep] = useState<Step>('upload');
   const [files, setFiles] = useState<CertFile[]>([]);
   const [overLimit, setOverLimit] = useState(false);
@@ -45,17 +44,18 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
   const [certificates, setCertificates] = useState<Record<string, Certificate>>({});
   const [analysis, setAnalysis] = useState<Record<string, Analysis>>({});
   const [openId, setOpenId] = useState<string | null>(null);
-  const [sessionUi, setSessionUi] = useState<SessionUi>('UI-2');
   const [viewing, setViewing] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<McConfirm | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<SubmittedCertificate[]>([]);
 
   const submitLock = useRef(false);
   const run = useRef<AbortController | null>(null);
   const urls = useRef<string[]>([]);
   const gone = useRef(false);
+  // Content → file, to catch the same file added twice
+  const hashes = useRef(new Map<string, string>());
   useEffect(
     () => {
       gone.current = false;
@@ -74,11 +74,25 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
 
   /* ---------------------------------- Files ----------------------------------- */
 
-  const upload = (f: CertFile, index: number) =>
-    void uploadCertificate(f, index).then((error) => {
+  const patchFile = (id: string, patch: Partial<CertFile>) => setFiles((prev) => prev.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const forgetHash = (id?: string) => hashes.current.forEach((owner, h) => owner === id && hashes.current.delete(h));
+
+  const listed = useRef(files);
+  listed.current = files;
+  const upload = async (f: CertFile, index: number) => {
+    if (f.blob) {
+      const hash = await contentHash(f.blob, f.name);
       if (gone.current) return;
-      setFiles((prev) => prev.map((x) => (x.id === f.id ? { ...x, status: error ? 'error' : 'uploaded', error: error ?? undefined } : x)));
-    });
+      const owner = hashes.current.get(hash);
+      const error: UploadError | null = owner && owner !== f.id && listed.current.some((x) => x.id === owner) ? 'duplicate' : history.some((x) => x.hash === hash) ? 'submitted' : null;
+      if (error) return patchFile(f.id, { status: 'error', error });
+      hashes.current.set(hash, f.id);
+      patchFile(f.id, { hash });
+    }
+    const error = await uploadCertificate(f, index);
+    if (gone.current) return;
+    patchFile(f.id, { status: error ? 'error' : 'uploaded', error: error ?? undefined });
+  };
 
   /** `replaceId`: the file with an error that these take the place of */
   const addFiles = (incoming: (File | Omit<CertFile, 'id' | 'status'>)[], replaceId?: string) => {
@@ -98,19 +112,19 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
       taken++;
       const url = f instanceof File ? URL.createObjectURL(f) : undefined;
       if (url) urls.current.push(url);
-      added.push({ ...base, url, status: 'uploading' });
+      added.push({ ...base, url, blob: f instanceof File ? f : undefined, status: 'uploading' });
     });
     setOverLimit(over);
+    forgetHash(replaceId);
     setFiles((prev) => [...prev.filter((f) => f.id !== replaceId), ...added]);
-    added.filter((f) => f.status === 'uploading').forEach(upload);
+    added.filter((f) => f.status === 'uploading').forEach((f, i) => void upload(f, i));
   };
   const retryUpload = (id: string) => {
     const f = files.find((x) => x.id === id);
     if (!f) return;
-    setFiles((prev) => prev.map((x) => (x.id === id ? { ...x, status: 'uploading', error: undefined } : x)));
-    upload(f, 0);
+    patchFile(id, { status: 'uploading', error: undefined });
+    void upload(f, 0);
   };
-
   const drop = <T,>(rec: Record<string, T>, id: string) => {
     const { [id]: _gone, ...rest } = rec;
     return rest;
@@ -118,6 +132,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
   const removeNow = (id: string) => {
     const url = files.find((f) => f.id === id)?.url;
     if (url) URL.revokeObjectURL(url);
+    forgetHash(id);
     setFiles((prev) => prev.filter((f) => f.id !== id));
     setCertificates((prev) => drop(prev, id));
     setAnalysis((prev) => drop(prev, id));
@@ -200,15 +215,22 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
     if (submitLock.current) return;
     submitLock.current = true;
     setSubmitting(true);
-    setSubmitFailed(false);
+    setSubmitError(null);
     try {
-      await submitCertificates(reviewList.map((c) => toPayload(c, files.find((f) => f.id === c.id)!)));
-      const done = reviewList.map((c) => ({ id: c.id, title: c.title.trim(), delivery: c.delivery ?? '', provider: c.provider ?? '' }));
-      setSubmitted(done);
-      onSubmitted(done);
-      setStep('success');
+      const fileOf = (c: Certificate) => files.find((f) => f.id === c.id)!;
+      const { failed } = await submitCertificates(reviewList.map((c) => toPayload(c, fileOf(c))));
+      const ok = reviewList.filter((c) => !failed.includes(c.id));
+      const done = ok.map((c) => toSubmitted(c, fileOf(c)));
+      setSubmitted((prev) => [...prev, ...done]);
+      if (done.length) onSubmitted(done);
+      if (!failed.length) return setStep('success');
+      // The ones that went through are done; the rest stay here to try again
+      const sent = ok.map((c) => c.id);
+      setFiles((prev) => prev.filter((f) => !sent.includes(f.id)));
+      setCertificates((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !sent.includes(id))));
+      setSubmitError(`${done.length} of ${plural(reviewList.length, 'certificate')} submitted. ${failed.length === 1 ? "This one couldn't" : "These couldn't"} be submitted. Please try again.`);
     } catch {
-      setSubmitFailed(true);
+      setSubmitError("Your certificates couldn't be submitted. Your details are saved here. Please try again.");
     } finally {
       setSubmitting(false);
       submitLock.current = false;
@@ -223,9 +245,81 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
     setAnalysis({});
     setOpenId(null);
     setOverLimit(false);
-    setSubmitFailed(false);
+    setSubmitError(null);
+    setSubmitted([]);
+    hashes.current.clear();
     setStep('upload');
   };
+
+  /* ---------------------------------- Draft ----------------------------------- */
+
+  // Nothing is saved until we know whether there's a draft to continue
+  const [draftReady, setDraftReady] = useState(false);
+  const canSave = useRef(true);
+  const discarded = useRef(false);
+
+  const restore = (d: Draft) => {
+    const back = d.files.map((f) => {
+      const url = f.blob ? URL.createObjectURL(f.blob) : undefined;
+      if (url) urls.current.push(url);
+      if (f.hash) hashes.current.set(f.hash, f.id);
+      return { ...f, url };
+    });
+    setFiles(back);
+    setCertificates(d.certificates);
+    setAnalysis(
+      Object.fromEntries(
+        Object.values(d.certificates).map((c) => [c.id, { state: c.source === 'failed' ? 'failed' : c.source === 'manual' ? 'manual' : 'done', stage: 0, reason: c.failReason } as Analysis])
+      )
+    );
+    setOpenId(d.openId);
+    const ready = back.filter((f) => f.status === 'uploaded');
+    if (d.step === 'review' && ready.length && ready.every((f) => d.certificates[f.id])) setStep('review');
+    back.filter((f) => f.status === 'uploading').forEach((f, i) => void upload(f, i));
+    setDraftReady(true);
+  };
+
+  useEffect(() => {
+    let on = true;
+    void loadDraft(account).then((d) => {
+      if (!on) return;
+      if (!d) return setDraftReady(true);
+      const when = new Date(d.savedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      setConfirm({
+        title: 'Continue where you left off?',
+        text: `You have ${plural(d.files.length, 'certificate')} from ${when} that ${d.files.length === 1 ? "hasn't" : "haven't"} been submitted.`,
+        cancelLabel: 'Start Over',
+        confirmLabel: 'Continue',
+        safe: true,
+        onConfirm: () => restore(d),
+        onDismiss: () => restore(d),
+        onCancel: () => {
+          void clearDraft(account);
+          setDraftReady(true);
+        },
+      });
+    });
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const keep = () => {
+    if (discarded.current) return;
+    if (!files.length || step === 'success') return void clearDraft(account);
+    void saveDraft(account, { files, certificates, step: step === 'review' ? 'review' : 'upload', openId, savedAt: Date.now() }).then((ok) => {
+      canSave.current = ok;
+    });
+  };
+  const keepNow = useRef(keep);
+  keepNow.current = draftReady ? keep : () => {};
+  useEffect(() => {
+    if (!draftReady) return;
+    const t = window.setTimeout(() => keepNow.current(), 400);
+    return () => window.clearTimeout(t);
+  }, [draftReady, files, certificates, step, openId]);
+  useEffect(() => () => keepNow.current(), []);
 
   /* -------------------------------- Navigation -------------------------------- */
 
@@ -234,23 +328,48 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
     // Review and analysis go back to the uploads; nothing is lost
     if (step === 'review') return setStep('upload');
     if (step === 'analyze') {
-      run.current?.abort();
-      setAnalysis((prev) => Object.fromEntries(Object.entries(prev).filter(([, a]) => a.state !== 'analyzing')));
-      return setStep('upload');
+      const stop = () => {
+        run.current?.abort();
+        setAnalysis((prev) => Object.fromEntries(Object.entries(prev).filter(([, a]) => a.state !== 'analyzing')));
+        setStep('upload');
+      };
+      if (!Object.values(analysis).some((a) => a.state === 'analyzing')) return stop();
+      return setConfirm({
+        title: 'Stop analyzing?',
+        text: "Certificates that haven't finished will need to be analyzed again.",
+        cancelLabel: 'Keep Analyzing',
+        confirmLabel: 'Stop',
+        onConfirm: stop,
+      });
     }
     if (step === 'success' || !files.length) return onClose();
+    const discard = () => {
+      discarded.current = true;
+      void clearDraft(account);
+      onClose();
+    };
+    if (!canSave.current)
+      return setConfirm({
+        title: 'Discard your changes?',
+        text: "Your certificates and the details you've entered haven't been submitted.",
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep Editing',
+        onConfirm: discard,
+      });
     setConfirm({
-      title: 'Discard your changes?',
-      text: "Your certificates and the details you've entered haven't been submitted.",
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep Editing',
+      title: 'Leave and continue later?',
+      text: "Your certificates and the details you've entered are kept as a draft on this device.",
+      cancelLabel: 'Discard Draft',
+      confirmLabel: 'Save Draft',
+      safe: true,
       onConfirm: onClose,
+      onCancel: discard,
     });
   };
 
   // Studio Quick Fill: three sample certificates, where there are none yet
   useQuickFill(
-    step === 'upload'
+    step === 'upload' && draftReady
       ? () => {
           if (!files.length) addFiles(SAMPLE_FILES);
         }
@@ -260,6 +379,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
   const viewed = files.find((f) => f.id === viewing);
 
   return (
+    <LicensesProvider value={licenses}>
     <div className="relative flex-1 min-h-0 overflow-hidden flex flex-col bg-white">
       {(step === 'upload' || step === 'analyze') && <McPageHeader title="Upload & Autofill with AI" onBack={back} />}
 
@@ -283,15 +403,14 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
           openId={openId}
           retrying={Object.keys(analysis).filter((id) => analysis[id].state === 'analyzing')}
           submitting={submitting}
-          submitFailed={submitFailed}
+          submitError={submitError}
+          history={history}
           viewing={viewing !== null}
-          sessionUi={sessionUi}
-          onSessionUi={setSessionUi}
           onBack={back}
           onOpen={setOpenId}
           onChange={(c) => {
             put(c);
-            setSubmitFailed(false);
+            setSubmitError(null);
           }}
           onView={setViewing}
           onRemove={removeNow}
@@ -306,6 +425,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ onClose, onSubmitted }) 
       {viewed && <CertificateViewer file={viewed} onClose={() => setViewing(null)} />}
       <McConfirmSheet confirm={confirm} onClose={() => setConfirm(null)} />
     </div>
+    </LicensesProvider>
   );
 };
 

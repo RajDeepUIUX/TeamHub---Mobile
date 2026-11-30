@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronRight, FileCheck2, Mail, Pencil } from 'lucide-react';
 import { CertificateIcon, NoCertificatesArt } from '../common/McIcons';
 import { McPageHeader } from '../common/McPage';
-import type { SubmittedCertificate } from '../certificates/McAiUpload';
+import { BottomSheet } from '../../common/BottomSheet';
+import { formatCredits, formatDate, plural, SubmittedCertificate } from '../certificates/certModel';
+import { McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
 
 const OPTIONS = [
   { title: 'Upload & Auto-Fill with AI', text: "Snap or upload your certificate. We'll read the title, hours, and date for you.", icon: CertificateIcon, recommended: true },
@@ -11,22 +13,25 @@ const OPTIONS = [
 ];
 
 /** Empty state until something is submitted; the ways to add a certificate are always below */
-export const McCreditCertificates: React.FC<{ submitted: SubmittedCertificate[]; onBack: () => void; onOpen: (title: string) => void }> = ({ submitted, onBack, onOpen }) => (
+export const McCreditCertificates: React.FC<{ submitted: SubmittedCertificate[]; onBack: () => void; onOpen: (title: string) => void }> = ({ submitted, onBack, onOpen }) => {
+  const [viewing, setViewing] = useState<SubmittedCertificate | null>(null);
+  return (
   <div className="flex-1 min-h-0 flex flex-col bg-[#FAFBFC]">
     <McPageHeader title="Credit Certificates" onBack={onBack} />
     <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-[30px]" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
       {submitted.length > 0 ? (
         <ul className="rounded-xl border border-mc-line-strong bg-white divide-y divide-mc-line">
           {submitted.map((c) => (
-            <li key={c.id} className="p-3.5 flex items-start gap-3">
-              <FileCheck2 className="w-5 h-5 mt-0.5 shrink-0 text-mc-primary stroke-[1.7]" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-[15px] leading-5 font-semibold text-mc-ink-2">{c.title}</p>
-                <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">
-                  {c.delivery} · {c.provider}
-                </p>
-                <p className="mt-0.5 text-xs leading-4 font-medium text-mc-text">Submitted</p>
-              </div>
+            <li key={c.id}>
+              <button type="button" aria-haspopup="dialog" onClick={() => setViewing(c)} className="w-full p-3.5 flex items-center gap-3 text-left cursor-pointer active:bg-mc-page">
+                <FileCheck2 className="w-5 h-5 self-start mt-0.5 shrink-0 text-mc-primary stroke-[1.7]" aria-hidden="true" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] leading-5 font-semibold text-mc-ink-2 truncate">{c.title}</span>
+                  <span className="mt-0.5 block text-[13px] leading-[18px] text-mc-muted truncate">{[dateText(c.dates), plural(c.credits.length, 'Qualification')].join(' · ')}</span>
+                  <span className="mt-0.5 block text-xs leading-4 font-medium text-mc-text">Submitted</span>
+                </span>
+                <ChevronRight className="w-5 h-5 shrink-0 stroke-[1.8] text-[#98A2B3]" aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ul>
@@ -69,5 +74,64 @@ export const McCreditCertificates: React.FC<{ submitted: SubmittedCertificate[];
         ))}
       </div>
     </div>
+    <SubmittedSheet certificate={viewing} onClose={() => setViewing(null)} />
   </div>
+  );
+};
+
+const dateText = (dates: string[]) => (dates.length > 1 ? `${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}` : formatDate(dates[0] ?? ''));
+
+/** What was sent */
+const SubmittedSheet: React.FC<{ certificate: SubmittedCertificate | null; onClose: () => void }> = ({ certificate: c, onClose }) => (
+  <BottomSheet isOpen={c !== null} onClose={onClose} maxHeight="max-h-[85%]" className="font-mc text-mc-ink">
+    <McSheetHandle />
+    <McSheetHeader title="Certificate Details" onClose={onClose} />
+    {c && (
+      <div className="min-h-0 overflow-y-auto no-scrollbar px-4 pb-10">
+        <p className="text-base leading-[22px] font-semibold text-mc-ink">{c.title}</p>
+        <dl className="mt-3 divide-y divide-mc-line border-y border-mc-line text-sm leading-5">
+          {(
+            [
+              ['Status', 'Submitted'],
+              ['Submitted on', formatDate(c.submittedOn)],
+              ['Date of Completion', dateText(c.dates)],
+              ['Method of Delivery', c.delivery],
+              ['Learning Method', c.learning],
+              ['Provider', c.provider],
+              ['File', c.fileName],
+            ] as [string, string | null][]
+          )
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <div key={k} className="py-2.5 flex justify-between gap-4">
+                <dt className="shrink-0 text-mc-muted">{k}</dt>
+                <dd className="min-w-0 text-right font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{v}</dd>
+              </div>
+            ))}
+        </dl>
+        {c.sessions.length > 0 && (
+          <>
+            <h3 className="mt-5 text-[15px] leading-5 font-semibold">Course Sessions ({c.sessions.length})</h3>
+            <ul className="mt-2 space-y-2">
+              {c.sessions.map((x, i) => (
+                <li key={i} className="px-3 py-2 rounded-xl border border-[#DAD5F9] bg-[#F8F7FE]">
+                  <p className="text-sm leading-5 font-medium text-mc-ink-2">{x.name}</p>
+                  <p className="text-xs leading-4 text-mc-muted">{formatDate(x.date)}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <h3 className="mt-5 text-[15px] leading-5 font-semibold">Credits</h3>
+        <dl className="mt-2 px-3 rounded-xl border border-[#DAD5F9] bg-[#F8F7FE] divide-y divide-[#E6E2FB] text-sm leading-5">
+          {c.credits.map((q) => (
+            <div key={q.qualification} className="py-2.5 flex justify-between gap-4">
+              <dt className="min-w-0 text-mc-text">{q.qualification}</dt>
+              <dd className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{formatCredits(q.credits)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
+  </BottomSheet>
 );

@@ -2,15 +2,15 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { CircleAlert, Loader2 } from 'lucide-react';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 import { McPageHeader } from '../common/McPage';
-import { McButton } from '../common/McUi';
-import { AiField, Certificate, CertFile, certificateHasData, learningMethodsFor, newSession, reviewStatus, Session, sessionHasData, validateCertificate } from './certModel';
+import { McButton, McCheckBox } from '../common/McUi';
+import { AiField, Certificate, CertFile, certificateHasData, learningMethodsFor, newSession, reviewStatus, Session, sessionHasData, SubmittedCertificate, validateCertificate, warningsFor } from './certModel';
 import { CertificateForm, FailedCertificate } from './CertificateForm';
 import { CertificateTabs, CourseHeader } from './CertificateTabs';
 import { fillBlanks } from './certQuickFill';
 import { FinalCheck } from './FinalCheck';
 import { scrollToError, useKeyboardRoom } from './formScroll';
-import { McConfirm } from './McFormControls';
-import { SessionPage, SessionUi } from './SessionPage';
+import { McConfirm, McErrorText } from './McFormControls';
+import { SessionPage } from './SessionPage';
 
 interface ReviewStepProps {
   certificates: Certificate[];
@@ -18,11 +18,10 @@ interface ReviewStepProps {
   openId: string | null;
   retrying: string[];
   submitting: boolean;
-  submitFailed: boolean;
+  submitError: string | null;
+  history: SubmittedCertificate[];
   /** The certificate is being viewed over this screen */
   viewing: boolean;
-  sessionUi: SessionUi;
-  onSessionUi: (ui: SessionUi) => void;
   onBack: () => void;
   onOpen: (id: string | null) => void;
   onChange: (c: Certificate) => void;
@@ -34,7 +33,7 @@ interface ReviewStepProps {
   onSubmit: () => void;
 }
 
-/** One certificate at a time with the tabs as a map, then a final check. A single certificate submits straight from its form. */
+/** One certificate at a time with the tabs as a map, then a final check */
 export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const { certificates } = p;
   const total = certificates.length;
@@ -42,6 +41,8 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolls = useRef<Record<string, number>>({});
   const [checking, setChecking] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState(false);
   const [openSession, setOpenSession] = useState<{ id: string; isNew?: boolean; errorKey?: string } | null>(null);
   useKeyboardRoom(scrollRef);
 
@@ -50,7 +51,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   const currentId = current?.id;
   const reviewed = certificates.filter((x) => x.reviewed).length;
   const ready = total > 0 && certificates.every((x) => x.reviewed && x.source !== 'failed' && validateCertificate(x, fileOf(x.id)).length === 0);
-  const final = checking && ready && total > 1;
+  const final = checking && ready;
 
   // Each certificate keeps its place
   const place = final ? 'final' : (currentId ?? '');
@@ -61,6 +62,11 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
   useEffect(() => {
     if (checking && !ready) setChecking(false);
   }, [checking, ready]);
+  // Confirmed again for whatever is about to be submitted
+  useEffect(() => {
+    setAgreed(false);
+    setAgreeError(false);
+  }, [final, total]);
 
   // Back from a session: its card has the focus and is in view
   const lastSession = useRef<string | null>(null);
@@ -123,9 +129,12 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
 
   const main = () => {
     if (failed) return p.onRetry(c.id);
-    if (final) return p.onSubmit();
+    if (final) {
+      if (agreed) p.onSubmit();
+      else setAgreeError(true);
+      return;
+    }
     if (!confirmReview()) return;
-    if (total === 1) return p.onSubmit();
     // The next one still to review, wrapping round; after the last one, the final check
     const i = certificates.findIndex((x) => x.id === c.id);
     const next = [...certificates.slice(i + 1), ...certificates.slice(0, i)].find((x) => !x.reviewed);
@@ -135,7 +144,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
     } else setChecking(true);
   };
   const submitLabel = total === 1 ? 'Submit Certificate' : `Submit ${total} Certificates`;
-  const label = failed ? (retrying ? 'Analyzing' : 'Retry') : p.submitting ? 'Submitting' : final || total === 1 ? submitLabel : 'Confirm & Continue';
+  const label = failed ? (retrying ? 'Analyzing' : 'Retry') : p.submitting ? 'Submitting' : final ? submitLabel : 'Confirm & Continue';
   const busy = p.submitting || (failed && retrying);
 
   /* --------------------------------- Sessions --------------------------------- */
@@ -148,6 +157,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
     setOpenSession(null);
   };
 
+  const warningsOf = (x: Certificate) => warningsFor(x, certificates, p.history);
   const meta = failed ? undefined : [c.delivery, learningMethodsFor(c.delivery).length ? c.learning : null].filter(Boolean).join(' · ');
 
   return (
@@ -188,9 +198,9 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
         >
           {!final && <p className="mb-4 text-sm leading-5 text-mc-text">Review and confirm the details of your uploaded certificates.</p>}
           {final ? (
-            <FinalCheck certificates={certificates} onEdit={open} />
+            <FinalCheck certificates={certificates} warningsOf={warningsOf} onEdit={open} />
           ) : failed ? (
-            <FailedCertificate certificate={c} retrying={retrying} onManual={() => p.onManual(c.id)} onRemove={() => p.onRemove(c.id)} />
+            <FailedCertificate certificate={c} retrying={retrying} others={total > 1} onManual={() => p.onManual(c.id)} onRemove={() => p.onRemove(c.id)} />
           ) : (
             <CertificateForm
               key={c.id}
@@ -198,8 +208,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
               file={file}
               errors={errors}
               errorSessions={errorSessions}
-              sessionUi={p.sessionUi}
-              onSessionUi={p.onSessionUi}
+              warnings={warningsOf(c)}
               onChange={change}
               onOpenSession={(id) => setOpenSession({ id })}
               onAddSession={() => {
@@ -223,13 +232,33 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
         </div>
 
         <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          {p.submitFailed && (final || total === 1) && (
+          {p.submitError && final && (
             <p role="alert" className="mb-2 flex items-start gap-1.5 text-[13px] leading-[18px] font-medium text-mc-error">
               <CircleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
-              Your certificates couldn't be submitted. Your details are saved here. Please try again.
+              {p.submitError}
             </p>
           )}
-          {total > 1 && (
+          {final && (
+            <div className="mb-2">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={agreed}
+                aria-describedby={agreeError ? `${panelId}-agree` : undefined}
+                disabled={p.submitting}
+                onClick={() => {
+                  setAgreed((a) => !a);
+                  setAgreeError(false);
+                }}
+                className="w-full min-h-11 flex items-center gap-2.5 text-left text-[13px] leading-[18px] text-mc-ink-2 cursor-pointer"
+              >
+                <McCheckBox checked={agreed} />
+                I confirm that these details match my {total === 1 ? 'certificate' : 'certificates'}.
+              </button>
+              <McErrorText id={`${panelId}-agree`} message={agreeError ? 'Please confirm before submitting.' : undefined} />
+            </div>
+          )}
+          {total > 1 && !final && (
             <div className="mb-2.5 flex items-center gap-3">
               <p className="text-[13px] leading-5 font-medium text-mc-text whitespace-nowrap" aria-live="polite">
                 {reviewed === total ? 'All certificates reviewed' : `${reviewed} of ${total} certificates reviewed`}
@@ -251,7 +280,6 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
       {session && (
         <SessionPage
           key={session.id}
-          ui={p.sessionUi}
           session={session}
           number={c.sessions.indexOf(session) + 1}
           total={c.sessions.length}

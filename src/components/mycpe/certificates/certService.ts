@@ -10,8 +10,9 @@
  *   upload-fail      the upload itself fails the first time, works on Retry
  *   mismatch         the holder's name doesn't match the learner
  *   submit-fail      the first submission fails
+ *   partial-fail     the first submission goes through for every certificate except this one
  */
-import { Allocation, blankCertificate, Certificate, CertFile, CertificatePayload, FailReason, newAllocation, newRow, newSession, UploadError } from './certModel';
+import { Allocation, blankCertificate, Certificate, CertFile, CertificatePayload, FailReason, newAllocation, newRow, newSession, Session, UploadError } from './certModel';
 
 export const ANALYSIS_STAGES = [
   'Reading certificates',
@@ -39,7 +40,8 @@ const wait = (ms: number, signal?: AbortSignal) =>
     });
   });
 
-const alloc = (qualification: string, ...fields: [string, string][]): Allocation => newAllocation(qualification, fields.map(([f, c]) => newRow(f, c)));
+const alloc = (qualification: string, ...fields: [string, string][]): Allocation => ({ ...newAllocation(qualification, fields.map(([f, c]) => newRow(f, c))), ai: true });
+const aiSession = (...args: Parameters<typeof newSession>): Session => ({ ...newSession(...args), ai: ['name', 'date', 'quals'] });
 
 /** The three certificates of the specification's demonstration */
 const SAMPLES: ((id: string) => Certificate)[] = [
@@ -51,13 +53,13 @@ const SAMPLES: ((id: string) => Certificate)[] = [
       multiple: true,
       provider: 'AICPA',
       sessions: [
-        newSession('2026-11-18', 'Advanced Financial Reporting', [
+        aiSession('2026-11-18', 'Advanced Financial Reporting', [
           alloc('CA - Ireland', ['Accounting', '2.0'], ['Auditing', '1.0']),
           alloc('CMA', ['Accounting', '3.0']),
           alloc('Alaska - CPA (US)', ['Accounting', '2.0'], ['Finance', '1.0']),
         ]),
-        newSession('2026-11-18', 'Professional Ethics', [alloc('California - IAR', ['Ethics', '2.0']), alloc('CFE', ['Behavioral Ethics', '2.0'])]),
-        newSession('2026-11-19', 'Business and Technology', [
+        aiSession('2026-11-18', 'Professional Ethics', [alloc('California - IAR', ['Ethics', '2.0']), alloc('CFE', ['Behavioral Ethics', '2.0'])]),
+        aiSession('2026-11-19', 'Business and Technology', [
           alloc('CA - Ireland', ['Business Law', '1.0'], ['Information Technology', '2.0']),
           alloc('CMA', ['Information Technology', '3.0']),
         ]),
@@ -114,7 +116,7 @@ export const analyzeCertificate = async (file: CertFile, { index, onStage, signa
   for (let stage = 0; stage < ANALYSIS_STAGES.length; stage++) {
     onStage(stage);
     await wait(800, signal);
-    if (stage === 1 && !retry && !/(submit|upload)-fail/.test(file.name.toLowerCase()) && asksFor('fail', file, index)) return { ok: false, reason: 'failed' };
+    if (stage === 1 && !retry && !/(submit|upload|partial)-fail/.test(file.name.toLowerCase()) && asksFor('fail', file, index)) return { ok: false, reason: 'failed' };
   }
   const sample = SAMPLES[file.sample ?? index];
   const certificate = sample ? sample(file.id) : unidentified(file.id);
@@ -123,11 +125,16 @@ export const analyzeCertificate = async (file: CertFile, { index, onStage, signa
 
 let submissions = 0;
 
-export const submitCertificates = async (payloads: CertificatePayload[]): Promise<{ submitted: number }> => {
+const partial = new Set<string>();
+
+/** `failed`: the files that didn't go through. Throws when nothing did. */
+export const submitCertificates = async (payloads: CertificatePayload[]): Promise<{ failed: string[] }> => {
   await wait(1500);
   const failOnce = urlDemo() === 'submit-fail' || payloads.some((p) => p.fileName.toLowerCase().includes('submit-fail'));
   if (failOnce && submissions++ === 0) throw new Error('Submission failed');
-  return { submitted: payloads.length };
+  const failed = payloads.filter((p, i) => !partial.has(p.fileId) && (p.fileName.toLowerCase().includes('partial-fail') || (urlDemo() === 'partial-fail' && i === 1))).map((p) => p.fileId);
+  failed.forEach((id) => partial.add(id));
+  return { failed };
 };
 
 /** Quick Fill on the upload screen: three sample certificates (no real documents) */

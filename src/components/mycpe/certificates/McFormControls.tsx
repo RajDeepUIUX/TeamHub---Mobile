@@ -321,6 +321,8 @@ interface OptionSheetProps {
   isOpen: boolean;
   title: string;
   options: string[];
+  /** Headings in the list; same options */
+  groups?: { title: string; options: string[] }[];
   /** Can't be chosen, with the reason shown */
   disabled?: { options: string[]; note: string };
   onClose: () => void;
@@ -400,7 +402,7 @@ export const McSingleSheet: React.FC<OptionSheetProps & { value: string | null; 
 };
 
 /** Choices apply on Done; searching keeps them */
-export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onDone: (v: string[]) => void }> = ({ isOpen, title, options, selected, onDone, onClose }) => {
+export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onDone: (v: string[]) => void }> = ({ isOpen, title, options, groups, selected, onDone, onClose }) => {
   const { query, setQuery, listRef, listStyle, list } = useSearch(isOpen, options);
   const [picked, setPicked] = useState(selected);
   useEffect(() => {
@@ -423,11 +425,14 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
       />
       <SearchBox value={query} onChange={setQuery} label={`Search ${title}`} />
       <div ref={listRef} style={listStyle} className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 divide-y divide-mc-line">
-        {list.map((o) => {
+        {list.map((o, i) => {
           const on = picked.includes(o);
+          const group = groups?.find((g) => g.options.includes(o));
+          const heading = group && group.options.find((x) => list.includes(x)) === o && list.indexOf(o) === i ? group.title : null;
           return (
+            <React.Fragment key={o}>
+            {heading && <h3 className={`pb-1 text-[13px] leading-5 font-semibold text-mc-muted ${i ? 'pt-5' : 'pt-2'}`}>{heading}</h3>}
             <button
-              key={o}
               type="button"
               role="checkbox"
               aria-checked={on}
@@ -441,6 +446,7 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
               </span>
               <span className={`flex-1 ${on ? 'font-semibold' : ''}`}>{o}</span>
             </button>
+            </React.Fragment>
           );
         })}
         {list.length === 0 && <p className="py-10 text-center text-sm text-mc-muted">No results found</p>}
@@ -460,10 +466,10 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Month / Day / Year wheels (shared wheel, MyCPE look) */
+/** Month / Day / Year wheels (shared wheel, MyCPE look), up to today */
 export const McDateSheet: React.FC<{ isOpen: boolean; value: string; onClose: () => void; onApply: (iso: string) => void }> = ({ isOpen, value, onClose, onApply }) => {
   const seed = () => {
-    const [y, m, d] = (value || todayIso()).split('-').map(Number);
+    const [y, m, d] = (value && value <= todayIso() ? value : todayIso()).split('-').map(Number);
     return { y, m, d };
   };
   const [sel, setSel] = useState(seed);
@@ -476,10 +482,14 @@ export const McDateSheet: React.FC<{ isOpen: boolean; value: string; onClose: ()
   const update = (p: Partial<typeof sel>) =>
     setSel((s) => {
       const n = { ...s, ...p };
-      return { ...n, d: Math.min(n.d, daysIn(n.y, n.m)) };
+      const next = { ...n, d: Math.min(n.d, daysIn(n.y, n.m)) };
+      const now = todayIso();
+      if (`${next.y}-${pad(next.m)}-${pad(next.d)}` <= now) return next;
+      const [y, m, d] = now.split('-').map(Number);
+      return { y, m, d };
     });
   const thisYear = new Date().getFullYear();
-  const years = Array.from({ length: thisYear + 2 - 1990 }, (_, i) => ({ value: 1990 + i, label: String(1990 + i) }));
+  const years = Array.from({ length: thisYear + 1 - 1990 }, (_, i) => ({ value: 1990 + i, label: String(1990 + i) }));
   const days = Array.from({ length: daysIn(sel.y, sel.m) }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
   const iso = `${sel.y}-${pad(sel.m)}-${pad(sel.d)}`;
 
@@ -512,7 +522,12 @@ export interface McConfirm {
   text: string;
   confirmLabel: string;
   cancelLabel?: string;
+  /** Nothing is lost by confirming: not red */
+  safe?: boolean;
   onConfirm: () => void;
+  onCancel?: () => void;
+  /** Closed without choosing */
+  onDismiss?: () => void;
 }
 
 /** Confirmation used wherever a qualification with credits is about to go */
@@ -525,7 +540,15 @@ export const removeQualifications = (dropped: Allocation[], onConfirm: () => voi
 
 /** Asked before anything the learner entered is removed */
 export const McConfirmSheet: React.FC<{ confirm: McConfirm | null; onClose: () => void }> = ({ confirm, onClose }) => (
-  <BottomSheet isOpen={confirm !== null} onClose={onClose} maxHeight="max-h-[70%]" className="font-mc text-mc-ink">
+  <BottomSheet
+    isOpen={confirm !== null}
+    onClose={() => {
+      onClose();
+      confirm?.onDismiss?.();
+    }}
+    maxHeight="max-h-[70%]"
+    className="font-mc text-mc-ink"
+  >
     <McSheetHandle />
     {confirm && (
       <>
@@ -536,8 +559,11 @@ export const McConfirmSheet: React.FC<{ confirm: McConfirm | null; onClose: () =
         <div className="px-4 pb-6 grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={onClose}
-            className="h-12 rounded-xl border border-mc-line-strong bg-white text-[15px] font-semibold text-mc-text active:bg-mc-page cursor-pointer"
+            onClick={() => {
+              onClose();
+              confirm.onCancel?.();
+            }}
+            className={`h-12 rounded-xl border bg-white text-[15px] font-semibold active:bg-mc-page cursor-pointer ${confirm.safe && confirm.onCancel ? 'border-[#FDA29B] text-mc-error' : 'border-mc-line-strong text-mc-text'}`}
           >
             {confirm.cancelLabel ?? 'Cancel'}
           </button>
@@ -547,7 +573,7 @@ export const McConfirmSheet: React.FC<{ confirm: McConfirm | null; onClose: () =
               onClose();
               confirm.onConfirm();
             }}
-            className="h-12 rounded-xl bg-mc-error text-[15px] font-semibold text-white active:opacity-90 cursor-pointer"
+            className={`h-12 rounded-xl text-[15px] font-semibold text-white active:opacity-90 cursor-pointer ${confirm.safe ? 'bg-mc-primary' : 'bg-mc-error'}`}
           >
             {confirm.confirmLabel}
           </button>

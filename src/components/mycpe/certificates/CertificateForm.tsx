@@ -15,7 +15,6 @@ import {
   losesSessions,
   plural,
   PROVIDERS,
-  QUALIFICATIONS,
   setDelivery,
   setLearning,
   setMultiple,
@@ -27,7 +26,20 @@ import { FileBadge } from './CertificateViewer';
 import { CourseSessions } from './CourseSessions';
 import { McConfirm, McDateSheet, McErrorText, McMultiSheet, McPickField, McSingleSheet, McTextField, McYesNo, removeQualifications, useFloating, useStack } from './McFormControls';
 import { QualificationCredits } from './QualificationCredits';
-import { SessionUi } from './SessionPage';
+import { useLicenseOptions } from './certLicenses';
+
+/** Worth checking, but doesn't stop anyone */
+export const Warnings: React.FC<{ list: string[] }> = ({ list }) =>
+  list.length ? (
+    <ul className="p-3 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] space-y-1.5">
+      {list.map((w) => (
+        <li key={w} className="flex items-start gap-2 text-[13px] leading-[18px] text-[#93370D]">
+          <TriangleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
+          {w}
+        </li>
+      ))}
+    </ul>
+  ) : null;
 
 const RemoveCertificate: React.FC<{ onRemove: () => void }> = ({ onRemove }) => (
   <button type="button" onClick={onRemove} className="w-full min-h-12 text-sm font-semibold text-mc-error flex items-center justify-center gap-1.5 cursor-pointer">
@@ -37,16 +49,20 @@ const RemoveCertificate: React.FC<{ onRemove: () => void }> = ({ onRemove }) => 
 );
 
 /** Analysis failed: Retry is the button at the bottom of the screen */
-export const FailedCertificate: React.FC<{ certificate: Certificate; retrying: boolean; onManual: () => void; onRemove: () => void }> = ({
+export const FailedCertificate: React.FC<{ certificate: Certificate; retrying: boolean; others: boolean; onManual: () => void; onRemove: () => void }> = ({
   certificate: c,
   retrying,
+  others,
   onManual,
   onRemove,
 }) => (
   <div className="space-y-3">
     <p className="p-3 rounded-xl border border-mc-line-strong flex items-start gap-2 text-sm leading-5 text-mc-text">
       <CircleX className="w-5 h-5 shrink-0 text-mc-error" aria-hidden="true" />
-      {FAIL_TEXT[c.failReason ?? 'failed']}
+      <span>
+        <span className="block font-semibold text-mc-ink-2">{FAIL_TEXT[c.failReason ?? 'failed']}</span>
+        Retry, enter the details manually, or remove it{others ? ' to submit the others' : ''}.
+      </span>
     </p>
     <button
       type="button"
@@ -67,8 +83,8 @@ interface CertificateFormProps {
   errors: Record<string, string>;
   /** Sessions with something missing at that tap */
   errorSessions: string[];
-  sessionUi: SessionUi;
-  onSessionUi: (ui: SessionUi) => void;
+  /** To check before submitting: name, possible duplicate */
+  warnings: string[];
   /** The new certificate and which AI-filled fields the learner has now edited */
   onChange: (next: Certificate, edited?: AiField) => void;
   onOpenSession: (id: string) => void;
@@ -83,8 +99,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   file,
   errors,
   errorSessions,
-  sessionUi,
-  onSessionUi,
+  warnings,
   onChange,
   onOpenSession,
   onAddSession,
@@ -96,6 +111,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   const close = () => setSheet(null);
   const floating = useFloating();
   const stack = useStack();
+  const licenses = useLicenseOptions();
   // Only on a value that's really there
   const has: Record<AiField, boolean> = {
     title: Boolean(c.title),
@@ -134,12 +150,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
   return (
     <div className={`space-y-6 ${floating ? 'pt-2' : ''}`}>
-      {c.nameMismatch && (
-        <p className="p-3 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] flex items-start gap-2 text-[13px] leading-[18px] text-[#93370D]">
-          <TriangleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
-          The certificate holder's name doesn't match your name.
-        </p>
-      )}
+      <Warnings list={warnings} />
       {unidentified.length > 0 && (
         <p className="p-3 rounded-xl bg-white border border-mc-line-strong flex items-start gap-2 text-[13px] leading-[18px] text-mc-text">
           <CircleAlert className="w-4 h-4 mt-px shrink-0 text-mc-muted" aria-hidden="true" />
@@ -229,7 +240,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       </div>
 
       {sessions ? (
-        <CourseSessions sessions={c.sessions} errorIds={errorSessions} ui={sessionUi} onUi={onSessionUi} onOpen={onOpenSession} onAdd={onAddSession} />
+        <CourseSessions sessions={c.sessions} errorIds={errorSessions} onOpen={onOpenSession} onAdd={onAddSession} />
       ) : (
         <section aria-label="Qualification & Credits">
           <h3 className="mb-2 text-[15px] leading-5 font-semibold text-mc-ink">Qualification &amp; Credits</h3>
@@ -237,7 +248,9 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
             allocations={c.allocations}
             multipleFields={false}
             errors={errors}
-            onChange={(a) => setAllocations(c.allocations.map((x) => (x.id === a.id ? a : x)))}
+            onChange={(a) => onChange({ ...c, allocations: c.allocations.map((x) => (x.id === a.id ? a : x)) })}
+            onChangeAll={(allocations) => onChange({ ...c, allocations })}
+            onConfirm={onConfirm}
             onRemove={(a) => {
               const apply = () => setAllocations(c.allocations.filter((x) => x.id !== a.id));
               if (allocationHasData(a)) onConfirm(removeQualifications([a], apply));
@@ -311,7 +324,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
           if (v !== c.provider) onChange({ ...c, provider: v }, 'provider');
         }}
       />
-      <McMultiSheet isOpen={sheet === 'quals'} title="License Selection" options={QUALIFICATIONS} selected={c.allocations.map((a) => a.qualification)} onClose={close} onDone={chooseQualifications} />
+      <McMultiSheet isOpen={sheet === 'quals'} title="License Selection" options={licenses.options} groups={licenses.groups} selected={c.allocations.map((a) => a.qualification)} onClose={close} onDone={chooseQualifications} />
     </div>
   );
 };

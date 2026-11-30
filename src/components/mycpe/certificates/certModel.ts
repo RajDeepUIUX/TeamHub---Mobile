@@ -64,6 +64,8 @@ export const FIELDS_OF_STUDY = [
 
 export const MAX_FILES = 5;
 export const MAX_BYTES = 20 * 1024 * 1024;
+/** Per field of study. Placeholder until the product limit is confirmed. */
+export const MAX_CREDITS = 100;
 export const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 
 export interface CertFile {
@@ -75,16 +77,22 @@ export interface CertFile {
   url?: string;
   /** Demo sample (Quick Fill): which sample result it stands for */
   sample?: number;
+  /** The picked file itself (kept for the draft) */
+  blob?: Blob;
+  /** Same content, same hash */
+  hash?: string;
   status: 'uploading' | 'uploaded' | 'error';
   error?: UploadError;
 }
 
-export type UploadError = 'format' | 'size' | 'content' | 'upload';
+export type UploadError = 'format' | 'size' | 'content' | 'upload' | 'duplicate' | 'submitted';
 export const UPLOAD_ERROR_TEXT: Record<UploadError, string> = {
   format: 'Unsupported file format. Please upload a PDF, JPG, or PNG file.',
   size: 'This file exceeds the 20 MB limit.',
   content: 'Uploaded file does not contain certificate details.',
   upload: 'This file could not be uploaded. Please try again.',
+  duplicate: 'This file has already been added.',
+  submitted: 'This certificate has already been submitted.',
 };
 
 export interface FieldRow {
@@ -96,6 +104,8 @@ export interface Allocation {
   id: string;
   qualification: string;
   rows: FieldRow[];
+  /** Filled by AI and not edited since */
+  ai?: boolean;
 }
 export interface Session {
   id: string;
@@ -103,8 +113,11 @@ export interface Session {
   /** YYYY-MM-DD */
   date: string;
   allocations: Allocation[];
+  /** Filled by AI and not edited since */
+  ai?: SessionAiField[];
 }
 
+export type SessionAiField = 'name' | 'date' | 'quals';
 export type FailReason = 'failed' | 'not_certificate';
 export type AiField = 'title' | 'date' | 'delivery' | 'learning' | 'multiple' | 'provider' | 'quals';
 
@@ -210,11 +223,19 @@ export const fieldsTaken = (a: Allocation, exceptRow: string) => a.rows.filter((
 
 export const updateRow = (a: Allocation, rowId: string, patch: Partial<FieldRow>): Allocation => {
   if (patch.field && fieldsTaken(a, rowId).includes(patch.field)) return a;
-  return { ...a, rows: a.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)) };
+  return { ...a, ai: false, rows: a.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)) };
 };
 /** Course sessions only; a certificate without sessions allows one field of study per qualification */
-export const addRow = (a: Allocation): Allocation => ({ ...a, rows: [...a.rows, newRow()] });
-export const removeRow = (a: Allocation, rowId: string): Allocation => (a.rows.length > 1 ? { ...a, rows: a.rows.filter((r) => r.id !== rowId) } : a);
+export const addRow = (a: Allocation): Allocation => ({ ...a, ai: false, rows: [...a.rows, newRow()] });
+export const removeRow = (a: Allocation, rowId: string): Allocation => (a.rows.length > 1 ? { ...a, ai: false, rows: a.rows.filter((r) => r.id !== rowId) } : a);
+
+const rowsText = (a: Allocation, multiple: boolean) => JSON.stringify((multiple ? a.rows : a.rows.slice(0, 1)).map((r) => [r.field, Number(r.credits)]));
+/** The first qualification is complete and at least one other is different */
+export const canApplyToAll = (list: Allocation[], multiple: boolean) =>
+  list.length > 1 && allocationErrors(list.slice(0, 1), !multiple).length === 0 && list.some((a) => rowsText(a, multiple) !== rowsText(list[0], multiple));
+/** The first qualification's fields of study and credits, for every other one */
+export const applyToAll = (list: Allocation[]): Allocation[] =>
+  list.map((a, i) => (i === 0 ? a : { ...a, ai: false, rows: list[0].rows.map((r) => newRow(r.field, r.credits)) }));
 
 /** Digits and one decimal point */
 export const cleanCredits = (v: string) => {
@@ -268,13 +289,17 @@ const allocationErrors = (allocations: Allocation[], oneField: boolean, sessionI
       else if (fieldsTaken(a, r.id).includes(r.field) && !oneField) out.push({ key: rowKey(a.id, r.id, 'field'), message: 'Already added.', sessionId });
       if (!r.credits) out.push({ key: rowKey(a.id, r.id, 'credits'), message: 'Enter credits.', sessionId });
       else if (!(creditValue(r.credits) > 0)) out.push({ key: rowKey(a.id, r.id, 'credits'), message: 'Enter valid credits.', sessionId });
+      else if (creditValue(r.credits) > MAX_CREDITS) out.push({ key: rowKey(a.id, r.id, 'credits'), message: `Enter up to ${MAX_CREDITS}.`, sessionId });
       return out;
     })
   );
 
+export const today = () => new Date().toLocaleDateString('en-CA');
+const dateError = (iso: string) => (!iso ? 'Select the date of completion.' : iso > today() ? "Date of completion can't be in the future." : null);
+
 export const sessionErrors = (s: Session): CertError[] => [
   ...(s.name.trim() ? [] : [{ key: sessionKey(s.id, 'name'), message: 'Enter the session name.', sessionId: s.id }]),
-  ...(s.date ? [] : [{ key: sessionKey(s.id, 'date'), message: 'Select the date of completion.', sessionId: s.id }]),
+  ...(dateError(s.date) ? [{ key: sessionKey(s.id, 'date'), message: dateError(s.date)!, sessionId: s.id }] : []),
   ...(s.allocations.length ? [] : [{ key: sessionKey(s.id, 'quals'), message: 'Select at least one qualification.', sessionId: s.id }]),
   ...allocationErrors(s.allocations, false, s.id),
 ];
@@ -284,7 +309,8 @@ export const validateCertificate = (c: Certificate, file: CertFile | undefined):
   const sessions = isSessionMode(c);
   const out: CertError[] = [];
   if (!c.title.trim()) out.push({ key: 'title', message: 'Enter the course title.' });
-  if (!sessions && !c.date) out.push({ key: 'date', message: 'Select the date of completion.' });
+  const date = sessions ? null : dateError(c.date);
+  if (date) out.push({ key: 'date', message: date });
   if (!c.delivery) out.push({ key: 'delivery', message: 'Select the method of delivery.' });
   if (learningMethodsFor(c.delivery).length && !c.learning) out.push({ key: 'learning', message: 'Select the learning method.' });
   if (asksSessions(c) && c.multiple === null) out.push({ key: 'multiple', message: 'Select Yes or No.' });
@@ -306,6 +332,22 @@ export const reviewStatus = (c: Certificate, file: CertFile | undefined, isOpen:
   if (c.reviewed) return 'Reviewed';
   if ((c.attempted || (c.visited && !isOpen)) && validateCertificate(c, file).length) return 'Incomplete';
   return 'Needs Review';
+};
+
+/* ----------------------------------- Duplicates ---------------------------------- */
+
+const datesOf = (c: Certificate) => (isSessionMode(c) ? c.sessions.map((s) => s.date) : [c.date]).filter(Boolean);
+const sameTitle = (a: string, b: string) => a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Things to check before submitting. They're shown, but don't stop anyone. */
+export const warningsFor = (c: Certificate, all: Certificate[], submitted: SubmittedCertificate[]): string[] => {
+  const dates = datesOf(c);
+  const out: string[] = [];
+  if (c.nameMismatch) out.push("The certificate holder's name doesn't match your name.");
+  const twin = all.findIndex((x) => x.id !== c.id && sameTitle(x.title, c.title) && datesOf(x).some((d) => dates.includes(d)));
+  if (twin >= 0) out.push(`Same course title and date as Certificate ${twin + 1}.`);
+  if (submitted.some((x) => sameTitle(x.title, c.title) && x.dates.some((d) => dates.includes(d)))) out.push('You have already submitted a certificate with this course title and date.');
+  return out;
 };
 
 /* ------------------------------------ Display ------------------------------------ */
@@ -341,3 +383,31 @@ export const toPayload = (c: Certificate, file: CertFile) => {
       };
 };
 export type CertificatePayload = ReturnType<typeof toPayload>;
+
+/** What Credit Certificates shows after a submission */
+export interface SubmittedCertificate {
+  id: string;
+  title: string;
+  provider: string;
+  delivery: string;
+  learning: string | null;
+  dates: string[];
+  sessions: { name: string; date: string }[];
+  credits: { qualification: string; credits: number }[];
+  submittedOn: string;
+  fileName: string;
+  hash?: string;
+}
+export const toSubmitted = (c: Certificate, file: CertFile): SubmittedCertificate => ({
+  id: c.id,
+  title: c.title.trim(),
+  provider: c.provider ?? '',
+  delivery: c.delivery ?? '',
+  learning: learningMethodsFor(c.delivery).length ? c.learning : null,
+  dates: [...new Set(datesOf(c))].sort(),
+  sessions: isSessionMode(c) ? c.sessions.map((x) => ({ name: x.name.trim(), date: x.date })) : [],
+  credits: creditSummary(c),
+  submittedOn: today(),
+  fileName: file.name,
+  hash: file.hash,
+});

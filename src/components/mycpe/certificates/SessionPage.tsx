@@ -3,17 +3,15 @@ import { Eye, Trash2 } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McPageHeader } from '../common/McPage';
 import { McButton } from '../common/McUi';
-import { Allocation, allocationHasData, formatDate, QUALIFICATIONS, Session, sessionErrors, sessionKey, withQualifications } from './certModel';
+import { useMcSessionStyle } from '../common/McSessionStyle';
+import { Allocation, allocationHasData, formatDate, Session, SessionAiField, sessionErrors, sessionKey, withQualifications } from './certModel';
+import { useLicenseOptions } from './certLicenses';
 import { CourseHeader } from './CertificateTabs';
 import { scrollToError, useKeyboardRoom } from './formScroll';
 import { McConfirm, McDateSheet, McMultiSheet, McPickField, McSheetHandle, McSheetHeader, McTextField, removeQualifications, useFloating, useStack } from './McFormControls';
 import { QualificationCredits } from './QualificationCredits';
 
-/** Demo: compare a new screen (UI-1) with a bottom sheet (UI-2) */
-export type SessionUi = 'UI-1' | 'UI-2';
-
 interface SessionPageProps {
-  ui: SessionUi;
   session: Session;
   number: number;
   total: number;
@@ -31,14 +29,13 @@ interface SessionPageProps {
   onRemove: () => void;
   onView: () => void;
   onConfirm: (c: McConfirm) => void;
-  /** Save Session with something missing: show it */
+  /** Done with something missing: show it */
   onInvalid: (keys: string[]) => void;
   onClose: () => void;
 }
 
 /** One course session, over its certificate: a page or a bottom sheet with the same form. Entries are kept as they're made, so Back never loses anything. */
 export const SessionPage: React.FC<SessionPageProps> = ({
-  ui,
   session: s,
   number,
   total,
@@ -59,8 +56,10 @@ export const SessionPage: React.FC<SessionPageProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<'date' | 'quals' | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const ui = useMcSessionStyle();
   const floating = useFloating();
   const stack = useStack();
+  const licenses = useLicenseOptions();
   useKeyboardRoom(scrollRef);
 
   useEffect(() => {
@@ -85,11 +84,14 @@ export const SessionPage: React.FC<SessionPageProps> = ({
     };
   }, [ui, covered]);
 
-  const setAllocations = (allocations: Allocation[]) => onChange({ ...s, allocations });
+  /** An edited field is no longer AI's */
+  const edit = (patch: Partial<Session>, field: SessionAiField) => onChange({ ...s, ...patch, ai: s.ai?.filter((f) => f !== field) });
+  const ai = (field: SessionAiField, value: unknown) => Boolean(value) && Boolean(s.ai?.includes(field));
+  const setAllocations = (allocations: Allocation[], field?: 'quals') => (field ? edit({ allocations }, field) : onChange({ ...s, allocations }));
   const chooseQualifications = (selected: string[]) => {
     setSheet(null);
     const dropped = s.allocations.filter((a) => !selected.includes(a.qualification) && allocationHasData(a));
-    const apply = () => setAllocations(withQualifications(s.allocations, selected));
+    const apply = () => setAllocations(withQualifications(s.allocations, selected), 'quals');
     if (dropped.length) onConfirm(removeQualifications(dropped, apply));
     else apply();
   };
@@ -107,16 +109,18 @@ export const SessionPage: React.FC<SessionPageProps> = ({
         <McTextField
           label="Session Name"
           required
+          ai={ai('name', s.name)}
           value={s.name}
           placeholder="Enter session name"
           autoFocus={isNew}
           error={errors[sessionKey(s.id, 'name')]}
           errorKey={sessionKey(s.id, 'name')}
-          onChange={(name) => onChange({ ...s, name })}
+          onChange={(name) => edit({ name }, 'name')}
         />
         <McPickField
           label="Date of Completion"
           required
+          ai={ai('date', s.date)}
           icon="calendar"
           value={formatDate(s.date)}
           placeholder="Select date"
@@ -127,6 +131,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
         <McPickField
           label="Qualifications"
           required
+          ai={ai('quals', s.allocations.length)}
           value={s.allocations.length ? `${s.allocations.length} selected` : ''}
           placeholder="Select qualifications"
           error={errors[sessionKey(s.id, 'quals')]}
@@ -138,8 +143,10 @@ export const SessionPage: React.FC<SessionPageProps> = ({
           multipleFields
           errors={errors}
           onChange={(a) => setAllocations(s.allocations.map((x) => (x.id === a.id ? a : x)))}
+          onChangeAll={(list) => setAllocations(list)}
+          onConfirm={onConfirm}
           onRemove={(a) => {
-            const apply = () => setAllocations(s.allocations.filter((x) => x.id !== a.id));
+            const apply = () => setAllocations(s.allocations.filter((x) => x.id !== a.id), 'quals');
             if (allocationHasData(a)) onConfirm(removeQualifications([a], apply));
             else apply();
           }}
@@ -160,14 +167,15 @@ export const SessionPage: React.FC<SessionPageProps> = ({
         value={s.date}
         onClose={() => setSheet(null)}
         onApply={(date) => {
-          onChange({ ...s, date });
+          edit({ date }, 'date');
           setSheet(null);
         }}
       />
       <McMultiSheet
         isOpen={sheet === 'quals'}
         title="Qualifications"
-        options={QUALIFICATIONS}
+        options={licenses.options}
+        groups={licenses.groups}
         selected={s.allocations.map((a) => a.qualification)}
         onClose={() => setSheet(null)}
         onDone={chooseQualifications}
@@ -192,7 +200,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
           <p className="shrink-0 px-4 pb-3 border-b border-mc-line text-[13px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
           {form}
           <footer className="shrink-0 px-4 pt-3 pb-6 bg-white border-t border-mc-line">
-            <McButton onClick={save}>Save Session</McButton>
+            <McButton onClick={save}>Done</McButton>
           </footer>
         </BottomSheet>
         {pickers}
@@ -213,7 +221,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
       <CourseHeader title={title} meta={meta} onView={onView} />
       {form}
       <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <McButton onClick={save}>Save Session</McButton>
+        <McButton onClick={save}>Done</McButton>
       </footer>
       {pickers}
     </div>

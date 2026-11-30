@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Info, Plus, Trash2, X } from 'lucide-react';
-import { addRow, Allocation, cleanCredits, FieldRow, FIELDS_OF_STUDY, fieldsTaken, formatCredits, plural, removeRow, rowKey, totalCredits, updateRow } from './certModel';
-import { McErrorText, McFloatLabel, McSingleSheet, PickButton, useBox, useFloating, useStack } from './McFormControls';
+import { CopyCheck, Info, Plus, Trash2, X } from 'lucide-react';
+import { addRow, Allocation, allocationHasData, applyToAll, canApplyToAll, cleanCredits, FieldRow, FIELDS_OF_STUDY, fieldsTaken, formatCredits, plural, removeRow, rowKey, totalCredits, updateRow } from './certModel';
+import { AiTag, McConfirm, McErrorText, McFloatLabel, McSingleSheet, PickButton, useBox, useFloating, useStack } from './McFormControls';
 
 interface QualificationCreditsProps {
   allocations: Allocation[];
@@ -10,10 +10,13 @@ interface QualificationCreditsProps {
   errors: Record<string, string>;
   onChange: (allocation: Allocation) => void;
   onRemove: (allocation: Allocation) => void;
+  /** Same credits for every qualification */
+  onChangeAll: (allocations: Allocation[]) => void;
+  onConfirm: (c: McConfirm) => void;
 }
 
 /** One tinted card per selected qualification, so its white fields stand out from the page */
-export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allocations, multipleFields, errors, onChange, onRemove }) => {
+export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allocations, multipleFields, errors, onChange, onRemove, onChangeAll, onConfirm }) => {
   const floating = useFloating();
   const stack = useStack();
   // Which field of study is being chosen
@@ -29,15 +32,34 @@ export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allo
       </p>
     );
 
+  const copyToAll = () => {
+    const others = allocations.slice(1);
+    const apply = () => onChangeAll(applyToAll(allocations));
+    if (!others.some(allocationHasData)) return apply();
+    onConfirm({
+      title: `Use ${allocations[0].qualification}'s credits for all?`,
+      text: `The field of study and credits of the other ${plural(others.length, 'qualification')} will be replaced.`,
+      confirmLabel: 'Replace',
+      onConfirm: apply,
+    });
+  };
+
   return (
     <div className="space-y-3">
-      {allocations.map((a) => {
+      {allocations.map((a, index) => {
         const rows = multipleFields ? a.rows : a.rows.slice(0, 1);
         return (
           <section key={a.id} aria-label={a.qualification} className="@container rounded-xl border border-[#DAD5F9] bg-[#F8F7FE] overflow-clip">
             <header className="pl-3 min-h-12 flex items-center gap-2 bg-mc-primary-soft/70 border-b border-[#D3CDF8]">
               <h4 className="flex-1 min-w-0 py-2 text-[15px] leading-5 font-semibold text-mc-ink-2">
-                {a.qualification}
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {a.qualification}
+                  {a.ai && (
+                    <span className="rounded-full bg-white inline-flex">
+                      <AiTag />
+                    </span>
+                  )}
+                </span>
                 {/* A total says something new only when there's more than one field of study */}
                 {rows.length > 1 && (
                   <span className="block text-[13px] font-normal text-mc-text" aria-live="polite">
@@ -71,6 +93,12 @@ export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allo
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   Add Field of Study
+                </button>
+              )}
+              {index === 0 && canApplyToAll(allocations, multipleFields) && (
+                <button type="button" onClick={copyToAll} className="w-full min-h-11 text-sm font-semibold text-mc-primary flex items-center justify-center gap-1.5 cursor-pointer">
+                  <CopyCheck className="w-4 h-4" aria-hidden="true" />
+                  Apply to all qualifications
                 </button>
               )}
             </div>

@@ -48,6 +48,7 @@ import { ProductProvider } from './context/ProductContext';
 import { ProductChooser } from './components/product/ProductChooser';
 import { MyCpeApp } from './components/mycpe/MyCpeApp';
 import { McFieldStyle, McFieldStyleProvider, MC_FIELD_STYLES } from './components/mycpe/common/McFieldStyle';
+import { McSessionStyle, McSessionStyleProvider, MC_SESSION_STYLES } from './components/mycpe/common/McSessionStyle';
 import { runQuickFill } from './hooks/useQuickFill';
 import { ClientApp } from './components/client/ClientApp';
 import { HomeDashboard } from './components/home/HomeDashboard';
@@ -200,6 +201,7 @@ export default function App() {
   const [mycpeRun, setMycpeRun] = useState(0);
   // Demo: which text box design MyCPE forms use
   const [mycpeFields, setMycpeFields] = useState<McFieldStyle>('icon');
+  const [mycpeSessions, setMycpeSessions] = useState<McSessionStyle>('UI-2');
   // Quick Fill (studio toolbar, both products): says so briefly when the screen has no form
   const [nothingToFill, setNothingToFill] = useState(false);
 
@@ -1372,6 +1374,24 @@ export default function App() {
             </label>
           )}
 
+          {/* MyCPE demo: compare how a course session opens */}
+          {product === 'MyCPE' && (
+            <label className="h-7.5 pl-2.5 rounded-lg bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs text-slate-400">
+              Session
+              <select
+                value={mycpeSessions}
+                onChange={(e) => setMycpeSessions(e.target.value as McSessionStyle)}
+                className="h-full pr-1.5 rounded-r-lg bg-slate-800 text-xs font-medium text-white cursor-pointer focus:outline-hidden"
+              >
+                {MC_SESSION_STYLES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {/* MyCPE user: Subscriber / Non Subscriber */}
           {product === 'MyCPE' && (
             <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
@@ -1529,7 +1549,9 @@ export default function App() {
                 <ProductChooser />
               ) : product === 'MyCPE' ? (
                 <McFieldStyleProvider value={mycpeFields}>
-                <MyCpeApp key={mycpeRun} userType={mycpeUser} onUserTypeChange={setMycpeUser} isPhone={isPhone} />
+                  <McSessionStyleProvider value={mycpeSessions}>
+                    <MyCpeApp key={mycpeRun} userType={mycpeUser} onUserTypeChange={setMycpeUser} isPhone={isPhone} />
+                  </McSessionStyleProvider>
                 </McFieldStyleProvider>
               ) : userRole === 'Client' && clientSignedOut ? (
                 <AuthFlow onAuthenticated={() => setClientSignedOut(false)} />

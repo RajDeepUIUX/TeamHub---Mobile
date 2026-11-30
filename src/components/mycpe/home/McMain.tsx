@@ -4,9 +4,10 @@ import { McHome } from './McHome';
 import { McPageHeader, McPending } from '../common/McPage';
 import { McProfile } from '../profile/McProfile';
 import { McCreditCertificates } from '../profile/McCreditCertificates';
-import { McAiUpload, SubmittedCertificate } from '../certificates/McAiUpload';
+import { McAiUpload } from '../certificates/McAiUpload';
+import { SubmittedCertificate } from '../certificates/certModel';
 import { McSubscribe } from '../subscription/McSubscribe';
-import { McAccount, McHomeState } from '../data/mycpeHomeData';
+import { LICENSE_STATES, McAccount, McHomeState } from '../data/mycpeHomeData';
 import { MyCpePlanId } from '../data/mycpeAuthData';
 
 /** Screens opened over the tabs; the last one is showing */
@@ -56,7 +57,15 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       case 'certificates':
         return <McCreditCertificates submitted={submitted} onBack={back} onOpen={open} />;
       case 'ai-upload':
-        return <McAiUpload onClose={back} onSubmitted={(list) => setSubmitted((prev) => [...list, ...prev])} />;
+        return (
+          <McAiUpload
+            account={account.email}
+            licenses={home.complianceAdded ? LICENSE_STATES.map((l) => `${l.state} - ${l.qualification}`) : []}
+            history={submitted}
+            onClose={back}
+            onSubmitted={(list) => setSubmitted((prev) => [...list, ...prev])}
+          />
+        );
       case 'plans':
         return <McSubscribe initialPlan={p.plan} onClose={back} onSubscribe={onSubscribed} />;
       default:

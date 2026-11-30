@@ -1,34 +1,19 @@
 import React from 'react';
 import { ChevronRight, CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { formatDate, plural, Session, sessionErrors } from './certModel';
-import { SessionUi } from './SessionPage';
 
 interface CourseSessionsProps {
   sessions: Session[];
   /** Something was missing at the last Confirm & Continue */
   errorIds: string[];
-  ui: SessionUi;
-  onUi: (ui: SessionUi) => void;
   onOpen: (id: string) => void;
   onAdd: () => void;
 }
 
 /** The certificate's sessions; each one opens over the certificate */
-export const CourseSessions: React.FC<CourseSessionsProps> = ({ sessions, errorIds, ui, onUi, onOpen, onAdd }) => (
+export const CourseSessions: React.FC<CourseSessionsProps> = ({ sessions, errorIds, onOpen, onAdd }) => (
   <section aria-label="Course Sessions">
-    <div className="flex items-center justify-between gap-3">
-      <h3 className="text-[15px] leading-5 font-semibold text-mc-ink">Course Sessions ({sessions.length})</h3>
-      {/* Demo: how a session opens */}
-      <select
-        value={ui}
-        onChange={(e) => onUi(e.target.value as SessionUi)}
-        aria-label="Session design"
-        className="h-9 pl-2.5 pr-1 rounded-lg border border-dashed border-mc-primary bg-mc-primary-tint text-[13px] font-semibold text-mc-indigo cursor-pointer focus:outline-hidden"
-      >
-        <option value="UI-1">UI-1</option>
-        <option value="UI-2">UI-2</option>
-      </select>
-    </div>
+    <h3 className="text-[15px] leading-5 font-semibold text-mc-ink">Course Sessions ({sessions.length})</h3>
     <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">Add each session included in this certificate and allocate its credits.</p>
     <div className="mt-3 space-y-2.5">
       {sessions.map((s, i) => {
