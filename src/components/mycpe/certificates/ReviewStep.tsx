@@ -31,6 +31,8 @@ interface ReviewStepProps {
   onManual: (id: string) => void;
   onConfirm: (c: McConfirm) => void;
   onSubmit: () => void;
+  /** A certificate AI read: pick a new file to replace its file */
+  onUploadNew?: (id: string) => void;
   /** Add Certificate Manually: one certificate, typed in, with its file picked in the form */
   manual?: { onPick: (f: File) => void; onRetry: () => void; onSampleFile: () => void };
 }
@@ -243,6 +245,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
               }}
               onConfirm={p.onConfirm}
               manual={p.manual}
+              onUploadNew={c.source === 'ai' && p.onUploadNew ? () => p.onUploadNew!(c.id) : undefined}
             />
           )}
         </div>

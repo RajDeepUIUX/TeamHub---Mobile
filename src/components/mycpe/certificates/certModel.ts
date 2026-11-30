@@ -402,6 +402,65 @@ export interface SubmittedCertificate {
   /** What was reviewed, so Edit can open it again */
   source: { certificate: Certificate; file: CertFile };
 }
+/* ---------------------------------- Upload New ---------------------------------- */
+
+/** Course structure: method, sessions and the qualifications they carry go together */
+const structureOf = (c: Certificate) =>
+  isSessionMode(c)
+    ? c.sessions.map((s) => `${s.name.trim()}|${s.date}|${s.allocations.map((a) => `${a.qualification}:${totalCredits(a)}`).join(',')}`).join(';')
+    : c.allocations.map((a) => `${a.qualification}:${totalCredits(a)}`).join(',');
+const qualText = (c: Certificate) =>
+  isSessionMode(c) ? plural(c.sessions.length, 'session') : c.allocations.map((a) => `${a.qualification} (${formatCredits(totalCredits(a))})`).join(', ');
+
+export interface DetailChange {
+  key: 'title' | 'date' | 'delivery' | 'learning' | 'provider' | 'quals';
+  label: string;
+  current: string;
+  next: string;
+}
+
+/** What the new file reads differently from what's there; anything it couldn't read doesn't count */
+export const detailChanges = (current: Certificate, next: Certificate): DetailChange[] => {
+  const out: DetailChange[] = [];
+  const diff = (key: DetailChange['key'], label: string, a: string, b: string) => {
+    if (b.trim() && a.trim().toLowerCase() !== b.trim().toLowerCase()) out.push({ key, label, current: a, next: b });
+  };
+  diff('title', 'Course Title', current.title, next.title);
+  if (!isSessionMode(current) && !isSessionMode(next)) diff('date', 'Date of Completion', formatDate(current.date), formatDate(next.date));
+  diff('delivery', 'Method of Delivery', current.delivery ?? '', next.delivery ?? '');
+  diff('learning', 'Learning Method', current.learning ?? '', next.learning ?? '');
+  diff('provider', 'Continuing Education Provider', current.provider ?? '', next.provider ?? '');
+  const nextHasCredits = isSessionMode(next) ? next.sessions.length > 0 : next.allocations.length > 0;
+  if (nextHasCredits && structureOf(current) !== structureOf(next))
+    out.push({ key: 'quals', label: isSessionMode(next) ? 'Course Sessions' : 'Qualifications & Credits', current: qualText(current), next: qualText(next) });
+  return out;
+};
+
+/** Use New Details: what changed comes from the new file and shows as AI-filled */
+export const applyNewDetails = (current: Certificate, next: Certificate, changes: DetailChange[]): Certificate => {
+  const has = (k: DetailChange['key']) => changes.some((x) => x.key === k);
+  // Method, learning method, sessions and credits are one structure: a change to any of them takes the new one whole
+  const structure = has('delivery') || has('learning') || has('quals');
+  const tagged: AiField[] = [];
+  let out: Certificate = { ...current, reviewed: false, flagged: [] };
+  if (has('title')) (out = { ...out, title: next.title }), tagged.push('title');
+  if (has('date')) (out = { ...out, date: next.date }), tagged.push('date');
+  if (has('provider')) (out = { ...out, provider: next.provider }), tagged.push('provider');
+  if (structure) {
+    out = { ...out, delivery: next.delivery, learning: next.learning, multiple: next.multiple, sessions: next.sessions, allocations: next.allocations, date: next.date || out.date };
+    tagged.push(...(['date', 'delivery', 'learning', 'multiple', 'quals'] as AiField[]).filter((f) => next.aiFilled.includes(f) && (f !== 'date' || next.date)));
+  }
+  return { ...out, aiFilled: [...new Set([...current.aiFilled, ...tagged])] };
+};
+
+/** Once saved, nothing is shown as AI-filled any more (editing a submitted certificate) */
+export const withoutAiTags = (c: Certificate): Certificate => ({
+  ...c,
+  aiFilled: [],
+  allocations: c.allocations.map((a) => ({ ...a, ai: false })),
+  sessions: c.sessions.map((s) => ({ ...s, ai: [], allocations: s.allocations.map((a) => ({ ...a, ai: false })) })),
+});
+
 export const toSubmitted = (c: Certificate, file: CertFile): SubmittedCertificate => ({
   id: c.id,
   title: c.title.trim(),

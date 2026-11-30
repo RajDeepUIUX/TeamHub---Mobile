@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CircleAlert, CircleX, Eye, Trash2, TriangleAlert } from 'lucide-react';
+import { CircleAlert, CircleX, Eye, Trash2, TriangleAlert, UploadCloud } from 'lucide-react';
 import {
   AiField,
   Allocation,
@@ -95,6 +95,8 @@ interface CertificateFormProps {
   onConfirm: (c: McConfirm) => void;
   /** Add Certificate Manually: the file is picked here, at the top */
   manual?: { onPick: (f: File) => void; onRetry: () => void };
+  /** Read by AI: replace the file with a new one, which AI reads and compares */
+  onUploadNew?: () => void;
 }
 
 export const CertificateForm: React.FC<CertificateFormProps> = ({
@@ -110,6 +112,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   onRemove,
   onConfirm,
   manual,
+  onUploadNew,
 }) => {
   const [sheet, setSheet] = useState<'date' | 'delivery' | 'learning' | 'provider' | 'quals' | null>(null);
   const close = () => setSheet(null);
@@ -272,7 +275,15 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
       {!manual && (
       <section data-error-key="file" aria-label="Uploaded Certificate">
-        <h3 className="mb-2 text-[15px] leading-5 font-semibold text-mc-ink">Uploaded Certificate</h3>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="text-[15px] leading-5 font-semibold text-mc-ink">Uploaded Certificate</h3>
+          {onUploadNew && (
+            <button type="button" onClick={onUploadNew} aria-haspopup="dialog" className="-my-2 h-9 px-1 flex items-center gap-1 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70">
+              <UploadCloud className="w-4 h-4" aria-hidden="true" />
+              Upload New
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={onView}

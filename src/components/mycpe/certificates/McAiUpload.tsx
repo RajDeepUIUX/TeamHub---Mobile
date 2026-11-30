@@ -6,11 +6,13 @@ import { McButton } from '../common/McUi';
 import { Analysis, AnalyzeStep } from './AnalyzeStep';
 import { clearDraft, contentHash } from './certDraft';
 import { LicensesProvider } from './certLicenses';
-import { blankCertificate, Certificate, certificateHasData, CertFile, MAX_BYTES, MAX_FILES, plural, SubmittedCertificate, toPayload, toSubmitted, uid, UploadError } from './certModel';
+import { blankCertificate, Certificate, certificateHasData, CertFile, MAX_BYTES, MAX_FILES, plural, SubmittedCertificate, toPayload, toSubmitted, uid, UploadError, withoutAiTags, applyNewDetails, detailChanges, DetailChange, UPLOAD_ERROR_TEXT } from './certModel';
 import { analyzeCertificate, SAMPLE_FILES, submitCertificates, uploadCertificate } from './certService';
 import { CertificateViewer } from './CertificateViewer';
 import { McConfirm, McConfirmSheet } from './McFormControls';
 import { ReviewStep } from './ReviewStep';
+import { FileSourceSheet } from './ManualFileField';
+import { CompareSheet, ReplaceProgress } from './ReplaceCertificate';
 import { UploadStep } from './UploadStep';
 
 type Step = 'upload' | 'analyze' | 'review' | 'success';
@@ -287,7 +289,7 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
     if (url) urls.current.push(url);
     if (file.hash) hashes.current.set(file.hash, file.id);
     setFiles([{ ...file, url }]);
-    setCertificates({ [certificate.id]: { ...certificate, reviewed: false } });
+    setCertificates({ [certificate.id]: { ...withoutAiTags(certificate), reviewed: false } });
     setAnalysis({ [certificate.id]: { state: certificate.source === 'manual' ? 'manual' : 'done', stage: 0 } });
     setOpenId(certificate.id);
     setStep('review');
@@ -366,6 +368,75 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
       : undefined
   );
 
+  /* ------------------------- Upload New (AI-read certificates) ------------------------- */
+
+  // A new file for a certificate AI has read: uploaded, read, compared, then kept or used
+  const [renewing, setRenewing] = useState<{ id: string; file: CertFile; stage: number; error: string | null; hash?: string; next?: Certificate; changes?: DetailChange[] } | null>(null);
+  const [choosingNew, setChoosingNew] = useState(false);
+  const renewFor = useRef<string | null>(null);
+  const renewRun = useRef(0);
+  const askNewFile = (id: string) => {
+    renewFor.current = id;
+    setChoosingNew(true);
+  };
+  const stopRenewing = () => {
+    renewRun.current++;
+    setRenewing(null);
+  };
+  const attachNew = (id: string, f: CertFile, hash?: string) => {
+    const url = f.blob ? URL.createObjectURL(f.blob) : undefined;
+    if (url) urls.current.push(url);
+    const old = files.find((x) => x.id === id)?.url;
+    if (old) URL.revokeObjectURL(old);
+    forgetHash(id);
+    if (hash) hashes.current.set(hash, id);
+    patchFile(id, { name: f.name, size: f.size, kind: f.kind, url, blob: f.blob, hash, sample: undefined, status: 'uploaded', error: undefined });
+  };
+  const uploadNew = async (id: string, picked: File) => {
+    const run = ++renewRun.current;
+    const live = () => run === renewRun.current && !gone.current;
+    const temp: CertFile = { id: uid('file'), name: picked.name, size: picked.size, kind: kindOf(picked), blob: picked, status: 'uploading' };
+    const fail = (error: string) => live() && setRenewing((r) => r && { ...r, error });
+    setRenewing({ id, file: temp, stage: 0, error: null });
+    const bad: UploadError | null = temp.kind === 'FILE' ? 'format' : temp.size > MAX_BYTES ? 'size' : null;
+    if (bad) return fail(UPLOAD_ERROR_TEXT[bad]);
+    const hash = await contentHash(picked, picked.name);
+    if (!live()) return;
+    const owner = hashes.current.get(hash);
+    if (owner === id) return fail('This is the same file that is already attached.');
+    if (owner && listed.current.some((x) => x.id === owner)) return fail(UPLOAD_ERROR_TEXT.duplicate);
+    if (history.some((x) => x.hash === hash)) return fail(UPLOAD_ERROR_TEXT.submitted);
+    const upload = await uploadCertificate(temp, 0);
+    if (!live()) return;
+    if (upload) return fail(UPLOAD_ERROR_TEXT[upload]);
+    setRenewing((r) => r && { ...r, stage: 1, hash });
+    // Demo: a different sample than this certificate, so there's something to compare
+    const index = (valid.findIndex((x) => x.id === id) + 1) % 3;
+    const result = await analyzeCertificate(temp, { index, onStage: () => {}, signal: new AbortController().signal }).catch(() => null);
+    if (!live()) return;
+    if (!result || !result.ok) return fail("AI couldn't read the course details from this file. Try a clearer copy of the certificate.");
+    setRenewing((r) => r && { ...r, stage: 2 });
+    await new Promise((done) => setTimeout(done, 700));
+    if (!live()) return;
+    const current = certificates[id];
+    const changes = current ? detailChanges(current, result.certificate) : [];
+    // Nothing differs: the new file just takes the old one's place
+    if (!changes.length) {
+      attachNew(id, temp, hash);
+      return setRenewing(null);
+    }
+    setRenewing((r) => r && { ...r, next: result.certificate, changes });
+  };
+  const finishRenew = (useNew: boolean) => {
+    const r = renewing;
+    if (!r?.next || !r.changes) return;
+    const current = certificates[r.id];
+    if (useNew && current) put(applyNewDetails(current, r.next, r.changes));
+    attachNew(r.id, r.file, r.hash);
+    setRenewing(null);
+    setSubmitError(null);
+  };
+
   const viewed = files.find((f) => f.id === viewing);
 
   return (
@@ -408,11 +479,42 @@ export const McAiUpload: React.FC<McAiUploadProps> = ({ account, licenses, histo
           onManual={enterManually}
           onConfirm={setConfirm}
           onSubmit={submit}
+          onUploadNew={askNewFile}
           manual={manual ? { onPick: setManualFile, onRetry: () => retryUpload(manualId), onSampleFile: () => setManualFile(SAMPLE_FILES[1]) } : undefined}
         />
       )}
 
       {viewed && <CertificateViewer file={viewed} onClose={() => setViewing(null)} />}
+      {renewing && !renewing.changes && (
+        <ReplaceProgress
+          fileName={renewing.file.name}
+          stage={renewing.stage}
+          error={renewing.error}
+          onClose={stopRenewing}
+          onRetry={() => {
+            const id = renewing.id;
+            stopRenewing();
+            askNewFile(id);
+          }}
+        />
+      )}
+      <CompareSheet
+        open={Boolean(renewing?.changes)}
+        fileName={renewing?.file.name ?? ''}
+        changes={renewing?.changes ?? []}
+        onUseNew={() => finishRenew(true)}
+        onKeep={() => finishRenew(false)}
+        onCancel={stopRenewing}
+      />
+      <FileSourceSheet
+        open={choosingNew}
+        title="Upload New Certificate"
+        onClose={() => setChoosingNew(false)}
+        onPick={(f) => {
+          setChoosingNew(false);
+          if (renewFor.current) void uploadNew(renewFor.current, f);
+        }}
+      />
       <McConfirmSheet confirm={confirm} onClose={() => setConfirm(null)} />
     </div>
     </LicensesProvider>

@@ -23,26 +23,11 @@ export const ManualFileField: React.FC<{
   onView: () => void;
 }> = ({ file, error, onPick, onRetry, onView }) => {
   const [choosing, setChoosing] = useState(false);
-  const inputs = { files: useRef<HTMLInputElement>(null), photos: useRef<HTMLInputElement>(null), camera: useRef<HTMLInputElement>(null) };
-  const onPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) onPick(f);
-    e.target.value = '';
-  };
-  // The system picker opens straight from the tap, then the sheet closes
-  const pick = (from: keyof typeof inputs) => {
-    inputs[from].current?.click();
-    setChoosing(false);
-  };
   const choose = () => setChoosing(true);
   const failed = file.status === 'error';
 
   return (
     <section data-error-key="file" aria-label="Certificate">
-      <input ref={inputs.files} type="file" accept={ACCEPT} className="hidden" onChange={onPicked} aria-hidden="true" tabIndex={-1} />
-      <input ref={inputs.photos} type="file" accept="image/jpeg,image/png" className="hidden" onChange={onPicked} aria-hidden="true" tabIndex={-1} />
-      <input ref={inputs.camera} type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={onPicked} aria-hidden="true" tabIndex={-1} />
-
       <h3 className="mb-2 text-[15px] leading-5 font-semibold text-mc-ink">
         Certificate <span className="text-mc-error">*</span>
       </h3>
@@ -104,9 +89,31 @@ export const ManualFileField: React.FC<{
       {/* A file that failed already says why */}
       <McErrorText message={failed ? undefined : error} />
 
-      <BottomSheet isOpen={choosing} onClose={() => setChoosing(false)} maxHeight="max-h-[70%]" className="font-mc text-mc-ink">
+      <FileSourceSheet open={choosing} title={file.status === 'empty' ? 'Add Certificate' : 'Replace Certificate'} onClose={() => setChoosing(false)} onPick={onPick} />
+    </section>
+  );
+};
+
+/** Where the file comes from; the hidden inputs stay mounted so the system picker opens straight from the tap */
+export const FileSourceSheet: React.FC<{ open: boolean; title: string; onClose: () => void; onPick: (f: File) => void }> = ({ open, title, onClose, onPick }) => {
+  const inputs = { files: useRef<HTMLInputElement>(null), photos: useRef<HTMLInputElement>(null), camera: useRef<HTMLInputElement>(null) };
+  const onPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) onPick(f);
+    e.target.value = '';
+  };
+  const pick = (from: keyof typeof inputs) => {
+    inputs[from].current?.click();
+    onClose();
+  };
+  return (
+    <>
+      <input ref={inputs.files} type="file" accept={ACCEPT} className="hidden" onChange={onPicked} aria-hidden="true" tabIndex={-1} data-source="files" />
+      <input ref={inputs.photos} type="file" accept="image/jpeg,image/png" className="hidden" onChange={onPicked} aria-hidden="true" tabIndex={-1} />
+      <input ref={inputs.camera} type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={onPicked} aria-hidden="true" tabIndex={-1} />
+      <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[70%]" className="font-mc text-mc-ink">
         <McSheetHandle />
-        <h2 className="px-4 pt-3 text-lg leading-7 font-semibold">{file.status === 'empty' ? 'Add Certificate' : 'Replace Certificate'}</h2>
+        <h2 className="px-4 pt-3 text-lg leading-7 font-semibold">{title}</h2>
         <p className="px-4 text-[13px] leading-5 text-mc-muted">PDF, JPG or PNG · Max 20 MB</p>
         <ul className="px-4 pt-3 space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
           {SOURCES.map(([id, label, Icon]) => (
@@ -125,6 +132,6 @@ export const ManualFileField: React.FC<{
           ))}
         </ul>
       </BottomSheet>
-    </section>
+    </>
   );
 };

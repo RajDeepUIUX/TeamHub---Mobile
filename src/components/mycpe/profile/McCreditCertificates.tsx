@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CalendarDays, ChevronRight, FileCheck2, Layers, Mail, MonitorPlay, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, FileCheck2, Mail, MonitorPlay, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { CertificateIcon, NoCertificatesArt } from '../common/McIcons';
 import { McPageHeader } from '../common/McPage';
 import { BottomSheet } from '../../common/BottomSheet';
@@ -222,14 +222,11 @@ const CertificateList: React.FC<{ certificates: SubmittedCertificate[]; onEdit: 
                     </span>
                     <span className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-mc-text">
                       <MonitorPlay className="w-3.5 h-3.5 shrink-0 text-mc-muted" aria-hidden="true" />
-                      <span className="truncate">{[c.delivery, c.learning].filter(Boolean).join(' · ')}</span>
-                    </span>
-                    {c.sessions.length > 0 && (
-                      <span className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-mc-text">
-                        <Layers className="w-3.5 h-3.5 shrink-0 text-mc-muted" aria-hidden="true" />
-                        {plural(c.sessions.length, 'Session')}
+                      <span className="truncate">
+                        {[c.delivery, c.learning].filter(Boolean).join(' · ')}
+                        {c.sessions.length > 0 && ` (${plural(c.sessions.length, 'Session')})`}
                       </span>
-                    )}
+                    </span>
                   </span>
                   <ChevronRight className="w-5 h-5 mt-7 shrink-0 stroke-[1.8] text-[#98A2B3]" aria-hidden="true" />
                 </button>
