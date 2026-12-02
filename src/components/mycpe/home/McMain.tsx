@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { McBottomNav, McTab } from './McBottomNav';
 import { McHome } from './McHome';
 import { McPageHeader, McPending } from '../common/McPage';
@@ -11,10 +11,16 @@ import { McToastData } from '../profile/CertificateSheets';
 import { McEvaluation, SessionEditor } from '../profile/SessionEditor';
 import { McCompliance, McComplianceDetails } from '../profile/McCompliance';
 import { McQualifications } from '../profile/McQualifications';
+import { McInsights } from '../insights/McInsights';
+import { InsightPage } from '../insights/InsightViewers';
+import { FullArticle, InsightReader } from '../insights/InsightReader';
+import { InsightReels } from '../insights/InsightReels';
+import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
+import { McAppHeader } from './McAppHeader';
 import { ComplianceReport, complianceSeed } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
-import { Sparkles } from 'lucide-react';
+import { AskAiIcon } from '../common/McIcons';
 import { McAssistant } from '../assistant/McAssistant';
 import { AiChat, contextFor, seedChats } from '../assistant/assistantData';
 import { LICENSE_STATES, McAccount, McHomeState } from '../data/mycpeHomeData';
@@ -32,6 +38,10 @@ export type McPageId =
   | { kind: 'compliance'; add?: boolean }
   | { kind: 'compliance-report'; id: string }
   | { kind: 'qualifications' }
+  | { kind: 'insight'; id: string }
+  | { kind: 'insight-reader'; id: string; ids: string[] }
+  | { kind: 'insight-full'; id: string }
+  | { kind: 'insight-reel'; id: string; ids: string[] }
   | { kind: 'pending'; title: string };
 
 export interface McView {
@@ -93,6 +103,28 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const [earned, setEarned] = useState<CreditCertificate[]>(() => (home.newAccount ? [] : EARNED_CERTIFICATES));
   // Compliance Report: one per qualification on the profile; a new account has none yet
   const [reports, setReports] = useState<ComplianceReport[]>(() => (home.complianceAdded ? complianceSeed() : []));
+  // Insights: bookmarks (shared by the feed, Bookmarks and each item's page); the screen mounts on first visit and then stays
+  const [insightSaved, setInsightSaved] = useState<string[]>(() => (home.newAccount ? [] : SEED_SAVED));
+  const [insightsSeen, setInsightsSeen] = useState(false);
+  useEffect(() => {
+    if (tab === 'Insights') setInsightsSeen(true);
+  }, [tab]);
+  // An article opens in the reader with the articles around it in the feed; videos and infographics open on their own
+  const openInsight = useCallback(
+    (x: Insight, list: Insight[]) =>
+      setPages((prev) => [
+        ...prev,
+        x.removed
+          ? { kind: 'insight', id: x.id }
+          : isArticle(x)
+            ? { kind: 'insight-reader', id: x.id, ids: list.filter((y) => isArticle(y) && !y.removed).map((y) => y.id) }
+            : x.type === 'video'
+              ? // Shorts and Videos play full screen, one after another (the same format as the one opened)
+                { kind: 'insight-reel', id: x.id, ids: list.filter((y) => y.type === 'video' && y.format === x.format && !y.removed).map((y) => y.id) }
+              : { kind: 'insight', id: x.id },
+      ]),
+    []
+  );
   const [notice, setNotice] = useState<McToastData | null>(null);
   const noticeSeq = useRef(0);
   const notify = (text: string) => setNotice({ id: ++noticeSeq.current, text, tone: 'success' });
@@ -143,6 +175,14 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             onSave={(r) => setReports((prev) => prev.map((x) => (x.id === r.id ? r : x)))}
           />
         );
+      case 'insight':
+        return <InsightPage id={p.id} saved={insightSaved} setSaved={setInsightSaved} onBack={back} />;
+      case 'insight-reader':
+        return <InsightReader ids={p.ids} startId={p.id} saved={insightSaved} setSaved={setInsightSaved} onBack={back} onReadFull={(id) => push({ kind: 'insight-full', id })} />;
+      case 'insight-reel':
+        return <InsightReels ids={p.ids} startId={p.id} saved={insightSaved} setSaved={setInsightSaved} onBack={back} />;
+      case 'insight-full':
+        return <FullArticle id={p.id} saved={insightSaved} setSaved={setInsightSaved} onBack={back} onOpenRelated={(id) => push({ kind: 'insight-full', id })} />;
       case 'compliance-report': {
         const r = reports.find((x) => x.id === p.id);
         return r ? <McComplianceDetails report={r} onBack={back} onEarnCredits={() => push({ kind: 'pending', title: 'Earn Credits' })} /> : null;
@@ -277,8 +317,19 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             floatingSpace={!subscriber}
             onOpen={open}
           />
-        ) : (
+        ) : tab === 'Insights' ? null : (
           <McPending title={tab} />
+        )}
+        {(insightsSeen || tab === 'Insights') && (
+          <div className={tab === 'Insights' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+            <McInsights
+              header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+              active={tab === 'Insights' && !pages.length}
+              saved={insightSaved}
+              setSaved={setInsightSaved}
+              onOpenItem={openInsight}
+            />
+          </div>
         )}
       </div>
       {/* Ask AI: on Home, just above the bottom navigation */}
@@ -286,14 +337,22 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         <button
           type="button"
           onClick={() => push({ kind: 'assistant' })}
-          className="absolute right-4 z-[6] h-11 pl-3.5 pr-4 rounded-full bg-mc-primary text-white text-sm font-semibold flex items-center gap-1.5 shadow-[0_6px_16px_-4px_rgba(113,98,234,0.55)] cursor-pointer active:scale-[0.97] transition-transform"
+          className="absolute right-4 z-[6] h-11 p-[2px] rounded-full overflow-hidden shadow-[0_8px_20px_-6px_rgba(113,98,234,0.65)] cursor-pointer active:scale-[0.97] transition-transform"
           style={{ bottom: 'calc(var(--safe-bottom) + 88px)' }}
         >
-          <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />
-          Ask AI
+          {/* Same as the Ask AI tab: a slowly turning colour ring around a purple gradient */}
+          <span
+            className="absolute left-1/2 top-1/2 w-40 h-40 -ml-20 -mt-20 mc-ai-ring"
+            style={{ background: 'conic-gradient(from 0deg, #C4BBFB, #7162EA, #F0ABFC, #7162EA, #C4BBFB)' }}
+            aria-hidden="true"
+          />
+          <span className="relative h-full pl-3 pr-4 rounded-full bg-linear-to-r from-[#8B7CF6] via-mc-primary to-[#5B3FD0] text-white text-sm font-semibold flex items-center gap-1.5">
+            <AskAiIcon className="w-5 h-5 text-white" accent="#6A5AE0" />
+            Ask AI
+          </span>
         </button>
       )}
-      <McBottomNav active={tab} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} />
+      <McBottomNav active={tab} surface={tab === 'Insights' ? '#F7F7FB' : '#F2F4F7'} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} />
 
       {/* Everything under the top page stays mounted, so going back keeps the scroll position */}
       {pages.map((p, i) => (

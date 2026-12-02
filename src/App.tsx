@@ -138,6 +138,7 @@ import { SegmentedTabs } from './design-system/components/SegmentedTabs';
 import type { AttendanceDecision } from './components/attendance/AttendanceReviewSheet';
 import { FilterIconButton } from './components/common/TeamFilterSheet';
 import { clearSession, readSession, writeSession } from './utils/studioSession';
+import { INSIGHTS_DEMOS, InsightsDemo, setInsightsDemo } from './components/mycpe/insights/insightsData';
 import {
   TEAM_ATTENDANCE_REQUESTS_SEED,
   TEAM_DAILY_ATTENDANCE_SEED,
@@ -217,6 +218,8 @@ export default function App() {
   useEffect(() => writeSession('mc.user', mycpeUser), [mycpeUser]);
   useEffect(() => writeSession('mc.account', mycpeAccount), [mycpeAccount]);
   useEffect(() => writeSession('fields', mycpeFields), [mycpeFields]);
+  // MyCPE Insights demo: loading, error and empty states on demand
+  const [insightsDemo, setInsightsDemoState] = useState<InsightsDemo>('normal');
   // Course sessions open in the UI-2 style (the UI-1 / UI-2 comparison switch was removed)
   const mycpeSessions: McSessionStyle = 'UI-2';
   // Quick Fill (studio toolbar, both products): says so briefly when the screen has no form
@@ -1385,6 +1388,28 @@ export default function App() {
                 {MC_FIELD_STYLES.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {/* MyCPE Insights: show its loading, error and empty states */}
+          {product === 'MyCPE' && (
+            <label className="h-7.5 pl-2.5 rounded-lg bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs text-slate-400">
+              Insights
+              <select
+                value={insightsDemo}
+                onChange={(e) => {
+                  const d = e.target.value as InsightsDemo;
+                  setInsightsDemoState(d);
+                  setInsightsDemo(d);
+                }}
+                className="h-full pr-1.5 rounded-r-lg bg-slate-800 text-xs font-medium text-white cursor-pointer focus:outline-hidden"
+              >
+                {INSIGHTS_DEMOS.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
                   </option>
                 ))}
               </select>

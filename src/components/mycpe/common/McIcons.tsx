@@ -159,3 +159,15 @@ export const NoCertificatesArt: React.FC<IconProps> = ({ className }) => (
     <circle cx="226.500" cy="109.500" r="11.800" fill="#FFD23B" />
   </svg>
 );
+
+/** Ask AI: a filled chat bubble with an AI sparkle cut into it (bubble in currentColor, sparkle in `accent`) */
+export const AskAiIcon: React.FC<{ className?: string; accent?: string }> = ({ className, accent = '#7162EA' }) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      d="M12 2.5c5.25 0 9.5 3.6 9.5 8.05 0 4.45-4.25 8.05-9.5 8.05-1.05 0-2.06-.14-3-.41L4.6 20.4c-.55.27-1.13-.27-.9-.84l1.2-2.98C3.4 15.15 2.5 12.95 2.5 10.55 2.5 6.1 6.75 2.5 12 2.5z"
+      fill="currentColor"
+    />
+    <path d="M11.2 6.2l.95 2.6a1.6 1.6 0 0 0 .95.95l2.6.95-2.6.95a1.6 1.6 0 0 0-.95.95l-.95 2.6-.95-2.6a1.6 1.6 0 0 0-.95-.95l-2.6-.95 2.6-.95a1.6 1.6 0 0 0 .95-.95z" fill={accent} />
+    <path d="M16.4 5.4l.38 1.02.98.38-.98.38-.38 1.02-.38-1.02-.98-.38.98-.38z" fill={accent} />
+  </svg>
+);

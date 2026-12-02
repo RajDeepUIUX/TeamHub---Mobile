@@ -47,12 +47,34 @@
 .mc-scanning .mc-extract { animation: mc-extract 2.4s ease-in-out infinite; }
 .mc-scanning .mc-twinkle { animation: mc-twinkle 1.6s ease-in-out infinite; }
 .mc-indeterminate { animation: mc-indeterminate 1.3s ease-in-out infinite; }
+/* Skeleton loading: a soft light sweep over neutral grey (still when reduced motion is on) */
+@keyframes mc-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.mc-skel {
+  background-color: #eaecf0;
+  background-image: linear-gradient(90deg, #eaecf0 0%, #f4f5f7 40%, #eaecf0 80%);
+  background-size: 200% 100%;
+  animation: mc-shimmer 1.5s linear infinite;
+}
+/* Ask AI tab: a slowly turning glow ring, and a sparkle that twinkles now and then */
+@keyframes mc-ai-spin { to { transform: rotate(360deg); } }
+@keyframes mc-ai-twinkle {
+  0%, 78%, 100% { transform: scale(1) rotate(0deg); }
+  84% { transform: scale(1.22) rotate(-12deg); }
+  90% { transform: scale(0.92) rotate(6deg); }
+}
+.mc-ai-ring { animation: mc-ai-spin 3.2s linear infinite; }
+.mc-ai-twinkle { animation: mc-ai-twinkle 3.6s ease-in-out infinite; }
 /* A page opening over another, and closing */
 @keyframes mc-page-in { from { transform: translateX(100%); } }
 @keyframes mc-page-out { to { transform: translateX(100%); } }
 .mc-page-in { animation: mc-page-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .mc-page-out { animation: mc-page-out 200ms cubic-bezier(0.4, 0, 0.8, 0.4) forwards; }
 @media (prefers-reduced-motion: reduce) {
+  .mc-skel { animation: none; }
+  .mc-ai-ring, .mc-ai-twinkle { animation: none; }
   .mc-page-in, .mc-page-out { animation-duration: 1ms; }
   .mc-scanning .mc-scan-line, .mc-scanning .mc-extract, .mc-scanning .mc-twinkle { animation: none; }
   .mc-scanning .mc-scan-line { display: none; }

@@ -1,15 +1,14 @@
 import React from 'react';
-import { ArrowRight, Bell, Pencil, Plus } from 'lucide-react';
+import { ArrowRight, Pencil } from 'lucide-react';
 import { EBookIcon, LiveWebinarIcon, OnDemandIcon, PodcastIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
 import { McCourseCard } from './McCourseCard';
+import { McAppHeader } from './McAppHeader';
 import {
-  COMPLIANCE_PERCENT,
   CONTINUE_LEARNING,
   FREE_COURSES,
   McCourse,
   McHomeState,
-  MYCPE_AVATAR,
   NEWLY_ADDED,
   PERSONALIZED_COURSES,
   PERSONALIZED_TOPICS,
@@ -44,19 +43,6 @@ const CATEGORIES = [
   { label: 'Podcasts', icon: PodcastIcon },
 ];
 
-const ComplianceRing: React.FC = () => {
-  const r = 13.5;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className="relative w-[30px] h-[30px] shrink-0 rounded-full bg-mc-primary-tint">
-      <svg viewBox="0 0 30 30" className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx="15" cy="15" r={r} fill="none" stroke="#D0D5DD" strokeWidth="2.4" />
-        <circle cx="15" cy="15" r={r} fill="none" stroke="#7162EA" strokeWidth="2.4" strokeDasharray={`${(c * COMPLIANCE_PERCENT) / 100} ${c}`} />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[9px] font-semibold text-mc-ink-2 tabular-nums">{COMPLIANCE_PERCENT}%</span>
-    </span>
-  );
-};
 
 export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, floatingSpace }) => {
   const asking = home.personalization === 'ask';
@@ -79,38 +65,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-white">
-      <header className={`shrink-0 bg-white ${asking ? '' : 'border-b border-mc-line'}`} style={{ paddingTop: 'var(--safe-top)' }}>
-        <div className="h-[54px] px-4 flex items-center">
-          <img src="/brand/Icon.png" alt="MYCPE ONE" className="h-8" draggable={false} />
-          <div className="flex-1 flex justify-end mr-2">
-            {home.complianceAdded ? (
-              <button
-                type="button"
-                onClick={() => onOpen('Compliance')}
-                className="mr-2 h-[30px] pr-3.5 rounded-full bg-mc-primary-tint flex items-center gap-2 text-[15px] font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
-              >
-                <ComplianceRing />
-                Compliance
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onOpen('Add Compliance')}
-                className="h-[30px] px-4 rounded-full bg-mc-primary-tint flex items-center gap-2 text-sm font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[1.6]" />
-                Add Compliance
-              </button>
-            )}
-          </div>
-          <button type="button" onClick={() => onOpen('Notifications')} className="w-10 h-10 mr-1 flex items-center justify-center text-mc-muted cursor-pointer" aria-label="Notifications">
-            <Bell className="w-[22px] h-[22px] stroke-[1.5]" />
-          </button>
-          <button type="button" onClick={onOpenProfile} className="w-[46px] h-[46px] rounded-full border-2 border-mc-line overflow-hidden cursor-pointer" aria-label="Profile">
-            <img src={MYCPE_AVATAR} alt="" className="w-full h-full object-cover" draggable={false} />
-          </button>
-        </div>
-      </header>
+      <McAppHeader complianceAdded={home.complianceAdded} bordered={!asking} unread={3} onOpen={onOpen} onOpenProfile={onOpenProfile} />
 
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#F9FAFB]">
         {asking ? (
