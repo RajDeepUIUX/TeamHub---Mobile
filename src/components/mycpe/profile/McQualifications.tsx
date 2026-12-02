@@ -1,7 +1,6 @@
 import React, { useRef, useState } from "react";
 import {
   CalendarX2,
-  Clock3,
   GraduationCap,
   Info,
   PencilLine,
@@ -21,8 +20,6 @@ import {
   INACTIVE_REASON,
   isActive,
   qualificationName,
-  TRACKER_SOON_TEXT,
-  TRACKER_SOON_TITLE,
 } from "./complianceData";
 
 /** mm/dd/yyyy, as on the web; a dash when there's no date */
@@ -66,8 +63,8 @@ const Field: React.FC<{ label: string; value?: string; wide?: boolean }> = ({
   </div>
 );
 
-/** Why it's inactive, or that its tracker is coming: the web's tooltips, as a sheet */
-type Explain = { kind: "inactive" | "tracker"; report: ComplianceReport };
+/** Why it's inactive: the web's tooltip, as a sheet */
+type Explain = { kind: "inactive"; report: ComplianceReport };
 
 /** Whole months between two ISO dates */
 const monthsBetween = (a: string, b: string) => {
@@ -129,7 +126,7 @@ const CycleTimeline: React.FC<{ start: string; end: string }> = ({
   );
 };
 
-/** The sheet behind the ⓘ (inactive) and the "Tracker coming soon" badge */
+/** The sheet behind the ⓘ next to Inactive */
 const ExplainBody: React.FC<{
   explain: Explain;
   onClose: () => void;
@@ -137,24 +134,19 @@ const ExplainBody: React.FC<{
 }> = ({ explain, onClose, onUpdate }) => {
   const r = explain.report;
   const { name, code } = qualificationName(r.title);
-  const tracker = explain.kind === "tracker";
   const hasCycle = Boolean(r.cycleStart && r.cycleEnd);
   return (
     <div className="px-4 pt-2 pb-6">
       <div className="flex items-start gap-3">
         <span
-          className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center ${tracker ? "bg-[#FFFAEB] text-[#DC6803]" : "bg-[#F2F4F7] text-[#475467]"}`}
+          className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-[#F2F4F7] text-[#475467]"
           aria-hidden="true"
         >
-          {tracker ? (
-            <Clock3 className="w-[22px] h-[22px]" />
-          ) : (
-            <CalendarX2 className="w-[22px] h-[22px]" />
-          )}
+          <CalendarX2 className="w-[22px] h-[22px]" />
         </span>
         <div className="flex-1 min-w-0 pt-0.5">
           <h2 className="text-lg leading-6 font-semibold text-mc-ink">
-            {tracker ? TRACKER_SOON_TITLE : "This qualification is inactive"}
+            This qualification is inactive
           </h2>
           <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">
             {name}
@@ -177,12 +169,11 @@ const ExplainBody: React.FC<{
           aria-hidden="true"
         />
         <p className="text-sm leading-[21px] text-mc-ink-2">
-          {tracker ? TRACKER_SOON_TEXT : INACTIVE_REASON}
+          {INACTIVE_REASON}
         </p>
       </div>
 
-      {!tracker && (
-        <div className="mt-3 p-4 rounded-2xl bg-white border border-mc-line">
+      <div className="mt-3 p-4 rounded-2xl bg-white border border-mc-line">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-mc-muted">
             Your CPE cycle
           </p>
@@ -196,8 +187,7 @@ const ExplainBody: React.FC<{
               Add your cycle start and end dates to start tracking.
             </p>
           )}
-        </div>
-      )}
+      </div>
 
       <div className="mt-5 flex gap-3">
         <button
@@ -207,15 +197,13 @@ const ExplainBody: React.FC<{
         >
           Got it
         </button>
-        {!tracker && (
-          <button
-            type="button"
-            onClick={() => onUpdate(r)}
-            className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
-          >
-            {hasCycle ? "Update Cycle" : "Add Cycle Dates"}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onUpdate(r)}
+          className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
+        >
+          {hasCycle ? "Update Cycle" : "Add Cycle Dates"}
+        </button>
       </div>
     </div>
   );
@@ -230,10 +218,13 @@ export const McQualifications: React.FC<{
   onDelete: (id: string) => void;
   /** Undo a delete: back where it was */
   onRestore: (r: ComplianceReport, at: number) => void;
-}> = ({ reports, onBack, onAdd, onSave, onDelete, onRestore }) => {
-  const [form, setForm] = useState<{ editing: ComplianceReport | null } | null>(
-    null,
-  );
+  /** Opened from Profile's "Add License Details": that qualification's form opens first */
+  startEditing?: string;
+}> = ({ reports, onBack, onAdd, onSave, onDelete, onRestore, startEditing }) => {
+  const [form, setForm] = useState<{ editing: ComplianceReport | null } | null>(() => {
+    const r = startEditing ? reports.find((x) => x.id === startEditing) : undefined;
+    return r ? { editing: r } : null;
+  });
   const [explain, setExplain] = useState<Explain | null>(null);
   const [deleting, setDeleting] = useState<ComplianceReport | null>(null);
   const [toast, setToast] = useState<McToastData | null>(null);
@@ -283,7 +274,7 @@ export const McQualifications: React.FC<{
                 >
                   {/* Name and code: white, anchored by the icon, so the card stands clear of the grey page */}
                   <div className="px-4 py-3.5 border-b border-mc-line">
-                    {/* Icon centred on the name (and the badge under it, when there is one) */}
+                    {/* Icon centred on the name */}
                     <div className="flex items-center gap-3">
                       <span
                         className="w-10 h-10 shrink-0 rounded-xl bg-mc-primary-tint border border-mc-primary-soft text-mc-primary flex items-center justify-center"
@@ -301,19 +292,6 @@ export const McQualifications: React.FC<{
                             </span>
                           )}
                         </h2>
-                        {r.trackerSoon && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExplain({ kind: "tracker", report: r })
-                            }
-                            className="mt-1 -ml-0.5 inline-flex items-center gap-1 h-6 pl-1.5 pr-2 rounded-md bg-[#FFFAEB] text-[11px] font-semibold text-[#B54708] cursor-pointer active:bg-[#FEF0C7]"
-                          >
-                            <Clock3 className="w-3.5 h-3.5" aria-hidden="true" />
-                            Tracker coming soon
-                            <Info className="w-3 h-3 text-[#DC6803]" aria-hidden="true" />
-                          </button>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -400,6 +378,7 @@ export const McQualifications: React.FC<{
       <AddQualificationSheet
         isOpen={form !== null}
         editing={form?.editing}
+        fullScreen
         added={reports.map((r) => r.title)}
         onClose={() => setForm(null)}
         onAdd={(r) => {
@@ -415,7 +394,7 @@ export const McQualifications: React.FC<{
         }}
       />
 
-      {/* Inactive / tracker coming soon: what the web shows on hover */}
+      {/* Why it's inactive: what the web shows on hover */}
       <BottomSheet
         isOpen={explain !== null}
         onClose={() => setExplain(null)}

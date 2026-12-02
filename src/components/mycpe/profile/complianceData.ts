@@ -22,8 +22,6 @@ export interface ComplianceReport {
   expiration?: string;
   /** Reciprocal exemption, when there is one */
   reciprocal?: string;
-  /** No compliance tracker for this qualification yet */
-  trackerSoon?: boolean;
 }
 
 /** Full names of the short codes the app lists qualifications by */
@@ -156,14 +154,12 @@ export const complianceSeed = (): ComplianceReport[] => [
   },
   // Added without dates: Inactive, nothing to track yet
   { id: 'crtp', title: 'CRTP', regulator: 'California Tax Education Council', license: '', originalDate: '', cycleStart: '', cycleEnd: '', earned: 0, required: 20, status: 'not-completed' },
-  // No tracker for this one yet
-  { id: 'qka', title: 'QKA', regulator: 'American Society of Pension Professionals & Actuaries', license: '', originalDate: '', cycleStart: '', cycleEnd: '', earned: 0, required: 40, status: 'not-completed', trackerSoon: true },
+  // Added without dates: Inactive
+  { id: 'qka', title: 'QKA', regulator: 'American Society of Pension Professionals & Actuaries', license: '', originalDate: '', cycleStart: '', cycleEnd: '', earned: 0, required: 40, status: 'not-completed' },
 ];
 
-/** Compliance Report lists only qualifications it can track (a cycle, and a tracker) */
-export const trackable = (r: ComplianceReport) => Boolean(r.cycleEnd) && !r.trackerSoon;
-export const TRACKER_SOON_TITLE = 'Compliance tracker coming soon';
-export const TRACKER_SOON_TEXT = "We're working on enabling the compliance tracker for this qualification. It will be available soon.";
+/** Compliance Report lists only qualifications it can track: those with a CPE cycle */
+export const trackable = (r: ComplianceReport) => Boolean(r.cycleEnd);
 
 export const percent = (r: { earned: number; required: number }) => (r.required ? Math.min(100, Math.round((r.earned / r.required) * 100)) : 0);
 

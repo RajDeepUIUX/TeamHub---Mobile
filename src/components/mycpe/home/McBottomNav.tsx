@@ -41,6 +41,8 @@ export const McBottomNav: React.FC<{
   surface?: string;
 }> = ({ active, onChange, onAskAi, surface = "#F7F7FB" }) => (
   <nav
+    data-tour="nav"
+    data-toast-dock
     className="relative z-[5] shrink-0 -mt-4 rounded-t-[22px] bg-white shadow-[0_-6px_20px_rgba(16,24,40,0.06)]"
     style={{ paddingBottom: "calc(var(--safe-bottom) + 6px)" }}
     aria-label="MyCPE"
@@ -53,6 +55,7 @@ export const McBottomNav: React.FC<{
         return (
           <button
             key={ai ? "ai" : id}
+            data-tour={ai ? "ask-ai" : undefined}
             type="button"
             aria-current={on ? "page" : undefined}
             aria-label={ai ? "Ask AI" : undefined}

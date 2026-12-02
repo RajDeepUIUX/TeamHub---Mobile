@@ -252,7 +252,7 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
         </button>
       )}
 
-      <footer className="shrink-0 px-3 pt-2.5 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 8px)' }}>
+      <footer data-toast-dock className="shrink-0 px-3 pt-2.5 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 8px)' }}>
         {voice.active && <ListeningBar seconds={voice.seconds} speaking={voice.speaking} starting={voice.status === 'starting'} demo={voice.demo}
             onCancel={() => {
               voice.cancel();

@@ -183,7 +183,7 @@ export const AnalyzeStep: React.FC<AnalyzeStepProps> = ({ files, analysis, onRet
       </div>
 
       {!running && usable > 0 && (
-        <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <McButton onClick={onReview}>Review Certificates</McButton>
         </footer>
       )}

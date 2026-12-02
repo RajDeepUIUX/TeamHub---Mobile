@@ -231,7 +231,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
       <McPageHeader title={heading} onBack={leave} />
       <CourseHeader title={title} meta={meta} onView={onView} />
       {form}
-      <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <McButton onClick={save}>{doneLabel}</McButton>
       </footer>
       {pickers}

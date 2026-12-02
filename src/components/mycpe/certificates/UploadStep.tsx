@@ -185,7 +185,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
         </section>
       </div>
 
-      <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         {ready && errors.length > 0 && (
           <p className="mb-2 text-center text-[13px] leading-[18px] text-mc-text">
             {errors.length === 1 ? "1 file with an error won't be analyzed." : `${errors.length} files with errors won't be analyzed.`}

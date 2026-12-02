@@ -7,16 +7,24 @@ import { McCreditCertificates } from '../profile/McCreditCertificates';
 import { McAiUpload } from '../certificates/McAiUpload';
 import { SubmittedCertificate } from '../certificates/certModel';
 import { CreditCertificate, EARNED_CERTIFICATES, fromSubmitted, importedSeed, resubmit } from '../profile/creditData';
-import { McToastData } from '../profile/CertificateSheets';
+import { McToast, McToastData } from '../profile/CertificateSheets';
 import { McEvaluation, SessionEditor } from '../profile/SessionEditor';
 import { McCompliance, McComplianceDetails } from '../profile/McCompliance';
 import { McQualifications } from '../profile/McQualifications';
+import { McBasicDetailsPage } from '../profile/McBasicDetails';
+import { McAbout } from '../profile/McAbout';
+import { McAccountSettings, McChangePassword, McNotificationPrefs } from '../profile/McAccountSettings';
+import { defaultPrefs, NotifPrefs } from '../profile/notificationData';
+import { McHelpTopics, McNewTicket, McSupportHome, McTicketList, McTicketThread } from '../support/McSupport';
+import { seedTickets, Ticket } from '../support/supportData';
+import { DEFAULT_DETAILS, McBasicDetails } from '../data/mycpeProfileData';
 import { McInsights } from '../insights/McInsights';
 import { InsightPage } from '../insights/InsightViewers';
 import { FullArticle, InsightReader } from '../insights/InsightReader';
 import { InsightReels } from '../insights/InsightReels';
 import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
+import { McAppTour } from './McAppTour';
 import { ComplianceReport, complianceSeed, trackable } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
@@ -37,7 +45,17 @@ export type McPageId =
   | { kind: 'assistant' }
   | { kind: 'compliance'; add?: boolean }
   | { kind: 'compliance-report'; id: string }
-  | { kind: 'qualifications' }
+  | { kind: 'qualifications'; edit?: string }
+  | { kind: 'basic-details' }
+  | { kind: 'support' }
+  | { kind: 'support-tickets' }
+  | { kind: 'support-new' }
+  | { kind: 'support-ticket'; id: string; created?: boolean }
+  | { kind: 'support-help' }
+  | { kind: 'about' }
+  | { kind: 'account-settings' }
+  | { kind: 'change-password' }
+  | { kind: 'notification-prefs' }
   | { kind: 'insight'; id: string }
   | { kind: 'insight-reader'; id: string; ids: string[] }
   | { kind: 'insight-full'; id: string }
@@ -66,6 +84,8 @@ interface McMainProps {
   /** Subscriber's plan; null for a Non Subscriber */
   plan?: MyCpePlanId | null;
   onLogout: () => void;
+  /** Name changed from Basic Details */
+  onAccountChange?: (a: McAccount) => void;
   /** ?screen=profile / certificates / ai-upload opens there */
   initialPage?: 'profile' | 'certificates' | 'ai-upload';
   /** Where to open (the tab and the screens over it): kept when the New Sign Up / Existing User switch reopens Home */
@@ -76,7 +96,7 @@ interface McMainProps {
 }
 
 /** Signed-in Non Subscriber: bottom tabs, Home, Profile and the screens they open */
-export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onSubscribed, onLogout, initialPage, initialView, onViewChange, switches, plan = null }) => {
+export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onSubscribed, onLogout, onAccountChange, initialPage, initialView, onViewChange, switches, plan = null }) => {
   const subscriber = plan !== null;
   const [tab, setTab] = useState<McTab>(initialView?.tab ?? 'Home');
   const [pages, setPages] = useState<McPageId[]>(() =>
@@ -125,6 +145,18 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       ]),
     []
   );
+  // Basic Details (photo, contact, work, address)
+  const [details, setDetails] = useState<McBasicDetails>(DEFAULT_DETAILS);
+  // Account Settings: notification choices, and a confirmation to show when coming back to it
+  const [notifPrefs, setNotifPrefs] = useState<NotifPrefs>(defaultPrefs);
+  const [settingsMsg, setSettingsMsg] = useState<{ id: number; text: string } | null>(null);
+  // Support tickets: a new account has none
+  const [tickets, setTickets] = useState<Ticket[]>(() => (home.newAccount ? [] : seedTickets(account.firstName)));
+  const saveTicket = (t: Ticket) => setTickets((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [t, ...prev]));
+  // App tour: started from Profile, runs on Home
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [touring, setTouring] = useState(false);
+  const [tourToast, setTourToast] = useState<McToastData | null>(null);
   const [notice, setNotice] = useState<McToastData | null>(null);
   const noticeSeq = useRef(0);
   const notify = (text: string) => setNotice({ id: ++noticeSeq.current, text, tone: 'success' });
@@ -147,6 +179,16 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     else if (title === 'Subscription Plan') push({ kind: 'plans' });
     else if (title === 'Compliance') push({ kind: 'compliance' });
     else if (title === 'Qualification Details') push({ kind: 'qualifications' });
+    else if (title === 'My Profile') push({ kind: 'basic-details' });
+    else if (title === 'Support') push({ kind: 'support' });
+    else if (title === 'About us') push({ kind: 'about' });
+    else if (title === 'Account Settings') push({ kind: 'account-settings' });
+    else if (title === 'Take App Tour') {
+      // Back to Home first, then start
+      setPages([]);
+      setTab('Home');
+      window.setTimeout(() => setTouring(true), 250);
+    }
     else if (title === 'Add Compliance') push({ kind: 'compliance', add: true });
     else push({ kind: 'pending', title });
   };
@@ -154,7 +196,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const renderPage = (p: McPageId) => {
     switch (p.kind) {
       case 'profile':
-        return <McProfile account={account} showLicenses={home.complianceAdded} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} />;
+        return <McProfile account={account} photo={details.photo} qualifications={reports} onAddLicense={(id) => push({ kind: 'qualifications', edit: id })} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} />;
       case 'compliance':
         return (
           <McCompliance
@@ -165,11 +207,69 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             onAdd={(r) => setReports((prev) => [...prev, r])}
           />
         );
+      case 'support':
+        return (
+          <McSupportHome
+            tickets={tickets}
+            onBack={back}
+            onCreate={() => push({ kind: 'support-new' })}
+            onTickets={() => push({ kind: 'support-tickets' })}
+            onTopics={() => push({ kind: 'support-help' })}
+          />
+        );
+      case 'support-tickets':
+        return <McTicketList tickets={tickets} onBack={back} onCreate={() => push({ kind: 'support-new' })} onOpen={(id) => push({ kind: 'support-ticket', id })} />;
+      case 'support-new':
+        return (
+          <McNewTicket
+            onBack={back}
+            onSubmit={(t) => {
+              saveTicket(t);
+              // The new ticket's thread takes the form's place
+              setPages((prev) => [...prev.slice(0, -1), { kind: 'support-ticket', id: t.id, created: true }]);
+            }}
+          />
+        );
+      case 'support-ticket': {
+        const t = tickets.find((x) => x.id === p.id);
+        return t ? <McTicketThread ticket={t} firstName={account.firstName} created={p.created} onBack={back} onChange={saveTicket} /> : null;
+      }
+      case 'account-settings':
+        return (
+          <McAccountSettings
+            personalized={home.personalization === 'on'}
+            onPersonalized={(v) => onHomeChange({ personalization: v ? 'on' : 'off' })}
+            onBack={back}
+            onChangePassword={() => push({ kind: 'change-password' })}
+            onNotifications={() => push({ kind: 'notification-prefs' })}
+            onDeleteAccount={onLogout}
+            message={settingsMsg}
+          />
+        );
+      case 'change-password':
+        return (
+          <McChangePassword
+            onBack={back}
+            onDone={() => {
+              back();
+              setSettingsMsg({ id: Date.now(), text: 'Password updated.' });
+            }}
+          />
+        );
+      case 'notification-prefs':
+        return <McNotificationPrefs saved={notifPrefs} onBack={back} onSave={setNotifPrefs} />;
+      case 'about':
+        return <McAbout onBack={back} />;
+      case 'support-help':
+        return <McHelpTopics onBack={back} onCreate={() => push({ kind: 'support-new' })} />;
+      case 'basic-details':
+        return <McBasicDetailsPage account={account} details={details} onBack={back} onSave={setDetails} onAccountChange={(a) => onAccountChange?.(a)} />;
       case 'qualifications':
         // Same list as Compliance Report, so a qualification added or edited here shows there too
         return (
           <McQualifications
             reports={reports}
+            startEditing={p.edit}
             onBack={back}
             onAdd={(r) => setReports((prev) => [...prev, r])}
             onSave={(r) => setReports((prev) => prev.map((x) => (x.id === r.id ? r : x)))}
@@ -305,7 +405,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   };
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col">
+    <div ref={rootRef} className="relative flex-1 min-h-0 flex flex-col">
       <div className="flex-1 min-h-0 flex flex-col">
         {tab === 'Home' ? (
           <McHome
@@ -338,6 +438,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       {tab === 'Home' && !pages.length && !subscriber && (
         <button
           type="button"
+          data-tour="ask-ai"
           onClick={() => push({ kind: 'assistant' })}
           className="absolute right-4 z-[6] h-11 p-[2px] rounded-full overflow-hidden shadow-[0_8px_20px_-6px_rgba(113,98,234,0.65)] cursor-pointer active:scale-[0.97] transition-transform"
           style={{ bottom: 'calc(var(--safe-bottom) + 88px)' }}
@@ -355,6 +456,18 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         </button>
       )}
       <McBottomNav active={tab} surface={tab === 'Insights' ? '#F7F7FB' : '#F2F4F7'} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} />
+
+      {/* Take App Tour: on Home, over everything */}
+      {touring && !pages.length && (
+        <McAppTour
+          root={rootRef}
+          onDone={(finished) => {
+            setTouring(false);
+            if (finished) setTourToast({ id: Date.now(), text: "You're all set! Enjoy MYCPE ONE.", tone: 'success' });
+          }}
+        />
+      )}
+      <McToast toast={tourToast} onDone={() => setTourToast(null)} aboveNav />
 
       {/* Everything under the top page stays mounted, so going back keeps the scroll position */}
       {pages.map((p, i) => (

@@ -285,7 +285,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
           )}
         </div>
 
-        <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {p.submitError && (final || p.editing) && (
             <p role="alert" className="mb-2 flex items-start gap-1.5 text-[13px] leading-[18px] font-medium text-mc-error">
               <CircleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />

@@ -419,7 +419,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
       </div>
 
       {selecting && (
-        <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <button
             type="button"
             disabled={!picked.length || busy.includes('zip')}

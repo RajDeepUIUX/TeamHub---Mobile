@@ -168,6 +168,7 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
               setPlan(p);
               onUserTypeChange('Subscriber');
             }}
+            onAccountChange={setAccount}
             onLogout={() => {
               view.current = undefined;
               writeSession('mc.app.view', undefined);

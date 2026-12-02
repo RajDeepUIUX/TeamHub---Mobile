@@ -88,7 +88,7 @@ export const McEvaluation: React.FC<{ title: string; onBack: () => void; onSubmi
         <h2 className="mt-5 text-lg leading-6 font-semibold text-mc-ink">{title}</h2>
         <p className="mt-2 text-sm text-mc-muted">The existing course evaluation opens here. This screen's design isn't added yet.</p>
       </div>
-      <footer className="shrink-0 px-4 pt-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <footer data-toast-dock className="shrink-0 px-4 pt-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <McButton
           disabled={busy}
           aria-busy={busy}

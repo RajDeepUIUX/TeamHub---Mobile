@@ -174,7 +174,7 @@ export const CertificateDetails: React.FC<DetailsProps> = ({ certificate: c, foc
               </>
             )}
           </div>
-          <div className="shrink-0 px-4 pt-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
+          <div data-toast-dock className="shrink-0 px-4 pt-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
             {c.status === 'completed' ? (
               <button
                 type="button"

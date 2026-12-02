@@ -749,7 +749,7 @@ export const McInsights: React.FC<{
           })
         }
       />
-      <McToast toast={toast} onDone={() => setToast(null)} />
+      <McToast toast={toast} onDone={() => setToast(null)} aboveNav />
     </div>
   );
 };

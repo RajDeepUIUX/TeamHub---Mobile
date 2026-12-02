@@ -68,6 +68,7 @@ export const McAppHeader: React.FC<{
         {complianceAdded ? (
           <button
             type="button"
+            data-tour="compliance"
             onClick={() => onOpen("Compliance")}
             className="h-[30px] pr-3.5 rounded-full bg-mc-primary-tint flex items-center gap-2 text-[15px] font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
           >
@@ -77,6 +78,7 @@ export const McAppHeader: React.FC<{
         ) : (
           <button
             type="button"
+            data-tour="compliance"
             onClick={() => onOpen("Add Compliance")}
             className="h-[30px] px-4 rounded-full bg-mc-primary-tint flex items-center gap-2 text-sm font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
           >
@@ -87,6 +89,7 @@ export const McAppHeader: React.FC<{
       </div>
       <button
         type="button"
+        data-tour="notifications"
         onClick={() => onOpen("Notifications")}
         className="relative ml-auto w-10 h-10 mr-1 flex items-center justify-center text-mc-muted cursor-pointer"
         aria-label={
@@ -105,6 +108,7 @@ export const McAppHeader: React.FC<{
       </button>
       <button
         type="button"
+        data-tour="profile"
         onClick={onOpenProfile}
         className="w-[46px] h-[46px] rounded-full border-2 border-mc-line overflow-hidden cursor-pointer"
         aria-label="Profile"

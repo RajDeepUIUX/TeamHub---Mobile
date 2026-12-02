@@ -264,7 +264,7 @@ export const FilterSheet: React.FC<{
             ) : null
           )}
         </div>
-        <div className="shrink-0 px-4 pt-3 flex gap-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div data-toast-dock className="shrink-0 px-4 pt-3 flex gap-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <button
             type="button"
             onClick={() => {

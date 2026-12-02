@@ -412,7 +412,7 @@ export const McSingleSheet: React.FC<OptionSheetProps & { value: string | null; 
 };
 
 /** Choices apply on Done; searching keeps them */
-export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onDone: (v: string[]) => void }> = ({ isOpen, title, options, groups, selected, onDone, onClose }) => {
+export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onDone: (v: string[]) => void; doneLabel?: string }> = ({ isOpen, title, options, groups, selected, onDone, onClose, doneLabel = 'Done' }) => {
   const { query, setQuery, listRef, listStyle, list } = useSearch(isOpen, options);
   const [picked, setPicked] = useState(selected);
   useEffect(() => {
@@ -466,7 +466,7 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
           {picked.length} selected
         </p>
         <McButton size="md" onClick={() => onDone(options.filter((o) => picked.includes(o)))}>
-          Done
+          {doneLabel}
         </McButton>
       </div>
     </BottomSheet>

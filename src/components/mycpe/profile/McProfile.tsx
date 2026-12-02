@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
-import { ChevronRight, CircleHelp, FileText, GraduationCap, Info, Settings, X } from 'lucide-react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { ChevronRight, CircleHelp, Download, FileText, GraduationCap, Info, Settings, X } from 'lucide-react';
 import { AppTourIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, LogoutIcon, NoLicenseIcon, PreferenceIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
-import { LICENSE_STATES, McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
+import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
+import { ComplianceReport } from './complianceData';
 
 type Icon = React.ComponentType<{ className?: string }>;
 
 const GROUPS: { title: string; items: { label: string; icon: Icon }[] }[] = [
+  {
+    title: 'Offline Access',
+    items: [{ label: 'Downloads', icon: Download }],
+  },
   {
     title: 'Profile Preferences',
     items: [
@@ -31,7 +36,7 @@ const GROUPS: { title: string; items: { label: string; icon: Icon }[] }[] = [
   {
     title: 'Support & Account',
     items: [
-      { label: 'Help Centre', icon: CircleHelp },
+      { label: 'Support', icon: CircleHelp },
       { label: 'Privacy Policy', icon: FileText },
       { label: 'About us', icon: Info },
       { label: 'Take App Tour', icon: AppTourIcon },
@@ -40,44 +45,107 @@ const GROUPS: { title: string; items: { label: string; icon: Icon }[] }[] = [
   },
 ];
 
-/** Licences whose details aren't added yet */
-const LicenseCard: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
-  const [active, setActive] = useState(0);
+/** Licence details are in when there's a licence number and a CPE cycle */
+const hasLicense = (r: ComplianceReport) => Boolean(r.license && r.cycleStart && r.cycleEnd);
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/** Credits ring: earned out of required */
+const CreditRing: React.FC<{ earned: number; required: number }> = ({ earned, required }) => {
+  const p = required ? Math.min(100, (earned / required) * 100) : 0;
+  const r = 34;
+  const c = 2 * Math.PI * r;
   return (
-    <section className="rounded-[26px] border border-mc-line bg-mc-primary-soft overflow-hidden">
-      <McRow className="px-4 pt-4 gap-4">
-        {LICENSE_STATES.map((l, i) => (
-          <button
-            key={l.state}
-            type="button"
-            aria-pressed={i === active}
-            onClick={() => setActive(i)}
-            className={`shrink-0 h-9 px-2 rounded-lg flex items-center gap-2 whitespace-nowrap cursor-pointer ${i === active ? 'bg-mc-primary text-white' : 'bg-white text-mc-ink'}`}
-          >
-            <span className="text-sm font-medium">{l.qualification}</span>
-            <span className={`text-xs ${i === active ? 'text-white' : 'text-mc-text'}`}>{l.state}</span>
-          </button>
-        ))}
+    <span className="relative w-[84px] h-[84px] shrink-0">
+      <svg viewBox="0 0 84 84" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="42" cy="42" r={r} fill="#fff" stroke="#fff" strokeWidth="8" />
+        <circle
+          cx="42"
+          cy="42"
+          r={r}
+          fill="none"
+          stroke="#7162EA"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={`${(c * p) / 100} ${c}`}
+          className="transition-[stroke-dasharray] duration-700 ease-out"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-mc-ink-2 tabular-nums">{fmt(Math.round(p * 10) / 10)}%</span>
+    </span>
+  );
+};
+
+/** The profile's qualifications, one at a time: its credits, or a prompt to add its licence details */
+const LicenseCard: React.FC<{ qualifications: ComplianceReport[]; onAddLicense: (id: string) => void }> = ({ qualifications, onAddLicense }) => {
+  const [activeId, setActiveId] = useState(qualifications[0]?.id);
+  const active = qualifications.find((q) => q.id === activeId) ?? qualifications[0];
+  const ref = useRef<HTMLElement>(null);
+  // The chosen chip slides into view
+  useLayoutEffect(() => {
+    const chip = ref.current?.querySelector<HTMLElement>(`[data-q="${active?.id}"]`);
+    const row = chip?.parentElement;
+    if (!chip || !row) return;
+    row.scrollTo({ left: Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2), behavior: 'smooth' });
+  }, [active?.id]);
+  if (!active) return null;
+  return (
+    <section ref={ref} className="rounded-[26px] border border-mc-line bg-mc-primary-soft overflow-hidden">
+      <McRow className="px-4 pt-4 gap-2.5">
+        {qualifications.map((q) => {
+          const on = q.id === active.id;
+          return (
+            <button
+              key={q.id}
+              data-q={q.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setActiveId(q.id)}
+              className={`shrink-0 h-9 px-3 rounded-lg flex items-center whitespace-nowrap text-sm font-medium cursor-pointer transition-colors ${
+                on ? 'bg-mc-primary text-white shadow-[0_4px_10px_-4px_rgba(113,98,234,0.7)]' : 'bg-white text-mc-ink active:bg-mc-page'
+              }`}
+            >
+              {q.title}
+            </button>
+          );
+        })}
       </McRow>
-      <div className="relative m-4 mt-5 rounded-lg bg-white px-3 pt-[18px] pb-4 text-center">
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-          <rect x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="8" fill="none" stroke="#B8B0F5" strokeDasharray="5 5" />
-        </svg>
-        <NoLicenseIcon className="w-6 h-6 mx-auto text-[#98A2B3]" />
-        <h2 className="mt-2.5 text-base leading-6 font-semibold text-[#2A3343]">No License Details Added</h2>
-        <p className="mt-1 mx-auto max-w-[260px] text-sm leading-5 text-mc-muted">Add your license details to track your compliance progress</p>
-        <button type="button" onClick={onAdd} className="mt-3 w-full h-10 rounded-xl bg-mc-primary text-white text-sm font-semibold active:bg-mc-primary-pressed cursor-pointer">
-          Add License Details
-        </button>
-      </div>
+
+      {hasLicense(active) ? (
+        <div key={active.id} className="px-4 pt-4 pb-5 flex items-center gap-4 animate-in fade-in duration-200">
+          <CreditRing earned={active.earned} required={active.required} />
+          <div className="min-w-0">
+            <p className="text-mc-ink">
+              <span className="text-[26px] leading-8 font-bold tabular-nums">{fmt(active.earned)}</span>
+              <span className="text-lg font-medium text-mc-text"> / {fmt(active.required)} Credits</span>
+            </p>
+            <p className="mt-0.5 text-sm text-mc-muted">{fmt(Math.max(0, active.required - active.earned))} Remaining</p>
+          </div>
+        </div>
+      ) : (
+        <div key={active.id} className="relative m-4 mt-4 rounded-xl bg-white px-3 pt-[18px] pb-4 text-center animate-in fade-in duration-200">
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="12" fill="none" stroke="#B8B0F5" strokeDasharray="5 5" />
+          </svg>
+          <NoLicenseIcon className="w-6 h-6 mx-auto text-[#98A2B3]" />
+          <h2 className="mt-2.5 text-base leading-6 font-semibold text-[#2A3343]">No License Details Added</h2>
+          <p className="mt-1 mx-auto max-w-[260px] text-sm leading-5 text-mc-muted">Add your license details to track your compliance progress</p>
+          <button type="button" onClick={() => onAddLicense(active.id)} className="mt-3 w-full h-10 rounded-xl bg-mc-primary text-white text-sm font-semibold active:bg-mc-primary-pressed cursor-pointer">
+            Add License Details
+          </button>
+        </div>
+      )}
     </section>
   );
 };
 
 interface McProfileProps {
   account: McAccount;
-  /** Compliance is set up, so its licences show */
-  showLicenses: boolean;
+  /** Chosen in Basic Details; the default avatar otherwise */
+  photo?: string;
+  /** Qualifications on the profile (none on a new account: the card is left out) */
+  qualifications: ComplianceReport[];
+  /** "Add License Details" for one of them */
+  onAddLicense: (id: string) => void;
   onClose: () => void;
   onOpen: (title: string) => void;
   onLogout: () => void;
@@ -85,7 +153,7 @@ interface McProfileProps {
   footer?: React.ReactNode;
 }
 
-export const McProfile: React.FC<McProfileProps> = ({ account, showLicenses, onClose, onOpen, onLogout, footer }) => (
+export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualifications, onAddLicense, onClose, onOpen, onLogout, footer }) => (
   <div className="flex-1 min-h-0 flex flex-col bg-mc-page">
     {/* Title + person stay; the list scrolls under them */}
     <div className="relative z-[1] shrink-0 px-4" style={{ paddingTop: 'calc(var(--safe-top) + 11px)' }}>
@@ -102,7 +170,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, showLicenses, onC
       >
         <span className="h-[74px] px-3 rounded-3xl bg-linear-to-b from-[#F6F6F7] to-[#F0F0F5] flex items-center gap-4">
           <span className="w-[50px] h-[50px] rounded-full border-2 border-mc-line overflow-hidden shrink-0">
-            <img src={MYCPE_AVATAR} alt="" className="w-full h-full object-cover" draggable={false} />
+            <img src={photo || MYCPE_AVATAR} alt="" className="w-full h-full object-cover" draggable={false} />
           </span>
           <span className="flex-1 min-w-0">
             <span className="block text-base leading-6 font-semibold text-[#2A3343] truncate">
@@ -116,7 +184,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, showLicenses, onC
     </div>
 
     <div className="flex-1 min-h-0 mt-2 overflow-y-auto no-scrollbar px-4 pt-4 space-y-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
-      {showLicenses && <LicenseCard onAdd={() => onOpen('Add License Details')} />}
+      {qualifications.length > 0 && <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />}
       {GROUPS.map((g) => (
         <section key={g.title} className="rounded-[28px] bg-white overflow-hidden">
           <h2 className="h-11 pt-4 px-4 text-sm leading-5 font-medium text-[#98A2B3]">{g.title}</h2>
@@ -129,8 +197,8 @@ export const McProfile: React.FC<McProfileProps> = ({ account, showLicenses, onC
           ))}
         </section>
       ))}
-      <button type="button" onClick={onLogout} className="w-full h-[53px] px-4 flex items-center gap-3 text-left text-base font-medium text-mc-text cursor-pointer">
-        <LogoutIcon className="w-5 h-5 text-mc-muted" />
+      <button type="button" onClick={onLogout} className="w-full h-[53px] px-4 rounded-2xl flex items-center gap-3 text-left text-base font-semibold text-[#D92D20] cursor-pointer active:bg-[#FEF3F2]">
+        <LogoutIcon className="w-5 h-5 text-[#D92D20]" />
         Logout
       </button>
       {footer}
