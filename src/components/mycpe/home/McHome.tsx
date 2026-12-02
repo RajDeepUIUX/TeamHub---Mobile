@@ -25,6 +25,8 @@ interface McHomeProps {
   onHomeChange: (patch: Partial<McHomeState>) => void;
   onSubscribe: () => void;
   onOpenProfile: () => void;
+  /** Room under the last section so the floating Ask AI button doesn't cover it */
+  floatingSpace?: boolean;
   /** Screens without a design yet */
   onOpen: (title: string) => void;
 }
@@ -56,11 +58,11 @@ const ComplianceRing: React.FC = () => {
   );
 };
 
-export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen }) => {
+export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, floatingSpace }) => {
   const asking = home.personalization === 'ask';
 
-  const section = (title: string, courses: McCourse[], opts: { seeAll?: boolean; before?: React.ReactNode; action?: React.ReactNode } = {}) => (
-    <section className="py-6 border-b border-mc-line last:border-b-0">
+  const section = (title: string, courses: McCourse[], opts: { seeAll?: boolean; before?: React.ReactNode; action?: React.ReactNode; last?: boolean } = {}) => (
+    <section className={`pt-6 border-b border-mc-line last:border-b-0 ${opts.last && floatingSpace ? 'pb-[88px]' : 'pb-6'}`}>
       <div className="px-4 flex items-center gap-4">
         <h2 className="flex-1 text-base leading-5 font-semibold text-[#2A3343]">{title}</h2>
         {opts.action}
@@ -208,7 +210,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
           })}
         {section('Upcoming Webinar', UPCOMING_WEBINARS)}
         {section('Trending now', TRENDING_NOW)}
-        {section('Newly added', NEWLY_ADDED)}
+        {section('Newly added', NEWLY_ADDED, { last: true })}
       </div>
     </div>
   );

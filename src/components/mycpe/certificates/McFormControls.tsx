@@ -476,10 +476,18 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Month / Day / Year wheels (shared wheel, MyCPE look), up to today */
-export const McDateSheet: React.FC<{ isOpen: boolean; value: string; onClose: () => void; onApply: (iso: string) => void }> = ({ isOpen, value, onClose, onApply }) => {
+/** Month / Day / Year wheels (shared wheel, MyCPE look), up to today (`future`: up to ten years ahead) */
+export const McDateSheet: React.FC<{ isOpen: boolean; value: string; title?: string; future?: boolean; onClose: () => void; onApply: (iso: string) => void }> = ({
+  isOpen,
+  value,
+  title = 'Date of Completion',
+  future,
+  onClose,
+  onApply,
+}) => {
+  const latest = () => (future ? `${new Date().getFullYear() + 10}-12-31` : todayIso());
   const seed = () => {
-    const [y, m, d] = (value && value <= todayIso() ? value : todayIso()).split('-').map(Number);
+    const [y, m, d] = (value && value <= latest() ? value : todayIso()).split('-').map(Number);
     return { y, m, d };
   };
   const [sel, setSel] = useState(seed);
@@ -493,20 +501,20 @@ export const McDateSheet: React.FC<{ isOpen: boolean; value: string; onClose: ()
     setSel((s) => {
       const n = { ...s, ...p };
       const next = { ...n, d: Math.min(n.d, daysIn(n.y, n.m)) };
-      const now = todayIso();
+      const now = latest();
       if (`${next.y}-${pad(next.m)}-${pad(next.d)}` <= now) return next;
       const [y, m, d] = now.split('-').map(Number);
       return { y, m, d };
     });
   const thisYear = new Date().getFullYear();
-  const years = Array.from({ length: thisYear + 1 - 1990 }, (_, i) => ({ value: 1990 + i, label: String(1990 + i) }));
+  const years = Array.from({ length: thisYear + (future ? 11 : 1) - 1990 }, (_, i) => ({ value: 1990 + i, label: String(1990 + i) }));
   const days = Array.from({ length: daysIn(sel.y, sel.m) }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
   const iso = `${sel.y}-${pad(sel.m)}-${pad(sel.d)}`;
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} maxHeight="max-h-[82%]" className="font-mc text-mc-ink">
       <McSheetHandle />
-      <McSheetHeader title="Date of Completion" onClose={onClose} />
+      <McSheetHeader title={title} onClose={onClose} />
       <p className="px-4 text-sm text-mc-muted" aria-live="polite">
         {formatDate(iso)}
       </p>

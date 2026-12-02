@@ -1,16 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useProduct } from '../../context/ProductContext';
-import { MYCPE_USER_TYPES, MyCpeUserType } from '../../types/mycpe';
+import { MYCPE_ACCOUNT_TYPES, MYCPE_USER_TYPES, MyCpeAccountType, MyCpeUserType } from '../../types/mycpe';
 import { ProductSwitcher } from '../product/ProductSwitcher';
 import { McSplash } from './auth/McSplash';
 import { McOnboarding } from './auth/McOnboarding';
 import { McSignIn } from './auth/McSignIn';
 import { McSignUp } from './auth/McSignUp';
 import { McSubscribe } from './subscription/McSubscribe';
-import { McMain } from './home/McMain';
+import { McMain, McView } from './home/McMain';
 import { McPending } from './common/McPage';
 import { DEFAULT_ACCOUNT, McAccount, McHomeState, NEW_HOME, RETURNING_HOME } from './data/mycpeHomeData';
+import { MyCpePlanId } from './data/mycpeAuthData';
+import { readSession, writeSession } from '../../utils/studioSession';
 
 /** 'forgot' and the Subscriber's 'home' are stand-ins until their designs are added */
 type McStage = 'splash' | 'onboarding' | 'signin' | 'signup' | 'plans' | 'forgot' | 'home';
@@ -22,11 +24,19 @@ const initialPage = () => {
   const s = params().get('screen');
   return s === 'profile' || s === 'certificates' || s === 'ai-upload' ? s : undefined;
 };
-const initialStage = (): McStage => (initialPage() ? 'home' : STAGES.find((x) => x === params().get('screen')) ?? 'splash');
+const fromUrl = () => params().has('screen');
+/** A ?screen= link opens there; otherwise the screen open before a reload (after a code change), else the splash */
+const initialStage = (): McStage =>
+  initialPage() ? 'home' : (STAGES.find((x) => x === params().get('screen')) ?? (fromUrl() ? undefined : STAGES.find((x) => x === readSession<McStage>('mc.app.stage'))) ?? 'splash');
+/** Kept for a reload, unless a ?screen= link says where to open */
+const kept = <T,>(key: string): T | undefined => (fromUrl() ? undefined : readSession<T>(`mc.app.${key}`));
 
 interface MyCpeAppProps {
   userType: MyCpeUserType;
   onUserTypeChange: (type: MyCpeUserType) => void;
+  /** New Sign Up / Existing User: switching it opens Home as that account */
+  accountType: MyCpeAccountType;
+  onAccountTypeChange: (type: MyCpeAccountType) => void;
   /** Real phone: no studio toolbar, so its switches show in the app */
   isPhone?: boolean;
 }
@@ -35,11 +45,37 @@ interface MyCpeAppProps {
  * MyCPE experience: completely separate from HRMS (Staff / Manager / Client). No shared screens, navigation,
  * theme or data. Everything for MyCPE lives under components/mycpe; screens are added here as they're specified.
  */
-export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, isPhone = false }) => {
+export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, accountType, onAccountTypeChange, isPhone = false }) => {
   const { onSwitchProduct } = useProduct();
   const [stage, setStage] = useState<McStage>(initialStage);
-  const [account, setAccount] = useState<McAccount>(DEFAULT_ACCOUNT);
-  const [home, setHome] = useState<McHomeState>(() => (params().has('new') ? NEW_HOME : RETURNING_HOME));
+  const [account, setAccount] = useState<McAccount>(() => kept<McAccount>('account') ?? DEFAULT_ACCOUNT);
+  // A Subscriber's plan (the prototype's Subscriber switch starts on Silver)
+  const [plan, setPlan] = useState<MyCpePlanId>(() => kept<MyCpePlanId>('plan') ?? 'Silver');
+  const [home, setHome] = useState<McHomeState>(() => {
+    const isNew = accountType === 'New Sign Up';
+    const saved = kept<McHomeState>('home');
+    return saved && saved.newAccount === isNew ? saved : isNew ? NEW_HOME : RETURNING_HOME;
+  });
+  // Bumped to start Home afresh with the other account's data
+  const [mainKey, setMainKey] = useState(0);
+  // What's open in the app, so switching account shows the same screen with that account's data
+  const view = useRef<McView | undefined>(kept<McView>('view'));
+  useEffect(() => {
+    writeSession('mc.app.stage', stage);
+    writeSession('mc.app.account', account);
+    writeSession('mc.app.plan', plan);
+    writeSession('mc.app.home', home);
+  }, [stage, account, plan, home]);
+
+  // The New Sign Up / Existing User switch: straight to that account's Home, no sign-out and sign-in
+  useEffect(() => {
+    const isNew = accountType === 'New Sign Up';
+    if (isNew === home.newAccount) return;
+    setHome(isNew ? NEW_HOME : RETURNING_HOME);
+    setStage('home');
+    setMainKey((k) => k + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountType]);
 
   // Plans are only for Non Subscribers
   useEffect(() => {
@@ -48,6 +84,7 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
 
   const signIn = () => {
     setHome(RETURNING_HOME);
+    onAccountTypeChange('Existing User');
     setStage('home');
   };
 
@@ -63,6 +100,20 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
             aria-checked={t === userType}
             onClick={() => onUserTypeChange(t)}
             className={`h-9 rounded-lg text-xs font-semibold cursor-pointer ${t === userType ? 'bg-white text-mc-primary shadow-2xs' : 'text-mc-text'}`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <div role="radiogroup" aria-label="MyCPE account" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-mc-line">
+        {MYCPE_ACCOUNT_TYPES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={t === accountType}
+            onClick={() => onAccountTypeChange(t)}
+            className={`h-9 rounded-lg text-xs font-semibold cursor-pointer ${t === accountType ? 'bg-white text-mc-primary shadow-2xs' : 'text-mc-text'}`}
           >
             {t}
           </button>
@@ -88,6 +139,7 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
               // A new account has no plan yet and starts on the first-time Home
               setAccount(created);
               setHome(NEW_HOME);
+              onAccountTypeChange('New Sign Up');
               onUserTypeChange('Non Subscriber');
               setStage('plans');
             }}
@@ -97,25 +149,38 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
         return (
           <McSubscribe
             onClose={() => setStage('home')}
-            onSubscribe={() => {
+            onSubscribe={(p) => {
+              setPlan(p);
               onUserTypeChange('Subscriber');
               setStage('home');
             }}
           />
         );
       case 'home':
-        return userType === 'Non Subscriber' ? (
+        return (
           <McMain
+            key={mainKey}
             account={account}
             home={home}
+            plan={userType === 'Subscriber' ? plan : null}
             onHomeChange={(patch) => setHome((h) => ({ ...h, ...patch }))}
-            onSubscribed={() => onUserTypeChange('Subscriber')}
-            onLogout={() => setStage('signin')}
+            onSubscribed={(p) => {
+              setPlan(p);
+              onUserTypeChange('Subscriber');
+            }}
+            onLogout={() => {
+              view.current = undefined;
+              writeSession('mc.app.view', undefined);
+              setStage('signin');
+            }}
             initialPage={initialPage()}
+            initialView={initialPage() ? undefined : view.current}
+            onViewChange={(v) => {
+              view.current = v;
+              writeSession('mc.app.view', v);
+            }}
             switches={isPhone ? switches : undefined}
           />
-        ) : (
-          <McPending title="Home" note="Subscriber" />
         );
       default:
         return <McPending title="Forgot Password" />;
@@ -139,11 +204,6 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
         </button>
       )}
 
-      {isPhone && stage === 'home' && userType === 'Subscriber' && (
-        <div className="shrink-0 px-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
-          {switches}
-        </div>
-      )}
     </div>
   );
 };

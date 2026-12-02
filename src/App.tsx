@@ -43,12 +43,12 @@ import type { LeaveDecision } from './components/leaves/LeaveReviewSheet';
 import { LeaveRequest, LeaveBalance, LeaveDurationType } from './types/leaves';
 import { UserRole, USER_ROLES } from './types/user';
 import { APP_PRODUCTS, AppProduct } from './types/product';
-import { MYCPE_USER_TYPES, MyCpeUserType } from './types/mycpe';
+import { MYCPE_ACCOUNT_TYPES, MYCPE_USER_TYPES, MyCpeAccountType, MyCpeUserType } from './types/mycpe';
 import { ProductProvider } from './context/ProductContext';
 import { ProductChooser } from './components/product/ProductChooser';
 import { MyCpeApp } from './components/mycpe/MyCpeApp';
 import { McFieldStyle, McFieldStyleProvider, MC_FIELD_STYLES } from './components/mycpe/common/McFieldStyle';
-import { McSessionStyle, McSessionStyleProvider, MC_SESSION_STYLES } from './components/mycpe/common/McSessionStyle';
+import { McSessionStyle, McSessionStyleProvider } from './components/mycpe/common/McSessionStyle';
 import { runQuickFill } from './hooks/useQuickFill';
 import { PhoneQuickFill } from './components/PhoneQuickFill';
 import { ClientApp } from './components/client/ClientApp';
@@ -137,6 +137,7 @@ import { TeamAttendanceView, TeamAttendanceVersion } from './components/attendan
 import { SegmentedTabs } from './design-system/components/SegmentedTabs';
 import type { AttendanceDecision } from './components/attendance/AttendanceReviewSheet';
 import { FilterIconButton } from './components/common/TeamFilterSheet';
+import { clearSession, readSession, writeSession } from './utils/studioSession';
 import {
   TEAM_ATTENDANCE_REQUESTS_SEED,
   TEAM_DAILY_ATTENDANCE_SEED,
@@ -154,11 +155,12 @@ const initialRole = (): UserRole => {
   return USER_ROLES.find((role) => role.toLowerCase() === r) ?? 'Staff';
 };
 
-/** ?product= picks the product; a ?role= link is an HRMS link. Otherwise the app asks first. */
+/** ?product= picks the product; a ?role= link is an HRMS link. Otherwise the one open before a reload, or the app asks first. */
 const initialProduct = (): AppProduct | null => {
   const p = urlParams.get('product')?.toLowerCase();
   const picked = APP_PRODUCTS.find((x) => x.toLowerCase() === p);
-  return picked ?? (urlParams.has('role') ? 'HRMS' : null);
+  const kept = readSession<AppProduct | null>('product');
+  return picked ?? (urlParams.has('role') ? 'HRMS' : APP_PRODUCTS.find((x) => x === kept) ?? null);
 };
 
 /** A real phone (touch screen, phone/tablet width): show the app full screen instead of the studio mockup */
@@ -171,7 +173,7 @@ const detectPhone = () => {
 
 export default function App() {
   // Mobile Frame & Canvas State - Pixel 8 active by default
-  const [device, setDevice] = useState<DeviceModel>('pixel8');
+  const [device] = useState<DeviceModel>('pixel8');
   const [isPhone, setIsPhone] = useState(detectPhone);
 
   useEffect(() => {
@@ -197,12 +199,26 @@ export default function App() {
 
   // MyCPE: Subscriber / Non Subscriber (?user=subscriber). Restarting replays its splash + sign-in flow.
   const [mycpeUser, setMycpeUser] = useState<MyCpeUserType>(() =>
-    urlParams.get('user')?.toLowerCase() === 'subscriber' ? 'Subscriber' : 'Non Subscriber'
+    urlParams.has('user')
+      ? urlParams.get('user')?.toLowerCase() === 'subscriber'
+        ? 'Subscriber'
+        : 'Non Subscriber'
+      : (readSession<MyCpeUserType>('mc.user') ?? 'Non Subscriber')
+  );
+  // MyCPE: New Sign Up / Existing User (?new=1 for a new sign-up)
+  const [mycpeAccount, setMycpeAccount] = useState<MyCpeAccountType>(() =>
+    urlParams.has('new') ? 'New Sign Up' : urlParams.has('screen') ? 'Existing User' : (readSession<MyCpeAccountType>('mc.account') ?? 'Existing User')
   );
   const [mycpeRun, setMycpeRun] = useState(0);
   // Demo: which text box design MyCPE forms use
-  const [mycpeFields, setMycpeFields] = useState<McFieldStyle>('icon');
-  const [mycpeSessions, setMycpeSessions] = useState<McSessionStyle>('UI-2');
+  const [mycpeFields, setMycpeFields] = useState<McFieldStyle>(() => readSession<McFieldStyle>('fields') ?? 'icon');
+  // Kept across a reload (see studioSession)
+  useEffect(() => writeSession('product', product), [product]);
+  useEffect(() => writeSession('mc.user', mycpeUser), [mycpeUser]);
+  useEffect(() => writeSession('mc.account', mycpeAccount), [mycpeAccount]);
+  useEffect(() => writeSession('fields', mycpeFields), [mycpeFields]);
+  // Course sessions open in the UI-2 style (the UI-1 / UI-2 comparison switch was removed)
+  const mycpeSessions: McSessionStyle = 'UI-2';
   // Quick Fill (studio toolbar, both products): says so briefly when the screen has no form
   const [nothingToFill, setNothingToFill] = useState(false);
 
@@ -1375,24 +1391,6 @@ export default function App() {
             </label>
           )}
 
-          {/* MyCPE demo: compare how a course session opens */}
-          {product === 'MyCPE' && (
-            <label className="h-7.5 pl-2.5 rounded-lg bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs text-slate-400">
-              Session
-              <select
-                value={mycpeSessions}
-                onChange={(e) => setMycpeSessions(e.target.value as McSessionStyle)}
-                className="h-full pr-1.5 rounded-r-lg bg-slate-800 text-xs font-medium text-white cursor-pointer focus:outline-hidden"
-              >
-                {MC_SESSION_STYLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
           {/* MyCPE user: Subscriber / Non Subscriber */}
           {product === 'MyCPE' && (
             <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
@@ -1402,6 +1400,23 @@ export default function App() {
                   onClick={() => setMycpeUser(t)}
                   className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
                     mycpeUser === t ? 'bg-mc-primary text-white shadow-xs' : 'text-slate-400 active:text-white'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* MyCPE account: New Sign Up / Existing User (opens Home as that account, no sign-out needed) */}
+          {product === 'MyCPE' && (
+            <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
+              {MYCPE_ACCOUNT_TYPES.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setMycpeAccount(t)}
+                  className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
+                    mycpeAccount === t ? 'bg-mc-primary text-white shadow-xs' : 'text-slate-400 active:text-white'
                   }`}
                 >
                   {t}
@@ -1433,30 +1448,6 @@ export default function App() {
           </div>
           )}
 
-          {/* Device Model Selector */}
-          <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
-            <button
-              onClick={() => setDevice('iphone16')}
-              className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
-                device === 'iphone16'
-                  ? 'bg-[#2F68FE] text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              iPhone 16 Pro
-            </button>
-            <button
-              onClick={() => setDevice('pixel8')}
-              className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
-                device === 'pixel8'
-                  ? 'bg-[#2F68FE] text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Pixel 8
-            </button>
-          </div>
-
           {/* Log out: replays splash + login flow */}
           {product === 'HRMS' && isLoggedIn && (
             <button
@@ -1475,7 +1466,11 @@ export default function App() {
           {/* MyCPE: start again from the splash screen */}
           {product === 'MyCPE' && (
             <button
-              onClick={() => setMycpeRun((n) => n + 1)}
+              onClick={() => {
+                // Start over: forget the MyCPE screen kept for reloads
+                clearSession('mc.app');
+                setMycpeRun((n) => n + 1);
+              }}
               className="w-7 h-7 rounded-lg bg-slate-800 active:bg-slate-700 text-slate-300 flex items-center justify-center transition-colors"
               title="Restart MyCPE"
             >
@@ -1551,7 +1546,7 @@ export default function App() {
               ) : product === 'MyCPE' ? (
                 <McFieldStyleProvider value={mycpeFields}>
                   <McSessionStyleProvider value={mycpeSessions}>
-                    <MyCpeApp key={mycpeRun} userType={mycpeUser} onUserTypeChange={setMycpeUser} isPhone={isPhone} />
+                    <MyCpeApp key={mycpeRun} userType={mycpeUser} onUserTypeChange={setMycpeUser} accountType={mycpeAccount} onAccountTypeChange={setMycpeAccount} isPhone={isPhone} />
                   </McSessionStyleProvider>
                 </McFieldStyleProvider>
               ) : userRole === 'Client' && clientSignedOut ? (

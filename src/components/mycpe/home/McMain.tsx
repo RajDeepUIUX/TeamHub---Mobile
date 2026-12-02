@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { McBottomNav, McTab } from './McBottomNav';
 import { McHome } from './McHome';
 import { McPageHeader, McPending } from '../common/McPage';
@@ -9,38 +9,68 @@ import { SubmittedCertificate } from '../certificates/certModel';
 import { CreditCertificate, EARNED_CERTIFICATES, fromSubmitted, importedSeed, resubmit } from '../profile/creditData';
 import { McToastData } from '../profile/CertificateSheets';
 import { McEvaluation, SessionEditor } from '../profile/SessionEditor';
+import { McCompliance, McComplianceDetails } from '../profile/McCompliance';
+import { McQualifications } from '../profile/McQualifications';
+import { ComplianceReport, complianceSeed } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
+import { Sparkles } from 'lucide-react';
+import { McAssistant } from '../assistant/McAssistant';
+import { AiChat, contextFor, seedChats } from '../assistant/assistantData';
 import { LICENSE_STATES, McAccount, McHomeState } from '../data/mycpeHomeData';
 import { MyCpePlanId } from '../data/mycpeAuthData';
 
 /** Screens opened over the tabs; the last one is showing */
-type McPageId =
+export type McPageId =
   | { kind: 'profile' }
   | { kind: 'certificates' }
   | { kind: 'ai-upload'; edit?: string; manual?: boolean }
   | { kind: 'edit-session'; id: string; sessionId: string }
   | { kind: 'evaluation'; id: string }
   | { kind: 'plans'; plan?: MyCpePlanId }
+  | { kind: 'assistant' }
+  | { kind: 'compliance'; add?: boolean }
+  | { kind: 'compliance-report'; id: string }
+  | { kind: 'qualifications' }
   | { kind: 'pending'; title: string };
+
+export interface McView {
+  tab: McTab;
+  pages: McPageId[];
+}
+
+/**
+ * Switching account keeps the open screens, except one about a single item (a certificate, a session, a report),
+ * which the other account doesn't have: the stack is kept up to the list it was opened from.
+ */
+const keepable = (pages: McPageId[]) => {
+  const cut = pages.findIndex((p) => p.kind === 'edit-session' || p.kind === 'evaluation' || p.kind === 'compliance-report' || (p.kind === 'ai-upload' && p.edit));
+  return cut === -1 ? pages : pages.slice(0, cut);
+};
 
 interface McMainProps {
   account: McAccount;
   home: McHomeState;
   onHomeChange: (patch: Partial<McHomeState>) => void;
   onSubscribed: (plan: MyCpePlanId) => void;
+  /** Subscriber's plan; null for a Non Subscriber */
+  plan?: MyCpePlanId | null;
   onLogout: () => void;
   /** ?screen=profile / certificates / ai-upload opens there */
   initialPage?: 'profile' | 'certificates' | 'ai-upload';
+  /** Where to open (the tab and the screens over it): kept when the New Sign Up / Existing User switch reopens Home */
+  initialView?: McView;
+  onViewChange?: (view: McView) => void;
   /** Real phone: prototype switches */
   switches?: React.ReactNode;
 }
 
 /** Signed-in Non Subscriber: bottom tabs, Home, Profile and the screens they open */
-export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onSubscribed, onLogout, initialPage, switches }) => {
-  const [tab, setTab] = useState<McTab>('Home');
-  const [pages, setPages] = useState<McPageId[]>(
-    initialPage === 'ai-upload'
+export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onSubscribed, onLogout, initialPage, initialView, onViewChange, switches, plan = null }) => {
+  const subscriber = plan !== null;
+  const [tab, setTab] = useState<McTab>(initialView?.tab ?? 'Home');
+  const [pages, setPages] = useState<McPageId[]>(() =>
+    initialView ? keepable(initialView.pages) : initialPage === 'ai-upload'
       ? [{ kind: 'profile' }, { kind: 'certificates' }, { kind: 'ai-upload' }]
       : initialPage === 'certificates'
         ? [{ kind: 'profile' }, { kind: 'certificates' }]
@@ -49,10 +79,20 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           : []
   );
   const [bookmarks, setBookmarks] = useState<string[]>([]);
+  // AI Assistant: kept here, so closing and reopening it keeps the conversation. A new account has no chats;
+  // a returning one has its earlier chats (&aichats=0 in the URL: a returning account with none).
+  const [aiEnrolled, setAiEnrolled] = useState<string[]>(() => (home.newAccount ? [] : ['irs-liens']));
+  const aiContext = { ...contextFor({ ...account, complianceAdded: home.complianceAdded, hasStartedCourses: home.hasStartedCourses, enrolled: aiEnrolled }), subscribed: plan };
+  const [aiChats, setAiChats] = useState<AiChat[]>(() =>
+    home.newAccount || new URLSearchParams(window.location.search).get('aichats') === '0' ? [] : seedChats({ ...aiContext, recent: [] })
+  );
+  const [aiActive, setAiActive] = useState<string | null>(null);
   // Imported (Upload & Autofill with AI or manually). A new sign-up starts with none at all; signing in shows the learner's certificates.
   const [submitted, setSubmitted] = useState<SubmittedCertificate[]>(() => (home.newAccount ? [] : importedSeed()));
   // Earned through MYCPE ONE or issued by the firm
   const [earned, setEarned] = useState<CreditCertificate[]>(() => (home.newAccount ? [] : EARNED_CERTIFICATES));
+  // Compliance Report: one per qualification on the profile; a new account has none yet
+  const [reports, setReports] = useState<ComplianceReport[]>(() => (home.complianceAdded ? complianceSeed() : []));
   const [notice, setNotice] = useState<McToastData | null>(null);
   const noticeSeq = useRef(0);
   const notify = (text: string) => setNotice({ id: ++noticeSeq.current, text, tone: 'success' });
@@ -61,6 +101,11 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   // All of a submission went through: a short celebration over the list
   const [celebrate, setCelebrate] = useState<{ count: number; edited: boolean } | null>(null);
 
+  useEffect(() => {
+    onViewChange?.({ tab, pages });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, pages]);
+
   const push = (p: McPageId) => setPages((prev) => [...prev, p]);
   const back = () => setPages((prev) => prev.slice(0, -1));
   const open = (title: string) => {
@@ -68,6 +113,9 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     else if (title === 'Upload & Auto-Fill with AI') push({ kind: 'ai-upload' });
     else if (title === 'Add Certificate Manually') push({ kind: 'ai-upload', manual: true });
     else if (title === 'Subscription Plan') push({ kind: 'plans' });
+    else if (title === 'Compliance') push({ kind: 'compliance' });
+    else if (title === 'Qualification Details') push({ kind: 'qualifications' });
+    else if (title === 'Add Compliance') push({ kind: 'compliance', add: true });
     else push({ kind: 'pending', title });
   };
 
@@ -75,6 +123,30 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     switch (p.kind) {
       case 'profile':
         return <McProfile account={account} showLicenses={home.complianceAdded} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} />;
+      case 'compliance':
+        return (
+          <McCompliance
+            reports={reports}
+            startAdding={p.add}
+            onBack={back}
+            onOpenReport={(id) => push({ kind: 'compliance-report', id })}
+            onAdd={(r) => setReports((prev) => [...prev, r])}
+          />
+        );
+      case 'qualifications':
+        // Same list as Compliance Report, so a qualification added or edited here shows there too
+        return (
+          <McQualifications
+            reports={reports}
+            onBack={back}
+            onAdd={(r) => setReports((prev) => [...prev, r])}
+            onSave={(r) => setReports((prev) => prev.map((x) => (x.id === r.id ? r : x)))}
+          />
+        );
+      case 'compliance-report': {
+        const r = reports.find((x) => x.id === p.id);
+        return r ? <McComplianceDetails report={r} onBack={back} onEarnCredits={() => push({ kind: 'pending', title: 'Earn Credits' })} /> : null;
+      }
       case 'certificates':
         return (
           <McCreditCertificates
@@ -158,6 +230,26 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           />
         );
       }
+      case 'assistant':
+        return (
+          <McAssistant
+            context={aiContext}
+            newAccount={home.newAccount}
+            chats={aiChats}
+            setChats={setAiChats}
+            activeId={aiActive}
+            setActiveId={setAiActive}
+            onEnrolled={(id) => setAiEnrolled((prev) => (prev.includes(id) ? prev : [...prev, id]))}
+            onBack={back}
+            onTarget={(t) => {
+              if (t.kind === 'course') push({ kind: 'pending', title: 'Course Details' });
+              else if (t.kind === 'plans') push({ kind: 'plans', plan: t.plan });
+              else if (t.kind === 'compliance') push({ kind: 'compliance' });
+              else if (t.kind === 'add-compliance') push({ kind: 'compliance', add: true });
+              else push({ kind: 'pending', title: 'Sign In' });
+            }}
+          />
+        );
       case 'plans':
         return <McSubscribe initialPlan={p.plan} onClose={back} onSubscribe={onSubscribed} />;
       default:
@@ -176,19 +268,32 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         {tab === 'Home' ? (
           <McHome
             firstName={account.firstName}
-            home={home}
+            home={subscriber ? { ...home, subscribeCardDismissed: true } : home}
             bookmarks={bookmarks}
             onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
             onHomeChange={onHomeChange}
             onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
             onOpenProfile={() => push({ kind: 'profile' })}
+            floatingSpace={!subscriber}
             onOpen={open}
           />
         ) : (
           <McPending title={tab} />
         )}
       </div>
-      <McBottomNav active={tab} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} />
+      {/* Ask AI: on Home, just above the bottom navigation */}
+      {tab === 'Home' && !pages.length && !subscriber && (
+        <button
+          type="button"
+          onClick={() => push({ kind: 'assistant' })}
+          className="absolute right-4 z-[6] h-11 pl-3.5 pr-4 rounded-full bg-mc-primary text-white text-sm font-semibold flex items-center gap-1.5 shadow-[0_6px_16px_-4px_rgba(113,98,234,0.55)] cursor-pointer active:scale-[0.97] transition-transform"
+          style={{ bottom: 'calc(var(--safe-bottom) + 88px)' }}
+        >
+          <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />
+          Ask AI
+        </button>
+      )}
+      <McBottomNav active={tab} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} />
 
       {/* Everything under the top page stays mounted, so going back keeps the scroll position */}
       {pages.map((p, i) => (
