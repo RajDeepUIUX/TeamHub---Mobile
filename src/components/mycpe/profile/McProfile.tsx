@@ -3,7 +3,7 @@ import { ChevronRight, CircleHelp, Download, FileText, GraduationCap, Info, Sett
 import { AppTourIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, LogoutIcon, NoLicenseIcon, PreferenceIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
 import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
-import { ComplianceReport } from './complianceData';
+import { ComplianceReport, needsLicense, PENDING_DOT } from './complianceData';
 
 type Icon = React.ComponentType<{ className?: string }>;
 
@@ -45,8 +45,6 @@ const GROUPS: { title: string; items: { label: string; icon: Icon }[] }[] = [
   },
 ];
 
-/** Licence details are in when there's a licence number and a CPE cycle */
-const hasLicense = (r: ComplianceReport) => Boolean(r.license && r.cycleStart && r.cycleEnd);
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** Credits ring: earned out of required */
@@ -88,6 +86,7 @@ const LicenseCard: React.FC<{ qualifications: ComplianceReport[]; onAddLicense: 
     row.scrollTo({ left: Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2), behavior: 'smooth' });
   }, [active?.id]);
   if (!active) return null;
+  const pending = qualifications.filter(needsLicense).length;
   return (
     <section ref={ref} className="rounded-[26px] border border-mc-line bg-mc-primary-soft overflow-hidden">
       <McRow className="px-4 pt-4 gap-2.5">
@@ -100,17 +99,26 @@ const LicenseCard: React.FC<{ qualifications: ComplianceReport[]; onAddLicense: 
               type="button"
               aria-pressed={on}
               onClick={() => setActiveId(q.id)}
-              className={`shrink-0 h-9 px-3 rounded-lg flex items-center whitespace-nowrap text-sm font-medium cursor-pointer transition-colors ${
+              aria-label={needsLicense(q) ? `${q.title}, license details pending` : undefined}
+              className={`shrink-0 h-9 px-3 rounded-lg flex items-center gap-1.5 whitespace-nowrap text-sm font-medium cursor-pointer transition-colors ${
                 on ? 'bg-mc-primary text-white shadow-[0_4px_10px_-4px_rgba(113,98,234,0.7)]' : 'bg-white text-mc-ink active:bg-mc-page'
               }`}
             >
+              {/* Pending at a glance, without opening each one */}
+              {needsLicense(q) && <span className={`w-2 h-2 shrink-0 rounded-full ${PENDING_DOT} ring-2 ${on ? 'ring-white/90' : 'ring-[#FEF0C7]'}`} aria-hidden="true" />}
               {q.title}
             </button>
           );
         })}
       </McRow>
+      {pending > 0 && (
+        <p className="px-4 pt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#B54708]">
+          <span className={`w-2 h-2 rounded-full ${PENDING_DOT}`} aria-hidden="true" />
+          {pending} {pending === 1 ? 'qualification needs' : 'qualifications need'} license details
+        </p>
+      )}
 
-      {hasLicense(active) ? (
+      {!needsLicense(active) ? (
         <div key={active.id} className="px-4 pt-4 pb-5 flex items-center gap-4 animate-in fade-in duration-200">
           <CreditRing earned={active.earned} required={active.required} />
           <div className="min-w-0">

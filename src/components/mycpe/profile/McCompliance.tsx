@@ -7,7 +7,7 @@ import { formatDate } from '../certificates/certModel';
 import { McToast, McToastData } from './CertificateSheets';
 import { AddQualificationSheet } from './AddQualificationSheet';
 import { todayIso } from '../../common/DateWheelSheet';
-import { ComplianceReport, ComplianceStatus, isActive, percent, STATUS_TEXT, STATUS_TONE } from './complianceData';
+import { ComplianceReport, ComplianceStatus, isActive, needsLicense, PENDING_DOT, percent, STATUS_TEXT, STATUS_TONE } from './complianceData';
 
 /** `part`: one part of the requirement, which reads Completed rather than Compliant */
 const StatusPill: React.FC<{ status: ComplianceStatus; part?: boolean }> = ({ status, part }) => (
@@ -35,8 +35,10 @@ export const McCompliance: React.FC<{
   startAdding?: boolean;
   onBack: () => void;
   onOpenReport: (id: string) => void;
+  /** No license details yet: opens it in Qualification Details to add them */
+  onAddLicense: (id: string) => void;
   onAdd: (r: ComplianceReport) => void;
-}> = ({ reports, startAdding, onBack, onOpenReport, onAdd }) => {
+}> = ({ reports, startAdding, onBack, onOpenReport, onAddLicense, onAdd }) => {
   const [adding, setAdding] = useState(Boolean(startAdding));
   const [toast, setToast] = useState<McToastData | null>(null);
   const seq = useRef(0);
@@ -58,6 +60,27 @@ export const McCompliance: React.FC<{
           <ul className="space-y-3">
             {reports.map((r) => (
               <li key={r.id}>
+                {needsLicense(r) ? (
+                  // Same list as Profile and Qualification Details: one without license details says so, and goes to add them
+                  <button
+                    type="button"
+                    onClick={() => onAddLicense(r.id)}
+                    className="w-full text-left p-4 rounded-2xl bg-white border border-[#FEDF89] shadow-[0_1px_3px_rgba(16,24,40,0.06)] cursor-pointer active:scale-[0.99] active:bg-[#FFFAEB] transition-transform"
+                  >
+                    <h2 className="text-base leading-6 font-semibold text-mc-ink">{r.title}</h2>
+                    <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">Add your license details to track your compliance progress</p>
+                    <div className="mt-3 pt-3 border-t border-mc-line flex items-center justify-between text-[13px]">
+                      <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full border border-[#FEDF89] bg-[#FFFAEB] text-xs font-semibold text-[#B54708]">
+                        <span className={`w-1.5 h-1.5 rounded-full ${PENDING_DOT}`} aria-hidden="true" />
+                        Details Pending
+                      </span>
+                      <span className="flex items-center gap-0.5 font-semibold text-mc-primary">
+                        Add License Details
+                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </button>
+                ) : (
                 <button
                   type="button"
                   onClick={() => onOpenReport(r.id)}
@@ -79,6 +102,7 @@ export const McCompliance: React.FC<{
                     </span>
                   </div>
                 </button>
+                )}
               </li>
             ))}
           </ul>

@@ -19,6 +19,8 @@ import {
   ComplianceReport,
   INACTIVE_REASON,
   isActive,
+  needsLicense,
+  PENDING_DOT,
   qualificationName,
 } from "./complianceData";
 
@@ -266,11 +268,12 @@ export const McQualifications: React.FC<{
           <ul className="space-y-3">
             {reports.map((r) => {
               const active = isActive(r);
+              const pending = needsLicense(r);
               const { name, code } = qualificationName(r.title);
               return (
                 <li
                   key={r.id}
-                  className="rounded-2xl bg-white border border-[#E4E7EC] shadow-[0_2px_6px_-2px_rgba(16,24,40,0.08)] overflow-hidden"
+                  className={`rounded-2xl bg-white border ${pending ? "border-[#FEDF89]" : "border-[#E4E7EC]"} shadow-[0_2px_6px_-2px_rgba(16,24,40,0.08)] overflow-hidden`}
                 >
                   {/* Name and code: white, anchored by the icon, so the card stands clear of the grey page */}
                   <div className="px-4 py-3.5 border-b border-mc-line">
@@ -296,7 +299,21 @@ export const McQualifications: React.FC<{
                     </div>
                   </div>
 
-                  {/* Details */}
+                  {/* Details, or what's missing */}
+                  {pending ? (
+                    <div className="px-4 py-3.5">
+                      <p className="text-[13px] leading-[18px] text-mc-muted">
+                        Add your license details to track your compliance progress
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setForm({ editing: r })}
+                        className="mt-3 w-full h-10 rounded-xl bg-mc-primary text-white text-sm font-semibold cursor-pointer active:bg-mc-primary-pressed"
+                      >
+                        Add License Details
+                      </button>
+                    </div>
+                  ) : (
                   <dl className="px-4 py-3.5 grid grid-cols-2 gap-x-4 gap-y-3.5">
                     <Field
                       label="Expiration Date"
@@ -311,13 +328,21 @@ export const McQualifications: React.FC<{
                       wide
                     />
                   </dl>
+                  )}
 
                   {/* Status and actions */}
                   <div className="px-4 py-2.5 border-t border-mc-line flex items-center gap-2">
                     <span className="flex items-center">
-                      <ActivePill active={active} />
+                      {pending ? (
+                        <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full border border-[#FEDF89] bg-[#FFFAEB] text-xs font-semibold text-[#B54708]">
+                        <span className={`w-1.5 h-1.5 rounded-full ${PENDING_DOT}`} aria-hidden="true" />
+                        Details Pending
+                      </span>
+                      ) : (
+                        <ActivePill active={active} />
+                      )}
                       {/* Only an inactive one needs explaining */}
-                      {!active && (
+                      {!active && !pending && (
                         <button
                           type="button"
                           onClick={() =>
@@ -331,6 +356,7 @@ export const McQualifications: React.FC<{
                       )}
                     </span>
                     <span className="flex-1" />
+                    {!pending && (
                     <button
                       type="button"
                       onClick={() => setForm({ editing: r })}
@@ -340,6 +366,7 @@ export const McQualifications: React.FC<{
                       <PencilLine className="w-4 h-4" aria-hidden="true" />
                       Edit
                     </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDeleting(r)}

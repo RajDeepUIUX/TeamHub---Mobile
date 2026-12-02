@@ -162,6 +162,12 @@ export const complianceSeed = (): ComplianceReport[] => [
 ];
 
 /** Compliance Report lists only qualifications it can track: those with a CPE cycle */
+/** No licence number or CPE cycle yet: nothing to track until they're added (flagged in Profile, Compliance and Qualification Details) */
+export const needsLicense = (r: ComplianceReport) => !(r.license && r.cycleStart && r.cycleEnd);
+
+/** Amber marker for "license details pending", the same everywhere */
+export const PENDING_DOT = 'bg-[#F79009]';
+
 export const trackable = (r: ComplianceReport) => Boolean(r.cycleEnd);
 
 export const percent = (r: { earned: number; required: number }) => (r.required ? Math.min(100, Math.round((r.earned / r.required) * 100)) : 0);

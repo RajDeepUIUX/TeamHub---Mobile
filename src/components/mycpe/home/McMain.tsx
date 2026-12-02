@@ -27,7 +27,7 @@ import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
 import { EMPTY_FILTERS, LibraryFilters, McLibrary } from './McLibrary';
-import { ComplianceReport, complianceSeed, trackable } from '../profile/complianceData';
+import { ComplianceReport, complianceSeed } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { AskAiIcon } from '../common/McIcons';
@@ -208,10 +208,11 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       case 'compliance':
         return (
           <McCompliance
-            reports={reports.filter(trackable)}
+            reports={reports}
             startAdding={p.add}
             onBack={back}
             onOpenReport={(id) => push({ kind: 'compliance-report', id })}
+            onAddLicense={(id) => push({ kind: 'qualifications', edit: id })}
             onAdd={(r) => setReports((prev) => [...prev, r])}
           />
         );
