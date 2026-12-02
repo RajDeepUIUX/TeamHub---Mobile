@@ -26,6 +26,8 @@ interface McHomeProps {
   onOpenProfile: () => void;
   /** Room under the last section so the floating Ask AI button doesn't cover it */
   floatingSpace?: boolean;
+  /** Learning Preferences topics, shown in Personalized for you */
+  topics?: string[];
   /** Screens without a design yet */
   onOpen: (title: string) => void;
 }
@@ -44,7 +46,7 @@ const CATEGORIES = [
 ];
 
 
-export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, floatingSpace }) => {
+export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, floatingSpace, topics }) => {
   const asking = home.personalization === 'ask';
 
   const section = (title: string, courses: McCourse[], opts: { seeAll?: boolean; before?: React.ReactNode; action?: React.ReactNode; last?: boolean } = {}) => (
@@ -150,7 +152,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
             ),
             before: (
               <McRow className="mt-6 px-4 gap-2">
-                {PERSONALIZED_TOPICS.map((t) => (
+                {(topics?.length ? topics : PERSONALIZED_TOPICS).map((t) => (
                   <button
                     key={t}
                     type="button"

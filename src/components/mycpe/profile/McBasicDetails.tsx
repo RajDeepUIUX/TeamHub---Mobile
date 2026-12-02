@@ -173,16 +173,9 @@ export const McBasicDetailsPage: React.FC<{
         <Section title="Where are you located?">
           <McTextField label="Address 1" required value={d.address1} placeholder="Street address" error={errors.address1} onChange={(address1) => set({ address1 })} />
           <McTextField label="Address 2 (optional)" value={d.address2} placeholder="Apartment, suite, floor" onChange={(address2) => set({ address2 })} />
-          <McPickField
-            label="Country"
-            required
-            value={d.country}
-            placeholder="Select country"
-            error={errors.country}
-            onOpen={() => setPicking('country')}
-          />
+          {/* Country | State, then City | Postal code: each place follows the one before it (typed in where there's no list) */}
           <div className="grid grid-cols-2 gap-3">
-            {/* State, then city: each follows the one before it (typed in where there's no list) */}
+            <McPickField label="Country" required value={d.country} placeholder="Select country" error={errors.country} onOpen={() => setPicking('country')} />
             {!d.country || STATES[d.country] ? (
               <McPickField
                 label="State / Province"
@@ -195,6 +188,8 @@ export const McBasicDetailsPage: React.FC<{
             ) : (
               <McTextField label="State / Province" required value={d.state} placeholder="State / Province" error={errors.state} onChange={(state) => set({ state })} />
             )}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             {!d.state || CITIES[d.state] ? (
               <McPickField
                 label="City"
@@ -207,8 +202,8 @@ export const McBasicDetailsPage: React.FC<{
             ) : (
               <McTextField label="City" required value={d.city} placeholder="City" error={errors.city} onChange={(city) => set({ city })} />
             )}
+            <McTextField label="Postal code" required value={d.postalCode} placeholder="e.g. 94105" error={errors.postalCode} onChange={(postalCode) => set({ postalCode })} />
           </div>
-          <McTextField label="Postal code" required value={d.postalCode} placeholder="e.g. 94105" error={errors.postalCode} onChange={(postalCode) => set({ postalCode })} />
           <div>
             <McPickField label="Timezone" required value={d.timeZone} placeholder="Select timezone" error={errors.timeZone} onOpen={() => setPicking('timeZone')} />
             <p className="mt-1.5 text-xs text-mc-muted">Used for live webinar times and deadline reminders.</p>

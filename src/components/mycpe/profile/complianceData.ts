@@ -22,6 +22,8 @@ export interface ComplianceReport {
   expiration?: string;
   /** Reciprocal exemption, when there is one */
   reciprocal?: string;
+  /** Answers to the qualification's extra questions (QUESTIONS key → answer) */
+  answers?: Record<string, string>;
 }
 
 /** Full names of the short codes the app lists qualifications by */
@@ -37,6 +39,7 @@ const FULL_NAMES: Record<string, string> = {
   CPP: 'Certified Payroll Professional',
   'CA - Ireland': 'Chartered Accountant - Ireland',
   'California - IAR': 'California - Investment Adviser Representative',
+  'CPA Canada': 'Chartered Professional Accountant in Canada',
 };
 
 /** "Massachusetts - CPA (US)" → { name: "Massachusetts - Certified Public Accountants", code: "CPA-US" }; "EA" → Enrolled Agent (EA) */
@@ -169,3 +172,79 @@ export const isActive = (r: { cycleStart: string; cycleEnd: string }) => {
   return Boolean(r.cycleStart && r.cycleEnd) && r.cycleStart <= t && t <= r.cycleEnd;
 };
 export const INACTIVE_REASON = 'When your CPE cycle is within the current period, your license will show as active; if not, it will show inactive.';
+
+/* ------------------------- Add / Edit Qualification rules ------------------------- */
+
+export const US_STATES = [
+  'Alaska', 'Alabama', 'Arkansas', 'Arizona', 'California', 'Colorado', 'Connecticut', 'District of Columbia', 'Delaware', 'Florida',
+  'Georgia', 'Hawaii', 'Iowa', 'Idaho', 'Illinois', 'Indiana', 'Kansas', 'Kentucky', 'Louisiana', 'Massachusetts', 'Maryland', 'Maine',
+  'Michigan', 'Minnesota', 'Missouri', 'Mississippi', 'Montana', 'North Carolina', 'North Dakota', 'Nebraska', 'New Hampshire',
+  'New Jersey', 'New Mexico', 'Nevada', 'New York', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina',
+  'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Virginia', 'Vermont', 'Washington', 'Wisconsin', 'West Virginia', 'Wyoming',
+];
+
+export type QuestionKey = 'stateExempt' | 'canadaCpd' | 'aftr';
+
+/** The extra questions some qualifications ask, worded as in the app */
+export const QUESTIONS: Record<QuestionKey, { text: string; kind: 'select' | 'radio'; options: string[] }> = {
+  stateExempt: {
+    text: 'Are you exempt from CPE requirements in this state because you hold an active license in another state where your principal place of business is located?',
+    kind: 'select',
+    options: ['YES', 'NO'],
+  },
+  canadaCpd: {
+    text: 'Are you reporting CPD through another Canadian provincial CPA body or claiming an exemption?',
+    kind: 'radio',
+    options: ['Yes', 'No'],
+  },
+  aftr: {
+    text: 'Which of the following best describes your role?',
+    kind: 'radio',
+    options: ['I am exempt from taking the 6-hour AFTR course', 'I am not exempt from taking the 6-hour AFTR course'],
+  },
+};
+
+export interface QualificationRule {
+  /** Short code the app stores ("CPA (US)", "EA") */
+  code: string;
+  /** As listed in the picker */
+  label: string;
+  regulator: string;
+  /** Asks for the state; the saved title becomes "<State> - <code>" */
+  state?: boolean;
+  /** Fixed first letter of the license number (PTIN "P", CTEC "A") */
+  prefix?: string;
+  /** Asked once the qualification (and state, when it has one) is chosen */
+  questions: QuestionKey[];
+}
+
+const rule = (code: string, regulator: string, extra: Partial<QualificationRule> = {}): QualificationRule => ({
+  code,
+  label: FULL_NAMES[code] ? `${FULL_NAMES[code]} (${code.replace(/^California - /, '')})` : code,
+  regulator,
+  questions: [],
+  ...extra,
+});
+
+export const QUALIFICATION_RULES: QualificationRule[] = [
+  rule('CPA (US)', 'National Association of State Boards of Accountancy', { label: 'Certified Public Accountants (CPA-US)', state: true, questions: ['stateExempt'] }),
+  rule('CPA Canada', 'Chartered Professional Accountants of Canada', { label: 'Chartered Professional Accountant in Canada', state: true, questions: ['stateExempt', 'canadaCpd'] }),
+  rule('EA', 'Internal Revenue Service', { label: 'Enrolled Agents (EA)', prefix: 'P', questions: ['stateExempt'] }),
+  rule('AFSP', 'Internal Revenue Service', { prefix: 'P', questions: ['aftr'] }),
+  rule('CRTP', 'California Tax Education Council', { prefix: 'A' }),
+  rule('aPHRi', 'HR Certification Institute'),
+  rule('CA - Ireland', 'Chartered Accountants Ireland'),
+  rule('CFE', 'Association of Certified Fraud Examiners'),
+  rule('CMA', 'Institute of Management Accountants'),
+  rule('CPP', 'Association for Financial Professionals'),
+  rule('California - IAR', 'California DFPI'),
+  rule('QKA', 'American Society of Pension Professionals & Actuaries'),
+];
+
+export const ruleFor = (code: string) => QUALIFICATION_RULES.find((r) => r.code === code);
+
+/** "Alaska - CPA (US)" → { code: "CPA (US)", state: "Alaska" }; "EA" → { code: "EA", state: "" } */
+export const splitTitle = (title: string) => {
+  const m = title.match(/^(.+) - (CPA \(US\)|CPA Canada)$/);
+  return m ? { code: m[2], state: m[1] } : { code: title, state: '' };
+};

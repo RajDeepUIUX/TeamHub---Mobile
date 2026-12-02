@@ -1,0 +1,436 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Bookmark, Check, ChevronDown, ChevronRight, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react';
+import { EBookIcon, LiveWebinarIcon, OnDemandIcon, PodcastIcon } from '../common/McIcons';
+import { BottomSheet } from '../../common/BottomSheet';
+import { McSheetHandle } from '../certificates/McFormControls';
+import { McEmptyState } from '../common/McEmptyState';
+import { CONTINUE_LEARNING, FREE_COURSES, McCourse, NEWLY_ADDED, PERSONALIZED_COURSES, TRENDING_NOW, UPCOMING_WEBINARS } from '../data/mycpeHomeData';
+
+/* --------------------------------- Filters --------------------------------- */
+
+type Key = 'format' | 'credits' | 'qualification' | 'subject' | 'rating';
+
+const FILTERS: { key: Key; label: string; options: string[]; multi: boolean; search?: boolean }[] = [
+  { key: 'format', label: 'Formats', multi: false, options: ['Live Webinar', 'On Demand', 'E-Books', 'Podcasts', 'Conferences', 'Nano Courses', 'Compliance Packages', 'Practical Training Programs'] },
+  { key: 'credits', label: 'Credits', multi: true, options: ['Nano Credit', '1 - 2 Credits', '3 - 4 Credits', '5 - 6 Credits', '7 - 8 Credits'] },
+  {
+    key: 'qualification',
+    label: 'Qualification',
+    multi: true,
+    search: true,
+    options: ['CPA (US)', 'EA', 'AFSP', 'CPA in Canada', 'CFP (US)', 'CIA', 'CFE', 'SHRM - CP', 'CRTP', 'PHR', 'CMA', 'SHRM - SCP', 'CFP (Canada)', 'CDFA'],
+  },
+  {
+    key: 'subject',
+    label: 'Subject Area',
+    multi: true,
+    search: true,
+    options: ['Taxes', 'Ethics', 'Tax Planning', 'Tax Updates', 'Business Tax', 'Individual Tax', 'Excel', 'Accounting & Auditing', 'Human Resource'],
+  },
+  { key: 'rating', label: 'Rating', multi: false, options: ['All Rating', '5.0 Rating', '4.5+ Rating', '4.0+ Rating', '3.5+ Rating', '3.0+ Rating'] },
+];
+
+export type LibraryFilters = Record<Key, string[]>;
+export const EMPTY_FILTERS: LibraryFilters = { format: [], credits: [], qualification: [], subject: [], rating: [] };
+
+/* ---------------------------- Catalog (demo data) ---------------------------- */
+
+interface LibraryCourse extends McCourse {
+  creditsNum: number;
+  ratingNum: number;
+  subjects: string[];
+  qualifications: string[];
+}
+
+const FORMAT_OF: Record<string, string> = { 'On-Demand': 'On Demand', 'Upcoming Webinar': 'Live Webinar', 'E-Books': 'E-Books', Podcasts: 'Podcasts' };
+const SUBJECTS = FILTERS[3].options;
+const QUALS = FILTERS[2].options;
+
+const CATALOG: LibraryCourse[] = (() => {
+  const seen = new Set<string>();
+  return [...UPCOMING_WEBINARS, ...TRENDING_NOW, ...NEWLY_ADDED, ...FREE_COURSES, ...PERSONALIZED_COURSES, ...CONTINUE_LEARNING]
+    .filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
+    .map((c, i) => ({
+      ...c,
+      creditsNum: parseFloat(c.credits ?? '') || [0.2, 1, 2, 3, 4, 6, 8][i % 7],
+      ratingNum: parseFloat(c.rating ?? '') || [4.8, 4.6, 4.2, 3.9, 5.0][i % 5],
+      subjects: [SUBJECTS[i % SUBJECTS.length], SUBJECTS[(i * 3 + 2) % SUBJECTS.length]],
+      qualifications: c.approvedFor?.length ? c.approvedFor.map((q) => (q.startsWith('CPA') ? 'CPA (US)' : q)) : [QUALS[i % 4], QUALS[(i + 5) % QUALS.length]],
+    }));
+})();
+
+const creditMatch = (n: number, opt: string) => {
+  if (opt === 'Nano Credit') return n < 1;
+  const [lo, hi] = opt.match(/\d+/g)!.map(Number);
+  return n >= lo && n <= hi;
+};
+const ratingMin = (opt?: string) => (!opt || opt === 'All Rating' ? 0 : parseFloat(opt));
+
+const matches = (c: LibraryCourse, f: LibraryFilters, q: string) =>
+  (!q || c.title.toLowerCase().includes(q)) &&
+  (!f.format.length || f.format.includes(FORMAT_OF[c.type] ?? '')) &&
+  (!f.credits.length || f.credits.some((o) => creditMatch(c.creditsNum, o))) &&
+  (!f.qualification.length || f.qualification.some((x) => c.qualifications.includes(x))) &&
+  (!f.subject.length || f.subject.some((x) => c.subjects.includes(x))) &&
+  c.ratingNum >= ratingMin(f.rating[0]);
+
+const appliedCount = (f: LibraryFilters) => Object.entries(f).filter(([k, v]) => v.length && !(k === 'rating' && v[0] === 'All Rating')).length;
+
+/* ---------------------------------- Sheet ---------------------------------- */
+
+const FilterSheet: React.FC<{ def: (typeof FILTERS)[number] | null; value: string[]; onClose: () => void; onApply: (v: string[]) => void }> = ({ def, value, onClose, onApply }) => {
+  const [picked, setPicked] = useState<string[]>(value);
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    if (!def) return;
+    setPicked(value.length ? value : def.key === 'rating' ? ['All Rating'] : []);
+    setQuery('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [def?.key]);
+  const q = query.trim().toLowerCase();
+  const list = def ? def.options.filter((o) => o.toLowerCase().includes(q)) : [];
+  const toggle = (o: string) => setPicked((p) => (def?.multi ? (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]) : [o]));
+  return (
+    <BottomSheet isOpen={def !== null} onClose={onClose} maxHeight="max-h-[86%]" className="font-mc text-mc-ink">
+      <McSheetHandle />
+      {def && (
+        <>
+          <div className="relative h-14 px-2 flex items-center justify-between shrink-0">
+            <button type="button" onClick={onClose} className="w-11 h-11 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">{def.label}</h2>
+            <button type="button" onClick={() => setPicked(def.key === 'rating' ? ['All Rating'] : [])} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
+              Reset
+            </button>
+          </div>
+          {def.search && (
+            <div className="px-4 pb-2 shrink-0">
+              <label className="h-11 px-3 rounded-xl border border-mc-line-strong flex items-center gap-2 focus-within:border-mc-primary">
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label={`Search ${def.label}`} className="flex-1 min-w-0 bg-transparent text-sm text-mc-ink placeholder:text-[#98A2B3] outline-hidden select-text" />
+                <Search className="w-[18px] h-[18px] text-mc-muted" aria-hidden="true" />
+              </label>
+            </div>
+          )}
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-1 space-y-2" role={def.multi ? 'group' : 'radiogroup'} aria-label={def.label}>
+            {list.map((o) => {
+              const on = picked.includes(o);
+              return (
+                <button
+                  key={o}
+                  type="button"
+                  role={def.multi ? 'checkbox' : 'radio'}
+                  aria-checked={on}
+                  onClick={() => toggle(o)}
+                  className={`w-full min-h-12 px-3.5 py-2.5 rounded-xl border flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint border-[#C4BBFB]' : 'bg-white border-mc-line active:bg-mc-page'}`}
+                >
+                  {def.multi ? (
+                    <span className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center ${on ? 'bg-mc-primary border-mc-primary' : 'border-mc-line-strong'}`} aria-hidden="true">
+                      {on && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                    </span>
+                  ) : (
+                    <span className={`w-5 h-5 shrink-0 rounded-full border-2 ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-mc-line-strong'}`} aria-hidden="true" />
+                  )}
+                  <span className={`flex-1 text-[15px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o}</span>
+                  {def.key === 'rating' && o !== 'All Rating' && <Star className="w-4 h-4 fill-[#FDB022] text-[#FDB022]" aria-hidden="true" />}
+                </button>
+              );
+            })}
+            {!list.length && <p className="py-8 text-center text-sm text-mc-muted">No results found</p>}
+          </div>
+          <div className="shrink-0 px-4 pt-3 pb-6">
+            <button type="button" onClick={() => onApply(picked.filter((x) => x !== 'All Rating' || def.key !== 'rating').length ? picked : [])} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+              Apply Filter
+            </button>
+          </div>
+        </>
+      )}
+    </BottomSheet>
+  );
+};
+
+/* --------------------------------- Screens --------------------------------- */
+
+const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  'Live Webinar': LiveWebinarIcon,
+  'On Demand': OnDemandIcon,
+  'E-Books': EBookIcon,
+  Podcasts: PodcastIcon,
+};
+
+/** Results grid card, as on the live app: picture, format + save, title, credits and rating */
+const ResultCard: React.FC<{ c: LibraryCourse; saved: boolean; onSave: () => void; onOpen: () => void }> = ({ c, saved, onSave, onOpen }) => {
+  const format = FORMAT_OF[c.type] ?? c.type;
+  const Icon = TYPE_ICON[format] ?? OnDemandIcon;
+  return (
+    <article className="h-full rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden flex flex-col">
+      <button type="button" onClick={onOpen} className="block cursor-pointer" aria-label={c.title}>
+        <img src={c.image} alt="" className="w-full aspect-[16/10] object-cover" draggable={false} />
+      </button>
+      <div className="flex-1 px-2.5 pt-2 pb-3 flex flex-col">
+        <div className="flex items-center gap-1.5 text-[11px] text-mc-muted">
+          <Icon className="w-3.5 h-3.5 text-[#2B1E9C]" />
+          <span className="flex-1 truncate">{format}</span>
+          <button type="button" onClick={onSave} aria-pressed={saved} aria-label={saved ? `Remove bookmark: ${c.title}` : `Bookmark: ${c.title}`} className="-mr-1.5 -my-1 w-8 h-8 flex items-center justify-center rounded-full cursor-pointer active:bg-mc-primary-tint">
+            <Bookmark className={`w-4 h-4 ${saved ? 'fill-mc-primary text-mc-primary' : 'text-mc-primary'}`} />
+          </button>
+        </div>
+        <button type="button" onClick={onOpen} className="mt-1 text-left text-[13px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
+          {c.title}
+        </button>
+        <div className="mt-auto pt-2 flex items-center justify-between text-xs text-mc-text">
+          <span>{c.creditsNum < 1 ? 'Nano Credit' : `${c.creditsNum} ${c.creditsNum === 1 ? 'Credit' : 'Credits'}`}</span>
+          <span className="flex items-center gap-1">
+            <Star className="w-3.5 h-3.5 fill-[#FDB022] text-[#FDB022]" aria-hidden="true" />
+            {Number.isInteger(c.ratingNum) ? c.ratingNum : c.ratingNum.toFixed(1)}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+const SORTS = ['Newly Added', 'Trending', 'Relevant', 'Credit Low - High', 'Credit High - Low'] as const;
+type Sort = (typeof SORTS)[number];
+const sortBy = (list: LibraryCourse[], s: Sort) => {
+  const l = [...list];
+  if (s === 'Newly Added') return l.reverse();
+  if (s === 'Trending') return l.sort((a, b) => b.ratingNum - a.ratingNum);
+  if (s === 'Credit Low - High') return l.sort((a, b) => a.creditsNum - b.creditsNum);
+  if (s === 'Credit High - Low') return l.sort((a, b) => b.creditsNum - a.creditsNum);
+  return l;
+};
+
+const FilterRows: React.FC<{ filters: LibraryFilters; onPick: (k: Key) => void }> = ({ filters, onPick }) => (
+  <div className="space-y-3">
+    {FILTERS.map((d) => {
+      const v = filters[d.key].filter((x) => x !== 'All Rating');
+      return (
+        <button
+          key={d.key}
+          type="button"
+          onClick={() => onPick(d.key)}
+          className={`w-full min-h-[64px] px-4 py-3 rounded-2xl border bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page transition-colors ${v.length ? 'border-[#C4BBFB]' : 'border-[#E4E7EC]'}`}
+        >
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-semibold text-mc-ink-2">{d.label}</span>
+            {v.length > 0 && <span className="mt-0.5 block text-sm leading-5 font-medium text-mc-primary">{v.join(', ')}</span>}
+          </span>
+          {v.length > 1 && <span className="h-6 min-w-6 px-1.5 rounded-full bg-mc-primary-tint text-xs font-bold text-mc-primary flex items-center justify-center">{v.length}</span>}
+          <ChevronRight className="w-5 h-5 text-mc-ink-2" aria-hidden="true" />
+        </button>
+      );
+    })}
+  </div>
+);
+
+/** Library: pick filters first ("Find a Filter"), then browse the matching courses */
+export const McLibrary: React.FC<{
+  filters: LibraryFilters;
+  onFilters: (f: LibraryFilters) => void;
+  bookmarks: string[];
+  onBookmark: (id: string) => void;
+  onOpen: (title: string) => void;
+}> = ({ filters, onFilters, bookmarks, onBookmark, onOpen }) => {
+  const [view, setView] = useState<'filters' | 'results'>('filters');
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<Key | null>(null);
+  // Results: the Filter sheet works on a draft, applied all at once
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [draft, setDraft] = useState<LibraryFilters>(filters);
+  const [sort, setSort] = useState<Sort>('Relevant');
+  const [sortOpen, setSortOpen] = useState(false);
+  const q = query.trim().toLowerCase();
+  const results = useMemo(() => sortBy(CATALOG.filter((c) => matches(c, filters, q)), sort), [filters, q, sort]);
+  const count = appliedCount(filters);
+  const def = FILTERS.find((x) => x.key === editing) ?? null;
+  const target = sheetOpen ? draft : filters;
+
+  const searchBox = (
+    <label className="flex-1 h-12 px-3.5 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2.5 focus-within:border-mc-primary">
+      <Search className="w-5 h-5 text-mc-muted" aria-hidden="true" />
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && setView('results')}
+        placeholder="Search Courses"
+        aria-label="Search Courses"
+        enterKeyHint="search"
+        className="flex-1 min-w-0 bg-transparent text-base text-mc-ink placeholder:text-[#98A2B3] outline-hidden select-text"
+      />
+      {query && (
+        <button type="button" onClick={() => setQuery('')} className="w-6 h-6 rounded-full flex items-center justify-center text-mc-muted cursor-pointer" aria-label="Clear search">
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </label>
+  );
+
+  return (
+    <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
+      {view === 'filters' ? (
+        <>
+          <div className="shrink-0 px-4 pb-3 bg-white border-b border-mc-line" style={{ paddingTop: 'calc(var(--safe-top) + 10px)' }}>
+            <div className="flex">{searchBox}</div>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 90px)' }}>
+            <div className="flex items-center justify-between">
+              <h1 className="text-xl font-bold text-mc-ink">Find a Filter</h1>
+              {count > 0 && (
+                <button type="button" onClick={() => onFilters(EMPTY_FILTERS)} className="h-9 px-1 text-sm font-semibold text-mc-primary cursor-pointer">
+                  Clear all
+                </button>
+              )}
+            </div>
+            <div className="mt-4">
+              <FilterRows filters={filters} onPick={setEditing} />
+            </div>
+            <button type="button" onClick={() => setView('results')} className="mt-5 w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+              View Results{count || q ? ` (${results.length})` : ''}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="shrink-0 bg-white shadow-[0_6px_14px_-12px_rgba(16,24,40,0.25)]" style={{ paddingTop: 'calc(var(--safe-top) + 10px)' }}>
+            <div className="px-4 flex items-center gap-2">
+              <button type="button" onClick={() => setView('filters')} className="-ml-2 w-10 h-10 shrink-0 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back to filters">
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              {searchBox}
+            </div>
+            {/* Filter button, then the formats one tap away */}
+            <div className="mt-3 pb-3 flex items-center">
+              <div className="pl-4 pr-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(filters);
+                    setSheetOpen(true);
+                  }}
+                  className="relative w-11 h-11 rounded-xl bg-mc-primary text-white flex items-center justify-center cursor-pointer active:bg-mc-primary-pressed"
+                  aria-label={count ? `Filter, ${count} applied` : 'Filter'}
+                >
+                  <SlidersHorizontal className="w-5 h-5" />
+                  {count > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-white text-mc-primary text-[11px] font-bold flex items-center justify-center ring-2 ring-mc-primary">{count}</span>}
+                </button>
+              </div>
+              <div className="flex-1 min-w-0 pr-4 flex gap-2 overflow-x-auto no-scrollbar" role="radiogroup" aria-label="Formats">
+                {FILTERS[0].options.map((o) => {
+                  const on = filters.format[0] === o;
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => onFilters({ ...filters, format: on ? [] : [o] })}
+                      className={`shrink-0 h-11 px-4 rounded-xl border text-sm whitespace-nowrap cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint border-mc-primary text-mc-indigo font-semibold' : 'bg-[#F4F3FA] border-transparent text-mc-ink-2 font-medium active:bg-mc-primary-tint'}`}
+                    >
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 90px)' }}>
+            <div className="relative mb-3 flex items-center justify-between">
+              <p className="text-[15px] font-semibold text-mc-ink-2">
+                {results.length} {results.length === 1 ? 'Course' : 'Courses'} found
+              </p>
+              <button type="button" onClick={() => setSortOpen((o) => !o)} aria-expanded={sortOpen} className="h-9 -mr-1 px-2 rounded-lg flex items-center gap-1 text-sm font-medium text-mc-text cursor-pointer active:bg-mc-page">
+                {sort === 'Relevant' ? 'Sort by' : sort}
+                <ChevronDown className={`w-4 h-4 transition-transform ${sortOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {sortOpen && (
+                <>
+                  <button type="button" className="fixed inset-0 z-10 cursor-default" onClick={() => setSortOpen(false)} aria-label="Close sort" />
+                  <ul className="absolute right-0 top-10 z-20 w-52 py-1 rounded-xl bg-white border border-mc-line shadow-[0_12px_28px_-8px_rgba(16,24,40,0.25)] animate-in fade-in zoom-in-95 duration-150 origin-top-right" role="listbox" aria-label="Sort by">
+                    {SORTS.map((s) => (
+                      <li key={s}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={s === sort}
+                          onClick={() => {
+                            setSort(s);
+                            setSortOpen(false);
+                          }}
+                          className={`w-full h-11 px-4 flex items-center justify-between text-left text-sm cursor-pointer active:bg-mc-page ${s === sort ? 'font-semibold text-mc-primary' : 'text-mc-ink-2'}`}
+                        >
+                          {s}
+                          {s === sort && <Check className="w-4 h-4" aria-hidden="true" />}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            {results.length ? (
+              <ul className="grid grid-cols-2 gap-3">
+                {results.map((c) => (
+                  <li key={c.id}>
+                    <ResultCard c={c} saved={bookmarks.includes(c.id)} onSave={() => onBookmark(c.id)} onOpen={() => onOpen('Course Details')} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <McEmptyState
+                compact
+                icon={SearchX}
+                title="No courses match"
+                text="Try removing a filter or searching with different words."
+                action={{ label: 'Clear All Filters', onClick: () => { onFilters(EMPTY_FILTERS); setQuery(''); } }}
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Results: all filters in one sheet, applied together */}
+      <BottomSheet isOpen={sheetOpen && !editing} onClose={() => setSheetOpen(false)} maxHeight="max-h-[88%]" className="font-mc text-mc-ink">
+        <McSheetHandle />
+        <div className="relative h-14 px-2 flex items-center justify-between shrink-0">
+          <button type="button" onClick={() => setSheetOpen(false)} className="w-11 h-11 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">Filter</h2>
+          <button type="button" onClick={() => setDraft(EMPTY_FILTERS)} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
+            Reset
+          </button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-2">
+          <FilterRows filters={draft} onPick={setEditing} />
+        </div>
+        <div className="shrink-0 px-4 pt-3 pb-6">
+          <button
+            type="button"
+            onClick={() => {
+              onFilters(draft);
+              setSheetOpen(false);
+            }}
+            className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
+          >
+            Apply Filter
+          </button>
+        </div>
+      </BottomSheet>
+
+      <FilterSheet
+        def={def}
+        value={editing ? target[editing] : []}
+        onClose={() => setEditing(null)}
+        onApply={(v) => {
+          if (editing) {
+            if (sheetOpen) setDraft((d) => ({ ...d, [editing]: v }));
+            else onFilters({ ...filters, [editing]: v });
+          }
+          setEditing(null);
+        }}
+      />
+    </div>
+  );
+};

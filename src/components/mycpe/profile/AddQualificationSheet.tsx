@@ -4,33 +4,50 @@ import { BottomSheet } from "../../common/BottomSheet";
 import { McPageHeader } from "../common/McPage";
 import {
   McDateSheet,
+  McLabeled,
   McPickField,
   McSingleSheet,
   McTextField,
   McSheetHandle,
+  McErrorText,
+  PickButton,
+  useBox,
+  useFloating,
 } from "../certificates/McFormControls";
-import { formatDate, QUALIFICATIONS } from "../certificates/certModel";
-import { ComplianceReport, regulatorFor } from "./complianceData";
+import { formatDate } from "../certificates/certModel";
+import {
+  ComplianceReport,
+  QUALIFICATION_RULES,
+  QUESTIONS,
+  QuestionKey,
+  ruleFor,
+  splitTitle,
+  US_STATES,
+} from "./complianceData";
 
 interface Draft {
-  qualification: string;
-  regulator: string;
+  /** Rule code ("CPA (US)", "EA") */
+  code: string;
+  state: string;
+  /** Without the fixed prefix */
   license: string;
   originalDate: string;
   cycleStart: string;
   cycleEnd: string;
   expiration: string;
   reciprocal: string;
+  answers: Record<string, string>;
 }
 const EMPTY: Draft = {
-  qualification: "",
-  regulator: "",
+  code: "",
+  state: "",
   license: "",
   originalDate: "",
   cycleStart: "",
   cycleEnd: "",
   expiration: "",
   reciprocal: "",
+  answers: {},
 };
 type DateKey = "originalDate" | "expiration" | "cycleStart" | "cycleEnd";
 const DATE_TITLE: Record<DateKey, string> = {
@@ -40,21 +57,195 @@ const DATE_TITLE: Record<DateKey, string> = {
   cycleEnd: "Cycle End Date",
 };
 
+/** The questions this qualification asks right now: state-based ones wait for the state */
+const questionsFor = (d: Draft): QuestionKey[] => {
+  const r = ruleFor(d.code);
+  if (!r || (r.state && !d.state)) return [];
+  return r.questions;
+};
+
 const check = (d: Draft) => {
-  const e: Partial<Record<keyof Draft, string>> = {};
-  if (!d.qualification) e.qualification = "Select a qualification.";
+  const e: Partial<Record<string, string>> = {};
+  const r = ruleFor(d.code);
+  if (!d.code) e.code = "Select a qualification.";
+  if (r?.state && !d.state) e.state = "Select a state.";
   if (!d.license.trim()) e.license = "Enter your license number.";
-  if (!d.originalDate) e.originalDate = "Select the original license date.";
+  if (!d.originalDate) e.originalDate = "Select a license date.";
   if (!d.cycleStart) e.cycleStart = "Select a start date.";
   if (!d.cycleEnd) e.cycleEnd = "Select an end date.";
   else if (d.cycleStart && d.cycleEnd <= d.cycleStart)
     e.cycleEnd = "End date must be after the start date.";
+  questionsFor(d).forEach((q) => {
+    if (!d.answers[q]) e[q] = "Select an answer.";
+  });
   return e;
+};
+
+const titleOf = (d: Draft) =>
+  ruleFor(d.code)?.state ? `${d.state} - ${d.code}` : d.code;
+
+const fromReport = (r: ComplianceReport): Draft => {
+  const { code, state } = splitTitle(r.title);
+  const prefix = ruleFor(code)?.prefix;
+  return {
+    code,
+    state,
+    license:
+      prefix && r.license.startsWith(prefix)
+        ? r.license.slice(prefix.length)
+        : r.license,
+    originalDate: r.originalDate,
+    cycleStart: r.cycleStart,
+    cycleEnd: r.cycleEnd,
+    expiration: r.expiration ?? "",
+    reciprocal: r.reciprocal ?? "",
+    answers: r.answers ?? {},
+  };
+};
+
+/** Read-only, filled from the qualification */
+const RegulatorField: React.FC<{ value: string }> = ({ value }) => {
+  const box = useBox();
+  const floating = useFloating();
+  return (
+    <McLabeled label="Regulator" floated={value !== ""}>
+      {({ labelId }) => (
+        <div
+          aria-labelledby={labelId}
+          aria-readonly="true"
+          role="textbox"
+          className={`${box()} !bg-[#F2F4F7] py-2 flex items-center ${floating ? "px-[15px]" : "px-3.5"}`}
+        >
+          <span
+            className={`flex-1 min-w-0 truncate ${value ? "text-mc-ink-2" : "text-[#98A2B3]"}`}
+          >
+            {value || (floating ? " " : "Regulator")}
+          </span>
+        </div>
+      )}
+    </McLabeled>
+  );
+};
+
+/** License number, with the fixed first letter some regulators use (PTIN "P", CTEC "A") */
+const LicenseField: React.FC<{
+  prefix?: string;
+  value: string;
+  error?: string;
+  onChange: (v: string) => void;
+}> = ({ prefix, value, error, onChange }) => {
+  const box = useBox();
+  const floating = useFloating();
+  const [focused, setFocused] = useState(false);
+  return (
+    <McLabeled
+      label="License Number"
+      required
+      error={error}
+      errorKey="license"
+      floated={focused || value !== "" || Boolean(prefix)}
+    >
+      {({ labelId, errorId }) => (
+        <div
+          className={`${box(error)} py-2 flex items-center gap-2 focus-within:border-mc-primary ${floating ? "px-[11px]" : "px-2.5"}`}
+        >
+          {prefix && (
+            <span
+              className="w-8 h-8 shrink-0 rounded-lg bg-mc-primary-tint text-mc-indigo text-[15px] font-bold flex items-center justify-center"
+              aria-label={`Starts with ${prefix}`}
+            >
+              {prefix}
+            </span>
+          )}
+          <input
+            value={value}
+            inputMode={prefix ? "numeric" : undefined}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            placeholder={floating ? undefined : "Enter license number"}
+            aria-labelledby={labelId}
+            aria-required
+            aria-invalid={Boolean(error)}
+            aria-describedby={errorId}
+            className={`flex-1 min-w-0 bg-transparent outline-hidden placeholder:text-[#98A2B3] select-text ${prefix ? "" : "px-1"}`}
+          />
+        </div>
+      )}
+    </McLabeled>
+  );
+};
+
+/** One extra question, on its own card */
+const QuestionCard: React.FC<{
+  q: QuestionKey;
+  value: string;
+  error?: string;
+  onOpenSelect: () => void;
+  onChange: (v: string) => void;
+}> = ({ q, value, error, onOpenSelect, onChange }) => {
+  const { text, kind, options } = QUESTIONS[q];
+  return (
+    <div
+      data-error-key={q}
+      className={`p-3.5 rounded-xl bg-mc-primary-tint border animate-in fade-in slide-in-from-bottom-1 duration-200 ${error ? "border-mc-error" : "border-[#D9D3FD]"}`}
+    >
+      <p id={`q-${q}`} className="text-sm leading-5 font-semibold text-mc-ink">
+        {text}
+        <span className="text-mc-error" aria-label="required">
+          {" *"}
+        </span>
+      </p>
+      {kind === "select" ? (
+        <div className="mt-3">
+          <PickButton
+            value={value}
+            placeholder="Select"
+            ariaLabel="Select"
+            error={error}
+            onOpen={onOpenSelect}
+          />
+        </div>
+      ) : (
+        <div role="radiogroup" aria-labelledby={`q-${q}`} className="mt-1.5">
+          {options.map((o) => {
+            const on = value === o;
+            return (
+              <button
+                key={o}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onChange(o)}
+                className="w-full min-h-11 py-2 flex items-center gap-3 text-left cursor-pointer"
+              >
+                <span
+                  className={`w-5 h-5 shrink-0 rounded-full border-2 bg-white flex items-center justify-center ${on ? "border-mc-primary" : "border-mc-line-strong"}`}
+                  aria-hidden="true"
+                >
+                  {on && (
+                    <span className="w-2.5 h-2.5 rounded-full bg-mc-primary" />
+                  )}
+                </span>
+                <span
+                  className={`text-sm leading-5 ${on ? "font-semibold text-mc-ink" : "text-mc-ink-2"}`}
+                >
+                  {o}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {error && <McErrorText message={error} />}
+    </div>
+  );
 };
 
 /**
  * The one Add Qualification form, used by Compliance Report and Qualification Details, so a change here shows in both.
  * Compliance Report only adds, in a sheet; Qualification Details adds and edits (`editing`) on a full screen (`fullScreen`).
+ * Some qualifications ask more (state, license prefix, extra questions): see QUALIFICATION_RULES.
  */
 export const AddQualificationSheet: React.FC<{
   isOpen: boolean;
@@ -70,31 +261,23 @@ export const AddQualificationSheet: React.FC<{
 }> = ({ isOpen, added, editNote, editing, fullScreen, onClose, onAdd }) => {
   const [d, setD] = useState<Draft>(EMPTY);
   const [tried, setTried] = useState(false);
-  const [picking, setPicking] = useState<"qualification" | DateKey | null>(
-    null,
-  );
+  const [picking, setPicking] = useState<
+    "qualification" | "state" | DateKey | QuestionKey | null
+  >(null);
   useEffect(() => {
     if (!isOpen) return;
-    setD(
-      editing
-        ? {
-            qualification: editing.title,
-            regulator: editing.regulator,
-            license: editing.license,
-            originalDate: editing.originalDate,
-            cycleStart: editing.cycleStart,
-            cycleEnd: editing.cycleEnd,
-            expiration: editing.expiration ?? "",
-            reciprocal: editing.reciprocal ?? "",
-          }
-        : EMPTY,
-    );
+    setD(editing ? fromReport(editing) : EMPTY);
     setTried(false);
     setPicking(null);
   }, [isOpen]);
 
+  const rule = ruleFor(d.code);
+  const questions = questionsFor(d);
   const errors = tried ? check(d) : {};
   const set = (patch: Partial<Draft>) => setD((p) => ({ ...p, ...patch }));
+  const answer = (q: QuestionKey, v: string) =>
+    setD((p) => ({ ...p, answers: { ...p.answers, [q]: v } }));
+  const others = added.filter((x) => x !== editing?.title);
   const submit = () => {
     setTried(true);
     if (Object.keys(check(d)).length) return;
@@ -105,17 +288,22 @@ export const AddQualificationSheet: React.FC<{
         status: "not-completed" as const,
       }),
       id: editing?.id ?? `added-${Date.now()}`,
-      title: d.qualification,
-      regulator: d.regulator.trim(),
-      license: d.license.trim(),
+      title: titleOf(d),
+      regulator: rule?.regulator ?? "",
+      license: `${rule?.prefix ?? ""}${d.license.trim()}`,
       originalDate: d.originalDate,
       cycleStart: d.cycleStart,
       cycleEnd: d.cycleEnd,
       expiration: d.expiration,
       reciprocal: d.reciprocal.trim(),
+      // Only what this qualification asks
+      answers: Object.fromEntries(questions.map((q) => [q, d.answers[q]])),
     });
   };
-  const dateKey = picking && picking !== "qualification" ? picking : null;
+  const dateKey =
+    picking && picking in DATE_TITLE ? (picking as DateKey) : null;
+  const selectQ =
+    picking && picking in QUESTIONS ? (picking as QuestionKey) : null;
 
   const body = (
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-4">
@@ -140,41 +328,49 @@ export const AddQualificationSheet: React.FC<{
             <McPickField
               label="Qualification"
               required
-              value={d.qualification}
+              value={rule?.label ?? ""}
               placeholder="Select Qualification"
-              error={errors.qualification}
+              error={errors.code}
+              errorKey="code"
               onOpen={() => setPicking("qualification")}
             />
-            <McTextField
-              label="Regulator"
-              value={d.regulator}
-              placeholder="Regulator"
-              onChange={(regulator) => set({ regulator })}
-            />
-            <McTextField
-              label="License Number"
-              required
+            <RegulatorField value={rule?.regulator ?? ""} />
+            {rule?.state && (
+              <McPickField
+                label="State"
+                required
+                value={d.state}
+                placeholder="Select State"
+                error={errors.state}
+                errorKey="state"
+                onOpen={() => setPicking("state")}
+              />
+            )}
+            <LicenseField
+              prefix={rule?.prefix}
               value={d.license}
-              placeholder="Enter license number"
               error={errors.license}
               onChange={(license) => set({ license })}
             />
-            <McPickField
-              label="Original License Date"
-              required
-              icon="calendar"
-              value={formatDate(d.originalDate)}
-              placeholder="mm/dd/yyyy"
-              error={errors.originalDate}
-              onOpen={() => setPicking("originalDate")}
-            />
-            <McPickField
-              label="Expiration Date"
-              icon="calendar"
-              value={formatDate(d.expiration)}
-              placeholder="mm/dd/yyyy"
-              onOpen={() => setPicking("expiration")}
-            />
+            {/* Dates in a 2×2 grid: licence dates, then the CPE cycle */}
+            <div className="grid grid-cols-2 gap-3">
+              <McPickField
+                label="Original License Date"
+                required
+                icon="calendar"
+                value={formatDate(d.originalDate)}
+                placeholder="mm/dd/yyyy"
+                error={errors.originalDate}
+                onOpen={() => setPicking("originalDate")}
+              />
+              <McPickField
+                label="Expiration Date"
+                icon="calendar"
+                value={formatDate(d.expiration)}
+                placeholder="mm/dd/yyyy"
+                onOpen={() => setPicking("expiration")}
+              />
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <McPickField
                 label="Cycle Start Date"
@@ -208,6 +404,21 @@ export const AddQualificationSheet: React.FC<{
             keep you informed about upcoming deadlines, renewals, and other
             compliance requirements, ensuring you stay compliant.
           </p>
+
+          {questions.length > 0 && (
+            <div className="mt-4 space-y-3">
+              {questions.map((q) => (
+                <QuestionCard
+                  key={q}
+                  q={q}
+                  value={d.answers[q] ?? ""}
+                  error={errors[q]}
+                  onOpenSelect={() => setPicking(q)}
+                  onChange={(v) => answer(q, v)}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
   );
@@ -264,7 +475,7 @@ export const AddQualificationSheet: React.FC<{
           </span>
           <div className="flex-1 min-w-0 pt-0.5">
             <h2 className="text-lg leading-6 font-semibold text-mc-ink">
-              {editing ? "Edit Qualification" : "Add Qualification"}
+              {title}
             </h2>
             <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">
               {editing
@@ -290,22 +501,47 @@ export const AddQualificationSheet: React.FC<{
       <McSingleSheet
         isOpen={picking === "qualification"}
         title="Qualification"
-        options={QUALIFICATIONS}
+        options={QUALIFICATION_RULES.map((r) => r.label)}
         disabled={{
-          options: added.filter((x) => x !== editing?.title),
+          // State-based ones stay open: another state can still be added
+          options: QUALIFICATION_RULES.filter(
+            (r) => !r.state && others.includes(r.code),
+          ).map((r) => r.label),
           note: "Added",
         }}
-        value={d.qualification || null}
+        value={rule?.label ?? null}
         onClose={() => setPicking(null)}
-        onSelect={(qualification) => {
-          // The regulator follows the qualification unless it was typed in
-          set({
-            qualification,
-            regulator:
-              !d.regulator || d.regulator === regulatorFor(d.qualification)
-                ? regulatorFor(qualification)
-                : d.regulator,
-          });
+        onSelect={(label) => {
+          const next = QUALIFICATION_RULES.find((r) => r.label === label)!;
+          // A different qualification starts its own state, prefix and questions
+          if (next.code !== d.code)
+            set({ code: next.code, state: "", answers: {} });
+          setPicking(null);
+        }}
+      />
+      <McSingleSheet
+        isOpen={picking === "state"}
+        title="State"
+        options={US_STATES}
+        disabled={{
+          options: US_STATES.filter((s) => others.includes(`${s} - ${d.code}`)),
+          note: "Added",
+        }}
+        value={d.state || null}
+        onClose={() => setPicking(null)}
+        onSelect={(state) => {
+          set({ state });
+          setPicking(null);
+        }}
+      />
+      <McSingleSheet
+        isOpen={selectQ !== null}
+        title="Select"
+        options={selectQ ? QUESTIONS[selectQ].options : []}
+        value={selectQ ? d.answers[selectQ] ?? null : null}
+        onClose={() => setPicking(null)}
+        onSelect={(v) => {
+          if (selectQ) answer(selectQ, v);
           setPicking(null);
         }}
       />

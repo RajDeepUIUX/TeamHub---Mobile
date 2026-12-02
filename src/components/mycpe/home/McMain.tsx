@@ -13,6 +13,7 @@ import { McCompliance, McComplianceDetails } from '../profile/McCompliance';
 import { McQualifications } from '../profile/McQualifications';
 import { McBasicDetailsPage } from '../profile/McBasicDetails';
 import { McAbout } from '../profile/McAbout';
+import { McLearningPreferences } from '../profile/McLearningPreferences';
 import { McAccountSettings, McChangePassword, McNotificationPrefs } from '../profile/McAccountSettings';
 import { defaultPrefs, NotifPrefs } from '../profile/notificationData';
 import { McHelpTopics, McNewTicket, McSupportHome, McTicketList, McTicketThread } from '../support/McSupport';
@@ -25,6 +26,7 @@ import { InsightReels } from '../insights/InsightReels';
 import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
+import { EMPTY_FILTERS, LibraryFilters, McLibrary } from './McLibrary';
 import { ComplianceReport, complianceSeed, trackable } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
@@ -56,6 +58,7 @@ export type McPageId =
   | { kind: 'account-settings' }
   | { kind: 'change-password' }
   | { kind: 'notification-prefs' }
+  | { kind: 'learning-prefs' }
   | { kind: 'insight'; id: string }
   | { kind: 'insight-reader'; id: string; ids: string[] }
   | { kind: 'insight-full'; id: string }
@@ -109,6 +112,10 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           : []
   );
   const [bookmarks, setBookmarks] = useState<string[]>([]);
+  // Learning Preferences: the topics followed (Home's Personalized section shows them)
+  const [topics, setTopics] = useState<string[]>(() => (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
+  // Library: the filters picked (kept when switching tabs)
+  const [libraryFilters, setLibraryFilters] = useState<LibraryFilters>(EMPTY_FILTERS);
   // AI Assistant: kept here, so closing and reopening it keeps the conversation. A new account has no chats;
   // a returning one has its earlier chats (&aichats=0 in the URL: a returning account with none).
   const [aiEnrolled, setAiEnrolled] = useState<string[]>(() => (home.newAccount ? [] : ['irs-liens']));
@@ -183,6 +190,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     else if (title === 'Support') push({ kind: 'support' });
     else if (title === 'About us') push({ kind: 'about' });
     else if (title === 'Account Settings') push({ kind: 'account-settings' });
+    else if (title === 'Learning Preference') push({ kind: 'learning-prefs' });
     else if (title === 'Take App Tour') {
       // Back to Home first, then start
       setPages([]);
@@ -256,6 +264,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             }}
           />
         );
+      case 'learning-prefs':
+        return <McLearningPreferences saved={topics} onBack={back} onSave={setTopics} />;
       case 'notification-prefs':
         return <McNotificationPrefs saved={notifPrefs} onBack={back} onSave={setNotifPrefs} />;
       case 'about':
@@ -417,6 +427,15 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
             onOpenProfile={() => push({ kind: 'profile' })}
             floatingSpace={!subscriber}
+            topics={topics}
+            onOpen={open}
+          />
+        ) : tab === 'Library' ? (
+          <McLibrary
+            filters={libraryFilters}
+            onFilters={setLibraryFilters}
+            bookmarks={bookmarks}
+            onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
             onOpen={open}
           />
         ) : tab === 'Insights' ? null : (
