@@ -18,7 +18,39 @@ export interface ComplianceReport {
   earned: number;
   required: number;
   status: ComplianceStatus;
+  /** Licence expiry (ISO); empty when not given */
+  expiration?: string;
+  /** Reciprocal exemption, when there is one */
+  reciprocal?: string;
+  /** No compliance tracker for this qualification yet */
+  trackerSoon?: boolean;
 }
+
+/** Full names of the short codes the app lists qualifications by */
+const FULL_NAMES: Record<string, string> = {
+  'CPA (US)': 'Certified Public Accountants',
+  EA: 'Enrolled Agent',
+  AFSP: 'Annual Filing Season Program',
+  aPHRi: 'Associate Professional in Human Resources - International',
+  CRTP: 'California Registered Tax Preparers',
+  QKA: 'Qualified 401(k) Administrator',
+  CFE: 'Certified Fraud Examiner',
+  CMA: 'Certified Management Accountant',
+  CPP: 'Certified Payroll Professional',
+  'CA - Ireland': 'Chartered Accountant - Ireland',
+  'California - IAR': 'California - Investment Adviser Representative',
+};
+
+/** "Massachusetts - CPA (US)" → { name: "Massachusetts - Certified Public Accountants", code: "CPA-US" }; "EA" → Enrolled Agent (EA) */
+export const qualificationName = (title: string) => {
+  const state = title.match(/^(.+) - CPA \(US\)$/);
+  if (state) return { name: `${state[1]} - ${FULL_NAMES['CPA (US)']}`, code: 'CPA-US' };
+  const full = FULL_NAMES[title];
+  if (full) return { name: full, code: title.replace(/^California - /, '') };
+  const other = title.match(/^(.+) - (.+)$/);
+  if (other) return { name: `${other[1]} - ${FULL_NAMES[other[2]] ?? other[2]}`, code: other[2] };
+  return { name: title, code: '' };
+};
 
 export const STATUS_TEXT: Record<ComplianceStatus, string> = {
   compliant: 'Compliant',
@@ -60,6 +92,7 @@ const fromLicense = (state: string, qualification: string, i: number): Complianc
     cycleEnd: '2026-12-31',
     earned: [57, 35][i] ?? 0,
     required: [80, 40][i] ?? 40,
+    expiration: ['2027-06-30', '2026-12-31'][i] ?? '',
     status: (['not-completed', 'in-progress'] as const)[i] ?? 'not-completed',
   };
 };
@@ -78,6 +111,8 @@ export const complianceSeed = (): ComplianceReport[] => [
     earned: 40,
     required: 40,
     status: 'compliant',
+    expiration: '2027-12-31',
+    reciprocal: 'Texas, Oklahoma',
   },
   {
     id: 'ea',
@@ -91,8 +126,44 @@ export const complianceSeed = (): ComplianceReport[] => [
     earned: 18,
     required: 72,
     status: 'not-completed',
+    expiration: '2026-03-31',
   },
+  {
+    id: 'afsp',
+    title: 'AFSP',
+    regulator: 'Internal Revenue Service (IRS)',
+    license: 'P73823872',
+    originalDate: '2025-01-01',
+    cycleStart: '2025-01-01',
+    cycleEnd: '2026-12-31',
+    expiration: '2025-12-31',
+    earned: 12,
+    required: 18,
+    status: 'in-progress',
+  },
+  {
+    id: 'aphri',
+    title: 'aPHRi',
+    regulator: 'HR Certification Institute',
+    license: '2406552',
+    originalDate: '2024-06-03',
+    cycleStart: '2024-07-01',
+    cycleEnd: '2027-06-30',
+    expiration: '2027-06-30',
+    earned: 22,
+    required: 45,
+    status: 'in-progress',
+  },
+  // Added without dates: Inactive, nothing to track yet
+  { id: 'crtp', title: 'CRTP', regulator: 'California Tax Education Council', license: '', originalDate: '', cycleStart: '', cycleEnd: '', earned: 0, required: 20, status: 'not-completed' },
+  // No tracker for this one yet
+  { id: 'qka', title: 'QKA', regulator: 'American Society of Pension Professionals & Actuaries', license: '', originalDate: '', cycleStart: '', cycleEnd: '', earned: 0, required: 40, status: 'not-completed', trackerSoon: true },
 ];
+
+/** Compliance Report lists only qualifications it can track (a cycle, and a tracker) */
+export const trackable = (r: ComplianceReport) => Boolean(r.cycleEnd) && !r.trackerSoon;
+export const TRACKER_SOON_TITLE = 'Compliance tracker coming soon';
+export const TRACKER_SOON_TEXT = "We're working on enabling the compliance tracker for this qualification. It will be available soon.";
 
 export const percent = (r: { earned: number; required: number }) => (r.required ? Math.min(100, Math.round((r.earned / r.required) * 100)) : 0);
 

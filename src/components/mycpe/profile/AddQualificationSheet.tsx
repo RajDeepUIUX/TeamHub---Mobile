@@ -18,6 +18,8 @@ interface Draft {
   originalDate: string;
   cycleStart: string;
   cycleEnd: string;
+  expiration: string;
+  reciprocal: string;
 }
 const EMPTY: Draft = {
   qualification: "",
@@ -26,10 +28,13 @@ const EMPTY: Draft = {
   originalDate: "",
   cycleStart: "",
   cycleEnd: "",
+  expiration: "",
+  reciprocal: "",
 };
-type DateKey = "originalDate" | "cycleStart" | "cycleEnd";
+type DateKey = "originalDate" | "expiration" | "cycleStart" | "cycleEnd";
 const DATE_TITLE: Record<DateKey, string> = {
   originalDate: "Original License Date",
+  expiration: "Expiration Date",
   cycleStart: "Cycle Start Date",
   cycleEnd: "Cycle End Date",
 };
@@ -76,6 +81,8 @@ export const AddQualificationSheet: React.FC<{
             originalDate: editing.originalDate,
             cycleStart: editing.cycleStart,
             cycleEnd: editing.cycleEnd,
+            expiration: editing.expiration ?? "",
+            reciprocal: editing.reciprocal ?? "",
           }
         : EMPTY,
     );
@@ -101,6 +108,8 @@ export const AddQualificationSheet: React.FC<{
       originalDate: d.originalDate,
       cycleStart: d.cycleStart,
       cycleEnd: d.cycleEnd,
+      expiration: d.expiration,
+      reciprocal: d.reciprocal.trim(),
     });
   };
   const dateKey = picking && picking !== "qualification" ? picking : null;
@@ -191,6 +200,13 @@ export const AddQualificationSheet: React.FC<{
               error={errors.originalDate}
               onOpen={() => setPicking("originalDate")}
             />
+            <McPickField
+              label="Expiration Date"
+              icon="calendar"
+              value={formatDate(d.expiration)}
+              placeholder="mm/dd/yyyy"
+              onOpen={() => setPicking("expiration")}
+            />
             <div className="grid grid-cols-2 gap-3">
               <McPickField
                 label="Cycle Start Date"
@@ -211,6 +227,12 @@ export const AddQualificationSheet: React.FC<{
                 onOpen={() => setPicking("cycleEnd")}
               />
             </div>
+            <McTextField
+              label="Reciprocal Exemption"
+              value={d.reciprocal}
+              placeholder="e.g. Texas, Oklahoma"
+              onChange={(reciprocal) => set({ reciprocal })}
+            />
           </div>
 
           <p className="mt-5 text-[13px] leading-5 text-mc-muted">
@@ -263,7 +285,7 @@ export const AddQualificationSheet: React.FC<{
       <McDateSheet
         isOpen={dateKey !== null}
         title={dateKey ? DATE_TITLE[dateKey] : ""}
-        future={dateKey === "cycleEnd" || dateKey === "cycleStart"}
+        future={dateKey !== "originalDate"}
         value={dateKey ? d[dateKey] : ""}
         onClose={() => setPicking(null)}
         onApply={(iso) => {

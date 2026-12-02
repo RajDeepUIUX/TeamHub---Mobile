@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarClock, ChevronDown, ChevronRight, Download, FileText, Plus, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { McPageHeader } from '../common/McPage';
+import { McEmptyState } from '../common/McEmptyState';
 import { McSingleSheet } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
 import { McToast, McToastData } from './CertificateSheets';
@@ -83,16 +84,14 @@ export const McCompliance: React.FC<{
           </ul>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center px-8 text-center">
-          <span className="w-16 h-16 rounded-2xl bg-mc-primary-tint text-mc-primary flex items-center justify-center" aria-hidden="true">
-            <ShieldCheck className="w-8 h-8" />
-          </span>
-          <h2 className="mt-4 text-lg font-semibold text-mc-ink">No qualifications yet</h2>
-          <p className="mt-1 text-sm leading-5 text-mc-muted">Add a qualification to track your CPE cycle, credits and deadlines.</p>
-          <button type="button" onClick={() => setAdding(true)} className="mt-5 h-12 px-6 rounded-xl bg-mc-primary text-white text-base font-semibold flex items-center gap-2 cursor-pointer active:bg-mc-primary-pressed">
-            <Plus className="w-5 h-5" aria-hidden="true" />
-            Add Qualification
-          </button>
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-center py-8">
+          <McEmptyState
+            icon={ShieldCheck}
+            title="No qualifications yet"
+            text="Add a qualification to track your CPE cycle, credits and deadlines."
+            points={['See credits earned against what you need', 'Never miss a renewal deadline', 'Download your compliance report anytime']}
+            action={{ label: 'Add Qualification', icon: Plus, onClick: () => setAdding(true) }}
+          />
         </div>
       )}
 

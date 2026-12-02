@@ -17,7 +17,7 @@ import { FullArticle, InsightReader } from '../insights/InsightReader';
 import { InsightReels } from '../insights/InsightReels';
 import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
-import { ComplianceReport, complianceSeed } from '../profile/complianceData';
+import { ComplianceReport, complianceSeed, trackable } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { AskAiIcon } from '../common/McIcons';
@@ -158,7 +158,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       case 'compliance':
         return (
           <McCompliance
-            reports={reports}
+            reports={reports.filter(trackable)}
             startAdding={p.add}
             onBack={back}
             onOpenReport={(id) => push({ kind: 'compliance-report', id })}
@@ -173,6 +173,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             onBack={back}
             onAdd={(r) => setReports((prev) => [...prev, r])}
             onSave={(r) => setReports((prev) => prev.map((x) => (x.id === r.id ? r : x)))}
+            onDelete={(id) => setReports((prev) => prev.filter((x) => x.id !== id))}
+            onRestore={(r, at) => setReports((prev) => [...prev.slice(0, at), r, ...prev.slice(at)])}
           />
         );
       case 'insight':

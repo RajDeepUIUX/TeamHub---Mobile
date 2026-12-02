@@ -66,6 +66,10 @@
   90% { transform: scale(0.92) rotate(6deg); }
 }
 .mc-ai-ring { animation: mc-ai-spin 3.2s linear infinite; }
+/* Empty states: sparkles and the card drift gently */
+@keyframes mc-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.mc-float { animation: mc-float 3.4s ease-in-out infinite; }
+.mc-float-slow { animation: mc-float 4.6s ease-in-out infinite; }
 .mc-ai-twinkle { animation: mc-ai-twinkle 3.6s ease-in-out infinite; }
 /* A page opening over another, and closing */
 @keyframes mc-page-in { from { transform: translateX(100%); } }
@@ -74,7 +78,7 @@
 .mc-page-out { animation: mc-page-out 200ms cubic-bezier(0.4, 0, 0.8, 0.4) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .mc-skel { animation: none; }
-  .mc-ai-ring, .mc-ai-twinkle { animation: none; }
+  .mc-ai-ring, .mc-ai-twinkle, .mc-float, .mc-float-slow { animation: none; }
   .mc-page-in, .mc-page-out { animation-duration: 1ms; }
   .mc-scanning .mc-scan-line, .mc-scanning .mc-extract, .mc-scanning .mc-twinkle { animation: none; }
   .mc-scanning .mc-scan-line { display: none; }

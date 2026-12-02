@@ -8,6 +8,11 @@ import React, {
 import {
   ArrowLeft,
   Bookmark,
+  Building2,
+  Clapperboard,
+  ImageIcon,
+  Landmark,
+  Newspaper,
   BookmarkX,
   CloudOff,
   FilterX,
@@ -20,6 +25,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { McToast, McToastData } from "../profile/CertificateSheets";
+import { McEmptyState } from "../common/McEmptyState";
 import { InsightCard, InsightView, ShareSheet, SkeletonKind, SkeletonList } from "./InsightCards";
 import {
   byId,
@@ -42,6 +48,15 @@ interface Feed {
   status: "loading" | "ready" | "failed" | "offline";
   more: "idle" | "loading" | "failed";
 }
+
+/** Tab icons, one per category */
+const TAB_ICON: Partial<Record<InsightCategory, React.ComponentType<{ className?: string }>>> = {
+  daily: Newspaper,
+  regulatory: Landmark,
+  industry: Building2,
+  video: Clapperboard,
+  infographic: ImageIcon,
+};
 
 const keyOf = (cat: InsightCategory, sub: string) => `${cat}|${sub}`;
 const skeletonKind = (view: InsightView, sub: string): SkeletonKind => (view === "list" ? "list" : sub === "Shorts" ? "short" : "wide");
@@ -116,27 +131,8 @@ const EmptyState: React.FC<{
   action: string;
   onAction: () => void;
   tone?: "error";
-}> = ({ icon: Icon, title, text, action, onAction, tone }) => (
-  <div
-    className="pt-10 pb-6 px-6 flex flex-col items-center text-center animate-in fade-in duration-200"
-    role={tone === "error" ? "alert" : undefined}
-  >
-    <span
-      className={`w-12 h-12 rounded-full flex items-center justify-center ${tone === "error" ? "bg-[#FEF3F2] text-[#D92D20]" : "bg-mc-primary-tint text-mc-primary"}`}
-      aria-hidden="true"
-    >
-      <Icon className="w-6 h-6 stroke-[1.6]" />
-    </span>
-    <h3 className="mt-3 text-base font-semibold text-mc-ink">{title}</h3>
-    <p className="mt-1 max-w-[280px] text-sm leading-5 text-mc-muted">{text}</p>
-    <button
-      type="button"
-      onClick={onAction}
-      className="mt-4 h-11 px-5 rounded-xl border border-mc-primary bg-white text-sm font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-tint"
-    >
-      {action}
-    </button>
-  </div>
+}> = ({ icon, title, text, action, onAction, tone }) => (
+  <McEmptyState compact icon={icon} title={title} text={text} tone={tone ?? "brand"} action={{ label: action, onClick: onAction }} />
 );
 
 /**
@@ -274,6 +270,13 @@ export const McInsights: React.FC<{
     if (active && scroller.current)
       scroller.current.scrollTop = scrollPos.current;
   }, [active]);
+
+  // The indicator under the chosen tab (it slides between tabs)
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const tab = tabsRef.current?.querySelector<HTMLElement>(`[data-cat="${cat}"]`);
+    if (tab) setIndicator({ left: tab.offsetLeft + 12, width: tab.offsetWidth - 24 });
+  }, [cat, savedMode]);
 
   // Chosen tab scrolled into view
   useLayoutEffect(() => {
@@ -605,61 +608,64 @@ export const McInsights: React.FC<{
         </div>
 
         {/* Heading: scrolls away */}
-        <div ref={titleRef} className="px-4 pt-4 pb-2 bg-white">
-          <div className="flex items-center gap-1.5">
-            <h1 className="flex-1 text-xl leading-7 font-bold text-mc-ink">
-              MYCPE ONE Insights
-            </h1>
-            {/* Thumbnail (default) or list */}
-            <button
-              type="button"
-              onClick={() => setView((v) => (v === "thumb" ? "list" : "thumb"))}
-              aria-label={view === "thumb" ? "Show as list" : "Show as thumbnails"}
-              className="w-11 h-11 rounded-xl flex items-center justify-center text-mc-ink-2 cursor-pointer active:bg-mc-page"
-            >
-              {view === "thumb" ? (
-                <LayoutList className="w-[21px] h-[21px] stroke-[1.7]" aria-hidden="true" />
-              ) : (
-                <LayoutGrid className="w-[21px] h-[21px] stroke-[1.7]" aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => openSaved(!savedMode)}
-              aria-pressed={savedMode}
-              aria-label={`Bookmarks, ${savedCount} saved`}
-              className={`relative w-11 h-11 -mr-1.5 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${savedMode ? "bg-mc-primary-tint text-mc-primary" : "text-mc-ink-2 active:bg-mc-page"}`}
-            >
-              <Bookmark
-                className={`w-[22px] h-[22px] ${savedMode ? "fill-mc-primary" : "stroke-[1.7]"}`}
-                aria-hidden="true"
-              />
-              {savedCount > 0 && (
-                <span
-                  key={savedCount}
-                  className="absolute top-0.5 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-mc-primary text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-white animate-in zoom-in-75 duration-200"
-                >
-                  {savedCount}
-                </span>
-              )}
-            </button>
+        <div ref={titleRef} className="px-4 pt-4 pb-1 bg-white">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[22px] leading-7 font-bold text-mc-ink tracking-[-0.01em]">
+                MYCPE ONE <span className="text-mc-primary">Insights</span>
+              </h1>
+              <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">
+                Stay Ahead with the Latest News, Shorts &amp; Infographics
+              </p>
+            </div>
+            {/* View and Bookmarks, together in one pill */}
+            <div className="shrink-0 h-11 p-1 rounded-full bg-white border border-mc-line shadow-[0_1px_3px_rgba(16,24,40,0.06)] flex items-center">
+              <button
+                type="button"
+                onClick={() => setView((v) => (v === "thumb" ? "list" : "thumb"))}
+                aria-label={view === "thumb" ? "Show as list" : "Show as thumbnails"}
+                className="w-9 h-9 rounded-full flex items-center justify-center text-mc-text cursor-pointer active:bg-mc-page"
+              >
+                {view === "thumb" ? (
+                  <LayoutList className="w-[19px] h-[19px] stroke-[1.8]" aria-hidden="true" />
+                ) : (
+                  <LayoutGrid className="w-[19px] h-[19px] stroke-[1.8]" aria-hidden="true" />
+                )}
+              </button>
+              <span className="w-px h-5 bg-mc-line" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => openSaved(!savedMode)}
+                aria-pressed={savedMode}
+                aria-label={`Bookmarks, ${savedCount} saved`}
+                className={`relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${savedMode ? "bg-mc-primary text-white" : "text-mc-text active:bg-mc-page"}`}
+              >
+                <Bookmark className={`w-[19px] h-[19px] ${savedMode ? "fill-white" : "stroke-[1.8]"}`} aria-hidden="true" />
+                {savedCount > 0 && !savedMode && (
+                  <span
+                    key={savedCount}
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-mc-primary text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-white animate-in zoom-in-75 duration-200"
+                  >
+                    {savedCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">
-            Stay Ahead with the Latest News, Shorts &amp; Infographics
-          </p>
         </div>
 
         {/* Categories and filters: stay on top while the feed scrolls */}
-        <div className="sticky top-0 z-10 bg-white border-b border-mc-line">
+        <div className="sticky top-0 z-10 bg-white rounded-b-[20px] shadow-[0_8px_16px_-12px_rgba(16,24,40,0.22)]">
           {!savedMode && (
             <div
               ref={tabsRef}
               role="tablist"
               aria-label="Insights categories"
-              className="px-2 flex overflow-x-auto overscroll-x-contain no-scrollbar"
+              className="relative px-2 flex overflow-x-auto overscroll-x-contain no-scrollbar"
             >
               {CATEGORIES.filter((c) => c.id !== "all").map((c) => {
                 const on = c.id === activeCat;
+                const Icon = TAB_ICON[c.id];
                 return (
                   <button
                     key={c.id}
@@ -668,42 +674,43 @@ export const McInsights: React.FC<{
                     role="tab"
                     aria-selected={on}
                     onClick={() => pickCategory(c.id)}
-                    className={`relative shrink-0 h-11 px-3 text-sm whitespace-nowrap cursor-pointer transition-colors ${on ? "font-semibold text-mc-primary" : "font-medium text-mc-muted active:text-mc-ink-2"}`}
+                    className={`relative shrink-0 h-12 px-3 flex items-center gap-1.5 text-sm whitespace-nowrap cursor-pointer transition-colors ${on ? "font-semibold text-mc-primary" : "font-medium text-mc-muted active:text-mc-ink-2"}`}
                   >
+                    {Icon && <Icon className={`w-4 h-4 transition-transform ${on ? "scale-110" : ""}`} aria-hidden="true" />}
                     {c.label}
-                    <span
-                      className={`absolute left-3 right-3 bottom-0 h-[3px] rounded-t-full bg-mc-primary transition-transform duration-200 origin-center ${on ? "scale-x-100" : "scale-x-0"}`}
-                      aria-hidden="true"
-                    />
                   </button>
                 );
               })}
+              {/* Slides to the chosen tab */}
+              <span
+                className="absolute bottom-0 h-[3px] rounded-t-full bg-linear-to-r from-[#8B7CF6] to-mc-primary transition-[left,width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+                style={{ left: indicator.left, width: indicator.width }}
+                aria-hidden="true"
+              />
             </div>
           )}
           {chips && (
             <div
               role="radiogroup"
               aria-label={savedMode ? "Bookmark categories" : "Filter"}
-              className={`px-4 py-2 flex gap-2 overflow-x-auto overscroll-x-contain no-scrollbar bg-[#FCFCFD] ${savedMode ? "" : "border-t border-mc-line"}`}
+              className={`px-4 ${savedMode ? "pt-1.5" : "pt-3.5"} pb-3 flex gap-2 overflow-x-auto overscroll-x-contain no-scrollbar bg-white rounded-b-[20px]`}
             >
-              {chips.map(({ key, label, on, pick }) => {
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={pick}
-                    className={`shrink-0 h-8 px-3 rounded-full border text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
-                      on
-                        ? "bg-mc-primary-tint border-mc-primary-soft text-mc-indigo font-semibold"
-                        : "bg-white border-mc-line-strong text-mc-ink-2 font-medium active:bg-mc-page"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+              {chips.map(({ key, label, on, pick }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={pick}
+                  className={`shrink-0 h-8 px-3.5 rounded-full text-[13px] whitespace-nowrap cursor-pointer transition-all duration-200 ${
+                    on
+                      ? "bg-mc-primary text-white font-semibold shadow-[0_4px_10px_-4px_rgba(113,98,234,0.6)]"
+                      : "bg-[#F4F3FA] text-mc-text font-medium active:bg-mc-primary-tint"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           )}
         </div>
