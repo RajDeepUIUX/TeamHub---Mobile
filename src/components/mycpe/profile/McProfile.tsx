@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, CircleHelp, Download, FileText, GraduationCap, Info, Settings, X } from 'lucide-react';
-import { AppTourIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, LogoutIcon, NoLicenseIcon, PreferenceIcon } from '../common/McIcons';
+import { AppTourIcon, AskAiIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, LogoutIcon, NoLicenseIcon, PreferenceIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
 import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
 import { ComplianceReport, needsLicense, PENDING_DOT } from './complianceData';
@@ -194,6 +194,13 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
 
     <div className="flex-1 min-h-0 mt-2 overflow-y-auto no-scrollbar px-4 pt-4 space-y-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
       <McAppUpdate />
+      {/* Ask AI, flagged as new */}
+      <button type="button" onClick={() => onOpen('Ask AI')} className="w-full min-h-[56px] px-4 py-3 rounded-[20px] bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page">
+        <AskAiIcon className="w-5 h-5 shrink-0 text-mc-primary" accent="#fff" />
+        <span className="flex-1 min-w-0 text-base font-medium text-mc-text truncate">Ask AI</span>
+        <span className="h-6 px-2 rounded-md bg-linear-to-r from-[#8B7CF6] to-mc-primary text-[11px] font-bold tracking-wide text-white flex items-center">NEW</span>
+        <ChevronRight className="w-6 h-6 -mr-1 stroke-[1.5] text-mc-muted shrink-0" aria-hidden="true" />
+      </button>
       {qualifications.length > 0 && <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />}
       {GROUPS.map((g) => (
         <section key={g.title} className="rounded-[28px] bg-white overflow-hidden">

@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
-import { McPageHeader } from '../common/McPage';
+import { McHeaderAction, McPageHeader } from '../common/McPage';
 import { McEmptyState } from '../common/McEmptyState';
 import { McDateSheet, McPickField, McSheetHandle, McSheetHeader, McSingleSheet, McTextField } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
@@ -158,10 +158,7 @@ export const McTicketList: React.FC<{ tickets: Ticket[]; onBack: () => void; onC
         title="My Tickets"
         onBack={onBack}
         action={
-          <button type="button" onClick={onCreate} className="h-10 px-2 flex items-center gap-1 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70">
-            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
-            Create
-          </button>
+          <McHeaderAction label="Create" onClick={onCreate} />
         }
       />
       <div className="shrink-0 bg-white px-4 pt-2 pb-3 border-b border-mc-line">

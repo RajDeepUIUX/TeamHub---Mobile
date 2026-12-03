@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, FileText, Mail, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { CertificateIcon, NoCertificatesArt } from '../common/McIcons';
-import { McPageHeader } from '../common/McPage';
+import { McHeaderAction, McPageHeader } from '../common/McPage';
 import { BottomSheet } from '../../common/BottomSheet';
 import { plural } from '../certificates/certModel';
 import { CertificateViewer } from '../certificates/CertificateViewer';
@@ -51,10 +51,7 @@ export const McCreditCertificates: React.FC<Props> = (p) => {
         onBack={p.onBack}
         action={
           listed && (
-            <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className="h-12 px-2 flex items-center gap-1 text-[15px] font-semibold text-mc-primary cursor-pointer active:opacity-70">
-              <Plus className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
-              Add
-            </button>
+            <McHeaderAction label="Add" haspopup onClick={() => setAdding(true)} />
           )
         }
       />

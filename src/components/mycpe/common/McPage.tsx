@@ -1,14 +1,29 @@
 import React, { useRef } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
+
+/** The page's main action in the header (Add, Create): a simple purple link, medium weight. Every page header uses this one */
+export const McHeaderAction: React.FC<{ label: string; onClick: () => void; icon?: React.ComponentType<{ className?: string }>; haspopup?: boolean }> = ({ label, onClick, icon: Icon = Plus, haspopup }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-haspopup={haspopup ? 'dialog' : undefined}
+    className="h-10 px-2 flex items-center gap-1 text-[15px] font-medium text-mc-primary cursor-pointer active:opacity-60"
+  >
+    <Icon className="w-[18px] h-[18px] stroke-[2]" aria-hidden="true" />
+    {label}
+  </button>
+);
 
 /** White header with a back arrow, a centred title and an optional action on the right */
 export const McPageHeader: React.FC<{ title: string; onBack: () => void; action?: React.ReactNode }> = ({ title, onBack, action }) => (
   <header className="shrink-0 bg-white" style={{ paddingTop: 'var(--safe-top)' }}>
     <div className="relative h-[54px] flex items-center px-4">
-      <button type="button" onClick={onBack} className="-ml-3 w-12 h-12 flex items-center justify-center text-mc-text cursor-pointer" aria-label="Back">
-        <ChevronLeft className="w-6 h-6 stroke-[1.4]" />
+      {/* Back: a round button, so it doesn't read as part of the title */}
+      <button type="button" onClick={onBack} className="-ml-1 w-9 h-9 rounded-full bg-mc-page flex items-center justify-center text-mc-ink-2 cursor-pointer active:bg-mc-line" aria-label="Back">
+        <ChevronLeft className="w-5 h-5 stroke-[2]" />
       </button>
-      <h1 className={`absolute ${action ? "inset-x-20" : "inset-x-14"} text-center text-base font-medium text-mc-ink-2 truncate pointer-events-none`}>{title}</h1>
+      {/* The module's name: the heading of the page */}
+      <h1 className={`absolute ${action ? "inset-x-24" : "inset-x-14"} text-center text-[17px] font-semibold text-mc-ink truncate pointer-events-none`}>{title}</h1>
       {action && <div className="ml-auto -mr-2 relative">{action}</div>}
     </div>
   </header>

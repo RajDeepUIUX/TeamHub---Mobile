@@ -1,14 +1,8 @@
 // MyCPE: text and lists exactly as in the mobile designs
-import { readSession, writeSession } from '../../../utils/studioSession';
 
 export const MYCPE_VERSION = '0.2.2';
-/** The newest release in the stores; Profile offers it until it's installed */
+/** The newest release in the stores, shown on Profile's "App update available" */
 export const MYCPE_LATEST_VERSION = '0.3.0';
-const UPDATED_KEY = 'mc.app.updated';
-export const updateAvailable = () => !readSession<boolean>(UPDATED_KEY);
-export const markUpdated = () => writeSession(UPDATED_KEY, true);
-/** What's installed now: the splash shows it */
-export const installedVersion = () => (updateAvailable() ? MYCPE_VERSION : MYCPE_LATEST_VERSION);
 
 /* -------------------------------- Onboarding -------------------------------- */
 

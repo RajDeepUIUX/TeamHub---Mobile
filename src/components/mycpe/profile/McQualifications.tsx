@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { todayIso } from "../../common/DateWheelSheet";
 import { BottomSheet } from "../../common/BottomSheet";
-import { McPageHeader } from "../common/McPage";
+import { McHeaderAction, McPageHeader } from "../common/McPage";
 import { McEmptyState } from "../common/McEmptyState";
 import { McSheetHandle } from "../certificates/McFormControls";
 import { McToast, McToastData } from "./CertificateSheets";
@@ -250,14 +250,7 @@ export const McQualifications: React.FC<{
         title="Qualification"
         onBack={onBack}
         action={
-          <button
-            type="button"
-            onClick={() => setForm({ editing: null })}
-            className="h-10 px-2 flex items-center gap-1 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70"
-          >
-            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
-            Add
-          </button>
+          <McHeaderAction label="Add" onClick={() => setForm({ editing: null })} />
         }
       />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-8">

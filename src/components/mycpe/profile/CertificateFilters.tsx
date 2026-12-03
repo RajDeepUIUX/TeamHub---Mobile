@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { CalendarDays, Check, Search, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronRight, Search } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { formatDate, today } from '../certificates/certModel';
-import { McDateSheet, McErrorText, McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
+import { McDateSheet, McErrorText, McSheetHandle } from '../certificates/McFormControls';
 import { CertSource, CertStatus, CreditCertificate, qualificationTotals, SOURCE_LABEL, STATUS_LABEL } from './creditData';
 
 /* ------------------------------------ Model ------------------------------------ */
@@ -96,10 +96,27 @@ export const filterCount = (f: Filters) => appliedChips(f).length;
 interface Option {
   id: string;
   label: string;
+  /** Certificates with it; -1 when it doesn't apply (time periods) */
   count: number;
 }
 
-/** Picked here, applied with Show; the count follows what's picked */
+type SectionKey = 'status' | 'source' | 'period' | 'qualifications' | 'delivery' | 'credits' | 'subjects';
+
+interface Section {
+  key: SectionKey;
+  label: string;
+  multi: boolean;
+  /** Long lists get a search box */
+  search?: boolean;
+  options: Option[];
+  /** What's chosen, as option ids ([] = nothing narrowed) */
+  value: (f: Filters) => string[];
+  set: (f: Filters, ids: string[]) => Filters;
+}
+
+const labelsOf = (s: Section, f: Filters) => s.value(f).map((id) => (s.key === 'period' && id === 'custom' ? rangeLabel(f) : (s.options.find((o) => o.id === id)?.label ?? id)));
+
+/** Same pattern as the Library's Filter: one row per filter with what's chosen; each opens its own sheet. Applied with Apply Filter */
 export const FilterSheet: React.FC<{
   open: boolean;
   value: Filters;
@@ -108,300 +125,271 @@ export const FilterSheet: React.FC<{
   query: string;
   onApply: (f: Filters) => void;
   onClose: () => void;
-}> = ({ open, value, certificates, query, onApply, onClose }) => {
+}> = ({ open, value, certificates, onApply, onClose }) => {
   const [draft, setDraft] = useState<Filters>(value);
-  const [find, setFind] = useState('');
-  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
-  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<SectionKey | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setDraft(value);
-      setFind('');
-      setRangeError(null);
+      setEditing(null);
     }
   }
 
-  const count = (test: (c: CreditCertificate) => boolean) => certificates.filter(test).length;
-  const options = useMemo(() => {
+  const sections: Section[] = useMemo(() => {
+    const count = (test: (c: CreditCertificate) => boolean) => certificates.filter(test).length;
     const quals = [...new Set(certificates.flatMap(qualsOf))].sort();
     const subjects = [...new Set(certificates.flatMap(subjectsOf))].sort();
     const deliveries = [...new Set([...BASE_DELIVERY, ...certificates.map((c) => c.delivery).filter(Boolean)])];
-    return {
-      status: (['evaluation', 'completed'] as CertStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count((c) => c.status === s) })),
-      source: [
-        { id: 'all', label: 'All Sources', count: certificates.length },
-        ...(['mycpe', 'firm', 'imported'] as CertSource[]).map((s) => ({ id: s, label: SOURCE_LABEL[s], count: count((c) => c.source === s) })),
-      ],
-      period: PERIODS.map((p) => ({ id: p.id, label: p.label, count: -1 })),
-      quals: quals.map((q) => ({ id: q, label: q, count: count((c) => qualsOf(c).includes(q)) })),
-      delivery: deliveries.map((d) => ({ id: d, label: d, count: count((c) => c.delivery === d) })),
-      credits: [
-        { id: 'all', label: 'All Credits', count: certificates.length },
-        ...RANGES.map((r) => ({ id: r.id, label: r.label, count: count((c) => creditValues(c).some(r.test)) })),
-      ],
-      subjects: subjects.map((s) => ({ id: s, label: s, count: count((c) => subjectsOf(c).includes(s)) })),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [certificates]);
-
-  const shown = certificates.filter((c) => matchesQuery(c, query) && matches(c, draft)).length;
-  const toggle = <K extends 'status' | 'qualifications' | 'credits' | 'subjects'>(key: K, id: string) =>
-    setDraft((d) => ({ ...d, [key]: (d[key] as string[]).includes(id) ? (d[key] as string[]).filter((x) => x !== id) : [...(d[key] as string[]), id] }));
-
-  const term = find.trim().toLowerCase();
-  /** Options left by the filter search and Hide Null Data (none of the certificates has it; a selected one stays); a section whose name matches keeps them all */
-  const visible = (label: string, list: Option[], selected: string[] = []) => {
-    const byName = !term || label.toLowerCase().includes(term);
-    return list.filter((o) => (byName || o.label.toLowerCase().includes(term)) && (!draft.hideNull || o.count !== 0 || selected.includes(o.id)));
-  };
-
-  const apply = () => {
-    if (draft.period === 'custom' && draft.from && draft.to && draft.to < draft.from) return setRangeError("End date can't be before the start date.");
-    onApply(draft.period === 'custom' && !draft.from && !draft.to ? { ...draft, period: 'all' } : draft);
-  };
-
-  const sections = [
-    { label: 'Status', multi: true, list: visible('Status', options.status, draft.status), selected: draft.status, onToggle: (id: string) => toggle('status', id) },
-    {
-      label: 'Certificate Source',
-      rows: true,
-      list: visible('Certificate Source', options.source, [draft.source]),
-      selected: [draft.source],
-      onToggle: (id: string) => setDraft((d) => ({ ...d, source: id as Filters['source'] })),
-    },
-    {
-      label: 'Date of Completion',
-      list: visible('Date of Completion', options.period),
-      selected: [draft.period],
-      onToggle: (id: string) => {
-        setRangeError(null);
-        setDraft((d) => ({ ...d, period: id as PeriodId }));
+    return [
+      {
+        key: 'status',
+        label: 'Status',
+        multi: true,
+        options: (['evaluation', 'completed'] as CertStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count((c) => c.status === s) })),
+        value: (f) => f.status,
+        set: (f, ids) => ({ ...f, status: ids as CertStatus[] }),
       },
-    },
-    { label: 'Qualification', multi: true, list: visible('Qualification', options.quals, draft.qualifications), selected: draft.qualifications, onToggle: (id: string) => toggle('qualifications', id), long: true },
-    {
-      label: 'Method of Delivery',
-      rows: true,
-      list: visible('Method of Delivery', options.delivery, draft.delivery ? [draft.delivery] : []),
-      selected: draft.delivery ? [draft.delivery] : [],
-      onToggle: (id: string) => setDraft((d) => ({ ...d, delivery: d.delivery === id ? null : id })),
-    },
-    {
-      label: 'Credits',
-      multi: true,
-      list: visible('Credits', options.credits, draft.credits.length ? draft.credits : ['all']),
-      selected: draft.credits.length ? draft.credits : ['all'],
-      onToggle: (id: string) => (id === 'all' ? setDraft((d) => ({ ...d, credits: [] })) : toggle('credits', id)),
-    },
-    { label: 'Subject Area', multi: true, list: visible('Subject Area', options.subjects, draft.subjects), selected: draft.subjects, onToggle: (id: string) => toggle('subjects', id), long: true },
-  ];
-  const nothing = sections.every((s) => !s.list.length);
+      {
+        key: 'source',
+        label: 'Certificate Source',
+        multi: false,
+        options: (['mycpe', 'firm', 'imported'] as CertSource[]).map((s) => ({ id: s, label: SOURCE_LABEL[s], count: count((c) => c.source === s) })),
+        value: (f) => (f.source === 'all' ? [] : [f.source]),
+        set: (f, ids) => ({ ...f, source: (ids[0] as CertSource) ?? 'all' }),
+      },
+      {
+        key: 'period',
+        label: 'Date of Completion',
+        multi: false,
+        options: PERIODS.filter((p) => p.id !== 'all').map((p) => ({ id: p.id, label: p.label, count: -1 })),
+        value: (f) => (f.period === 'all' ? [] : [f.period]),
+        set: (f, ids) => ({ ...f, period: (ids[0] as PeriodId) ?? 'all', ...(ids[0] === 'custom' ? {} : { from: '', to: '' }) }),
+      },
+      {
+        key: 'qualifications',
+        label: 'Qualification',
+        multi: true,
+        search: true,
+        options: quals.map((q) => ({ id: q, label: q, count: count((c) => qualsOf(c).includes(q)) })),
+        value: (f) => f.qualifications,
+        set: (f, ids) => ({ ...f, qualifications: ids }),
+      },
+      {
+        key: 'delivery',
+        label: 'Method of Delivery',
+        multi: false,
+        options: deliveries.map((d) => ({ id: d, label: d, count: count((c) => c.delivery === d) })),
+        value: (f) => (f.delivery ? [f.delivery] : []),
+        set: (f, ids) => ({ ...f, delivery: ids[0] ?? null }),
+      },
+      {
+        key: 'credits',
+        label: 'Credits',
+        multi: true,
+        options: RANGES.map((r) => ({ id: r.id, label: r.label, count: count((c) => creditValues(c).some(r.test)) })),
+        value: (f) => f.credits,
+        set: (f, ids) => ({ ...f, credits: ids }),
+      },
+      {
+        key: 'subjects',
+        label: 'Subject Area',
+        multi: true,
+        search: true,
+        options: subjects.map((s) => ({ id: s, label: s, count: count((c) => subjectsOf(c).includes(s)) })),
+        value: (f) => f.subjects,
+        set: (f, ids) => ({ ...f, subjects: ids }),
+      },
+    ];
+  }, [certificates]);
+  const section = sections.find((s) => s.key === editing) ?? null;
 
   return (
     <>
-      <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[92%]" className="font-mc text-mc-ink">
+      <BottomSheet isOpen={open && !editing} onClose={onClose} maxHeight="max-h-[88%]" className="font-mc text-mc-ink">
         <McSheetHandle />
-        <McSheetHeader title="Filters" onClose={onClose} />
-        <div className="shrink-0 px-4 pb-3 border-b border-mc-line space-y-2.5">
-          <label className="h-11 px-3 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2 focus-within:border-mc-primary">
-            <Search className="w-[18px] h-[18px] shrink-0 text-mc-muted" aria-hidden="true" />
-            <input
-              type="search"
-              value={find}
-              onChange={(e) => setFind(e.target.value)}
-              placeholder="Find a filter, e.g. CPA, Taxes"
-              aria-label="Find a filter"
-              className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-mc-ink placeholder:text-mc-muted [&::-webkit-search-cancel-button]:hidden select-text"
-            />
-            {find && (
-              <button type="button" onClick={() => setFind('')} className="-mr-2 w-9 h-9 flex items-center justify-center text-mc-muted cursor-pointer" aria-label="Clear filter search">
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </label>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={draft.hideNull}
-            onClick={() => setDraft((d) => ({ ...d, hideNull: !d.hideNull }))}
-            className="w-full min-h-9 flex items-center justify-between gap-3 text-left text-sm font-medium text-mc-ink-2 cursor-pointer"
-          >
-            Hide Null Data
-            <span className={`relative w-10 h-6 rounded-full transition-colors ${draft.hideNull ? 'bg-mc-primary' : 'bg-mc-line-strong'}`} aria-hidden="true">
-              <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-[left] ${draft.hideNull ? 'left-[18px]' : 'left-0.5'}`} />
-            </span>
+        <div className="relative h-14 px-2 flex items-center justify-between shrink-0">
+          <button type="button" onClick={onClose} className="w-11 h-11 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back">
+            <ArrowLeft className="w-5 h-5" />
           </button>
-        </div>
-        <div className="min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-5 space-y-6">
-          {nothing && <p className="py-6 text-center text-sm text-mc-muted">No filters match “{find.trim()}”.</p>}
-          {sections.map((s) =>
-            s.list.length ? (
-              <ChipGroup key={s.label} label={s.label} multi={Boolean(s.multi)} rows={Boolean(s.rows)} items={s.list} selected={s.selected} onToggle={s.onToggle} long={s.long && !term}>
-                {s.label === 'Date of Completion' && draft.period === 'custom' && (
-                  <div className="mt-2.5">
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {(['from', 'to'] as const).map((k) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setPicking(k)}
-                          className={`min-h-12 px-3 rounded-xl border bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page ${rangeError ? 'border-mc-error' : 'border-mc-line-strong'}`}
-                        >
-                          <span className="flex-1 min-w-0">
-                            <span className="block text-[11px] leading-4 text-mc-muted">{k === 'from' ? 'Start Date' : 'End Date'}</span>
-                            <span className={`block text-sm leading-5 ${draft[k] ? 'text-mc-ink-2 font-medium' : 'text-[#98A2B3]'}`}>{draft[k] ? formatDate(draft[k]) : 'Select date'}</span>
-                          </span>
-                          <CalendarDays className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />
-                        </button>
-                      ))}
-                    </div>
-                    <McErrorText message={rangeError ?? undefined} />
-                  </div>
-                )}
-              </ChipGroup>
-            ) : null
-          )}
-        </div>
-        <div data-toast-dock className="shrink-0 px-4 pt-3 flex gap-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <button
-            type="button"
-            onClick={() => {
-              setRangeError(null);
-              setDraft({ ...NO_FILTERS, hideNull: draft.hideNull });
-            }}
-            disabled={filterCount(draft) === 0}
-            className="w-[38%] h-12 rounded-xl border border-mc-line-strong text-[15px] font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page disabled:text-mc-muted disabled:cursor-default"
-          >
+          <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">Filter</h2>
+          <button type="button" onClick={() => setDraft({ ...NO_FILTERS, hideNull: draft.hideNull })} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
             Reset
           </button>
-          <button type="button" onClick={apply} className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold cursor-pointer active:opacity-90">
-            Show {shown} {shown === 1 ? 'Certificate' : 'Certificates'}
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-2 space-y-3">
+          {sections.map((s) => {
+            const v = labelsOf(s, draft);
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setEditing(s.key)}
+                className={`w-full min-h-[64px] py-3 px-4 rounded-2xl border bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page transition-colors ${v.length ? 'border-[#C4BBFB]' : 'border-[#E4E7EC]'}`}
+              >
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-semibold text-mc-ink-2">{s.label}</span>
+                  {v.length > 0 && <span className="mt-0.5 block text-sm leading-5 font-medium text-mc-primary">{v.join(', ')}</span>}
+                </span>
+                {v.length > 1 && <span className="h-6 min-w-6 px-1.5 rounded-full bg-mc-primary-tint text-xs font-bold text-mc-primary flex items-center justify-center">{v.length}</span>}
+                <ChevronRight className="w-5 h-5 text-mc-ink-2" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+        <div data-toast-dock className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <button type="button" onClick={() => onApply(draft)} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+            Apply Filter
           </button>
         </div>
       </BottomSheet>
-      <McDateSheet
-        isOpen={picking !== null}
-        value={picking ? draft[picking] : ''}
-        onClose={() => setPicking(null)}
-        onApply={(iso) => {
-          if (picking) setDraft((d) => ({ ...d, [picking]: iso }));
-          setRangeError(null);
-          setPicking(null);
+
+      <OptionSheet
+        section={section}
+        draft={draft}
+        onClose={() => setEditing(null)}
+        onApply={(f) => {
+          setDraft(f);
+          setEditing(null);
         }}
       />
     </>
   );
 };
 
-const LONG = 6;
-
-/** Selected: centred dot drawn as the fill inside an inset white ring */
-const Radio: React.FC<{ on: boolean }> = ({ on }) => (
-  <span
-    className={`w-[18px] h-[18px] shrink-0 rounded-full border-[1.5px] ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3.5px_#fff]' : 'border-[#C5CAD3] bg-white'}`}
-    aria-hidden="true"
-  />
-);
-
-const ChipGroup: React.FC<{
-  label: string;
-  /** Select any or select one */
-  multi: boolean;
-  /** Long labels: one option per row in a list instead of pills */
-  rows?: boolean;
-  items: Option[];
-  selected: string[];
-  onToggle: (id: string) => void;
-  /** Many options: searchable, a few shown and the rest on request */
-  long?: boolean;
-  children?: React.ReactNode;
-}> = ({ label, multi, rows, items, selected, onToggle, long, children }) => {
-  const [all, setAll] = useState(false);
+/** One filter's options (checkboxes or radios, with how many certificates have each), applied back to the Filter sheet */
+const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: () => void; onApply: (f: Filters) => void }> = ({ section, draft, onClose, onApply }) => {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [range, setRange] = useState({ from: '', to: '' });
   const [find, setFind] = useState('');
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [shownFor, setShownFor] = useState<SectionKey | null>(null);
+  if ((section?.key ?? null) !== shownFor) {
+    setShownFor(section?.key ?? null);
+    if (section) {
+      setPicked(section.value(draft));
+      setRange({ from: draft.from, to: draft.to });
+      setFind('');
+      setRangeError(null);
+    }
+  }
   const term = find.trim().toLowerCase();
-  const found = term ? items.filter((x) => x.label.toLowerCase().includes(term)) : items;
-  // Selected ones are always in view
-  const list = long && !all && !term && found.length > LONG + 1 ? [...found.slice(0, LONG), ...found.slice(LONG).filter((x) => selected.includes(x.id))] : found;
-  const hidden = found.length - list.length;
-  const role = multi ? 'checkbox' : 'radio';
+  const list = section ? section.options.filter((o) => o.label.toLowerCase().includes(term)) : [];
+  const toggle = (id: string) => {
+    setRangeError(null);
+    setPicked((p) => (section?.multi ? (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]) : p[0] === id ? [] : [id]));
+  };
+  const custom = section?.key === 'period' && picked[0] === 'custom';
+  const apply = () => {
+    if (!section) return;
+    if (custom) {
+      if (range.from && range.to && range.to < range.from) return setRangeError("End date can't be before the start date.");
+      // No dates picked: nothing narrowed
+      if (!range.from && !range.to) return onApply({ ...draft, period: 'all', from: '', to: '' });
+      return onApply({ ...draft, period: 'custom', ...range });
+    }
+    onApply(section.set(draft, picked));
+  };
 
   return (
-    <fieldset>
-      <legend className="sr-only">{label}</legend>
-      <div className="mb-2.5 flex items-center justify-between gap-2" aria-hidden="true">
-        <span className="text-[15px] leading-5 font-semibold text-mc-ink-2">{label}</span>
-        <span className="text-xs font-medium text-mc-muted">{multi ? 'Select any' : 'Select one'}</span>
-      </div>
-      {long && items.length > LONG + 1 && (
-        <label className="mb-2.5 h-10 px-3 rounded-xl bg-mc-page flex items-center gap-2 focus-within:ring-2 focus-within:ring-mc-primary-soft">
-          <Search className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />
-          <input
-            type="search"
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-            placeholder={label === 'Subject Area' ? 'Search subject areas' : 'Search qualifications'}
-            aria-label={`Search ${label}`}
-            className="flex-1 min-w-0 bg-transparent outline-none text-sm text-mc-ink placeholder:text-mc-muted [&::-webkit-search-cancel-button]:hidden select-text"
-          />
-        </label>
-      )}
-
-      {rows ? (
-        <div className="rounded-xl border border-mc-line overflow-hidden divide-y divide-mc-line">
-          {list.map((x) => {
-            const on = selected.includes(x.id);
-            return (
-              <button
-                key={x.id}
-                type="button"
-                role={role}
-                aria-checked={on}
-                onClick={() => onToggle(x.id)}
-                className={`w-full min-h-11 px-3.5 py-2.5 flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint' : 'bg-white active:bg-mc-page'}`}
-              >
-                <Radio on={on} />
-                <span className={`flex-1 min-w-0 text-sm leading-5 ${on ? 'font-semibold text-mc-primary' : 'text-mc-ink-2'}`}>{x.label}</span>
-                {x.count >= 0 && <span className={`text-[13px] tabular-nums ${on ? 'font-semibold text-mc-primary' : 'text-mc-muted'}`}>{x.count}</span>}
+    <>
+      <BottomSheet isOpen={section !== null} onClose={onClose} maxHeight="max-h-[86%]" className="font-mc text-mc-ink">
+        <McSheetHandle />
+        {section && (
+          <>
+            <div className="relative h-14 px-2 flex items-center justify-between shrink-0">
+              <button type="button" onClick={onClose} className="w-11 h-11 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back">
+                <ArrowLeft className="w-5 h-5" />
               </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {list.map((x) => {
-            const on = selected.includes(x.id);
-            return (
+              <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none truncate">{section.label}</h2>
               <button
-                key={x.id}
                 type="button"
-                role={role}
-                aria-checked={on}
-                onClick={() => onToggle(x.id)}
-                className={`min-h-9 px-3.5 py-1.5 rounded-full border flex items-center gap-1.5 text-[13px] leading-[18px] font-medium cursor-pointer transition-colors ${
-                  on ? 'border-mc-primary bg-mc-primary-tint text-mc-primary' : 'border-mc-line-strong bg-white text-mc-ink-2 active:bg-mc-page'
-                }`}
+                onClick={() => {
+                  setPicked([]);
+                  setRange({ from: '', to: '' });
+                  setRangeError(null);
+                }}
+                className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer"
               >
-                {on && <Check className="w-3.5 h-3.5 -ml-0.5 stroke-[2.6]" aria-hidden="true" />}
-                {x.label}
-                {x.count >= 0 && (
-                  <span className={`min-w-5 h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold tabular-nums ${on ? 'bg-mc-primary text-white' : 'bg-mc-page text-mc-muted'}`}>
-                    {x.count}
-                  </span>
-                )}
+                Reset
               </button>
-            );
-          })}
-        </div>
-      )}
-      {hidden > 0 && (
-        <button type="button" onClick={() => setAll(true)} className="mt-1.5 min-h-9 text-[13px] font-semibold text-mc-primary cursor-pointer">
-          Show {hidden} more
-        </button>
-      )}
-      {term && !found.length && <p className="py-1 text-[13px] text-mc-muted">No matches.</p>}
-      {children}
-    </fieldset>
+            </div>
+            {section.search && (
+              <div className="px-4 pb-2 shrink-0">
+                <label className="h-11 px-3 rounded-xl border border-mc-line-strong flex items-center gap-2 focus-within:border-mc-primary">
+                  <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search" aria-label={`Search ${section.label}`} className="flex-1 min-w-0 bg-transparent text-sm text-mc-ink placeholder:text-[#98A2B3] outline-hidden select-text" />
+                  <Search className="w-[18px] h-[18px] text-mc-muted" aria-hidden="true" />
+                </label>
+              </div>
+            )}
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-1 space-y-2" role={section.multi ? 'group' : 'radiogroup'} aria-label={section.label}>
+              {list.map((o) => {
+                const on = picked.includes(o.id);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role={section.multi ? 'checkbox' : 'radio'}
+                    aria-checked={on}
+                    onClick={() => toggle(o.id)}
+                    className={`w-full min-h-12 px-3.5 py-2.5 rounded-xl border flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint border-[#C4BBFB]' : 'bg-white border-mc-line active:bg-mc-page'}`}
+                  >
+                    {section.multi ? (
+                      <span className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center ${on ? 'bg-mc-primary border-mc-primary' : 'border-mc-line-strong'}`} aria-hidden="true">
+                        {on && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                      </span>
+                    ) : (
+                      <span className={`w-5 h-5 shrink-0 rounded-full border-2 ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-mc-line-strong'}`} aria-hidden="true" />
+                    )}
+                    <span className={`flex-1 text-[15px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o.label}</span>
+                    {o.count >= 0 && <span className={`text-[13px] tabular-nums ${on ? 'font-semibold text-mc-primary' : 'text-mc-muted'}`}>{o.count}</span>}
+                  </button>
+                );
+              })}
+              {!list.length && <p className="py-8 text-center text-sm text-mc-muted">No results found</p>}
+              {/* Custom Range: its two dates */}
+              {custom && (
+                <div className="pt-1">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(['from', 'to'] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setPicking(k)}
+                        className={`min-h-12 px-3 rounded-xl border bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page ${rangeError ? 'border-mc-error' : 'border-mc-line-strong'}`}
+                      >
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[11px] leading-4 text-mc-muted">{k === 'from' ? 'Start Date' : 'End Date'}</span>
+                          <span className={`block text-sm leading-5 ${range[k] ? 'text-mc-ink-2 font-medium' : 'text-[#98A2B3]'}`}>{range[k] ? formatDate(range[k]) : 'Select date'}</span>
+                        </span>
+                        <CalendarDays className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                  <McErrorText message={rangeError ?? undefined} />
+                </div>
+              )}
+            </div>
+            <div className="shrink-0 px-4 pt-3 pb-6">
+              <button type="button" onClick={apply} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+                Apply {section.label}
+              </button>
+            </div>
+          </>
+        )}
+      </BottomSheet>
+      <McDateSheet
+        isOpen={picking !== null}
+        value={picking ? range[picking] : ''}
+        onClose={() => setPicking(null)}
+        onApply={(iso) => {
+          if (picking) setRange((r) => ({ ...r, [picking]: iso }));
+          setRangeError(null);
+          setPicking(null);
+        }}
+      />
+    </>
   );
 };

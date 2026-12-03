@@ -26,7 +26,7 @@ import { InsightReels } from '../insights/InsightReels';
 import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
-import { EMPTY_FILTERS, LibraryFilters, McLibrary } from './McLibrary';
+import { DEFAULT_LIBRARY_FILTERS, LibraryFilters, McLibrary } from './McLibrary';
 import { McMyCourses } from './McMyCourses';
 import { ComplianceReport, complianceSeed, fromSetup } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
@@ -116,17 +116,17 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   // Learning Preferences: the topics followed (Home's Personalized section shows them)
   const [topics, setTopics] = useState<string[]>(() => home.setup?.topics ?? (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
   // Library: the filters picked (kept when switching tabs)
-  const [libraryFilters, setLibraryFilters] = useState<LibraryFilters>(EMPTY_FILTERS);
+  const [libraryFilters, setLibraryFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
+  // My Course: its own filters, kept the same way
+  const [myCourseFilters, setMyCourseFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
   // ...only while the session lasts: switching Subscriber / Non Subscriber or New Sign Up / Existing User counts as
   // logging out and back in, so Library starts fresh (a reload starts fresh anyway: nothing here is stored)
   const session = `${subscriber}|${Boolean(home.newAccount)}`;
   const [librarySession, setLibrarySession] = useState({ id: session, n: 0 });
-  // Library opens on the filter step until filters are chosen, once per session
-  const [libraryStarted, setLibraryStarted] = useState(false);
   if (librarySession.id !== session) {
     setLibrarySession((p) => ({ id: session, n: p.n + 1 }));
-    setLibraryFilters(EMPTY_FILTERS);
-    setLibraryStarted(false);
+    setLibraryFilters(DEFAULT_LIBRARY_FILTERS);
+    setMyCourseFilters(DEFAULT_LIBRARY_FILTERS);
   }
   // AI Assistant: kept here, so closing and reopening it keeps the conversation. A new account has no chats;
   // a returning one has its earlier chats (&aichats=0 in the URL: a returning account with none).
@@ -214,6 +214,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
       window.setTimeout(() => setTouring(true), 250);
     }
     else if (title === 'Add Compliance') push({ kind: 'compliance', add: true });
+    else if (title === 'Ask AI') push({ kind: 'assistant' });
     else push({ kind: 'pending', title });
   };
 
@@ -450,8 +451,11 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         ) : tab === 'Library' || tab === 'Insights' ? null : (
           // My Course: same app header as the other tabs
           <>
-            <McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />
             <McMyCourses
+              key={librarySession.n}
+              header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+              filters={myCourseFilters}
+              onFilters={setMyCourseFilters}
               newAccount={Boolean(home.newAccount)}
               bookmarks={bookmarks}
               onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
@@ -464,8 +468,6 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           <div className={tab === 'Library' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <McLibrary
               key={librarySession.n}
-              started={libraryStarted}
-              onStart={() => setLibraryStarted(true)}
               header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
               filters={libraryFilters}
               onFilters={setLibraryFilters}
