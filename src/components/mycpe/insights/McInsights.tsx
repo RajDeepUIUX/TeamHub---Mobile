@@ -36,6 +36,7 @@ import {
   InsightsError,
   isArticle,
   isOffline,
+  matches,
   onInsightsDemo,
   saveBookmark,
   SUBCATEGORIES,
@@ -155,7 +156,9 @@ export const McInsights: React.FC<{
   // Thumbnail view by default; the list view fits more on screen
   const [view, setView] = useState<InsightView>("thumb");
   const [savedMode, setSavedMode] = useState(false);
-  const [savedCat, setSavedCat] = useState<InsightCategory>("all");
+  // Bookmarks: the same two levels as the feed, a category tab and its filter chip
+  const [savedCat, setSavedCat] = useState<InsightCategory>("daily");
+  const [savedSub, setSavedSub] = useState("All");
   const [savedLoading, setSavedLoading] = useState(false);
   const [sharing, setSharing] = useState<Insight | null>(null);
   const [toast, setToast] = useState<McToastData | null>(null);
@@ -274,9 +277,9 @@ export const McInsights: React.FC<{
   // The indicator under the chosen tab (it slides between tabs)
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
   useLayoutEffect(() => {
-    const tab = tabsRef.current?.querySelector<HTMLElement>(`[data-cat="${cat}"]`);
+    const tab = tabsRef.current?.querySelector<HTMLElement>(`[data-cat="${savedMode ? savedCat : cat}"]`);
     if (tab) setIndicator({ left: tab.offsetLeft + 12, width: tab.offsetWidth - 24 });
-  }, [cat, savedMode]);
+  }, [cat, savedCat, savedMode]);
 
   // Chosen tab scrolled into view
   useLayoutEffect(() => {
@@ -304,6 +307,7 @@ export const McInsights: React.FC<{
   const pickCategory = (c: InsightCategory) => {
     if (savedMode) {
       setSavedCat(c);
+      setSavedSub(SUBCATEGORIES[c]?.[0] ?? "All");
       toFeedTop();
       return;
     }
@@ -313,6 +317,11 @@ export const McInsights: React.FC<{
     toFeedTop();
   };
   const pickSub = (s: string) => {
+    if (savedMode) {
+      setSavedSub(s);
+      toFeedTop();
+      return;
+    }
     if (s === sub) return;
     setSub(s);
     toFeedTop();
@@ -322,7 +331,9 @@ export const McInsights: React.FC<{
     setSavedMode(on);
     toFeedTop();
     if (on) {
-      setSavedCat("all");
+      // Opens on the tab being read
+      setSavedCat(cat);
+      setSavedSub(SUBCATEGORIES[cat]?.[0] ?? "All");
       setSavedLoading(true);
       window.setTimeout(() => setSavedLoading(false), 450);
     }
@@ -399,22 +410,16 @@ export const McInsights: React.FC<{
   };
 
   /* -------------------------------- Feed body -------------------------------- */
-  const subs = !savedMode ? SUBCATEGORIES[cat] : undefined;
-  // Second row: the category's filters; in Bookmarks, the categories themselves (All first)
-  const chips = savedMode
-    ? CATEGORIES.map((c) => ({
-        key: c.id,
-        label: c.label,
-        on: c.id === savedCat,
-        pick: () => pickCategory(c.id),
-      }))
-    : subs?.map((x) => ({
-        key: x,
-        label: x,
-        on: x === sub,
-        pick: () => pickSub(x),
-      }));
-  const showTypeAll = savedMode ? savedCat === "all" : cat === "all";
+  // Second row: the category's filters, in the feed and in Bookmarks alike
+  const curSub = savedMode ? savedSub : sub;
+  const subs = SUBCATEGORIES[savedMode ? savedCat : cat];
+  const chips = subs?.map((x) => ({
+    key: x,
+    label: x,
+    on: x === curSub,
+    pick: () => pickSub(x),
+  }));
+  const showTypeAll = !savedMode && cat === "all";
   const offline = isOffline();
   const shown = useRef<Insight[]>([]);
   const onOpen = useCallback(
@@ -434,7 +439,7 @@ export const McInsights: React.FC<{
               item={x}
               saved={saved.includes(x.id)}
               showType={showTypeAll}
-              label={savedMode || sub === "All"}
+              label={curSub === "All"}
               view={view}
               onOpen={onOpen}
               onSave={onSave}
@@ -453,7 +458,7 @@ export const McInsights: React.FC<{
         .map(byId)
         .filter(
           (x): x is Insight =>
-            Boolean(x) && (savedCat === "all" || x!.type === savedCat),
+            Boolean(x) && matches(x!, savedCat, savedSub),
         );
       if (!saved.length)
         return (
@@ -471,8 +476,18 @@ export const McInsights: React.FC<{
             icon={BookmarkX}
             title="No bookmarks in this category"
             text="Your saved content from this category will appear here."
-            action="View All Bookmarks"
-            onAction={() => setSavedCat("all")}
+            action="View Bookmarks"
+            onAction={() => {
+              // This tab's other filters first, otherwise the first tab that has some
+              const first = (c: InsightCategory) => SUBCATEGORIES[c]?.[0] ?? "All";
+              const mine = saved.map(byId).filter((x): x is Insight => Boolean(x));
+              if (savedSub !== first(savedCat) && mine.some((x) => matches(x, savedCat, first(savedCat)))) {
+                setSavedSub(first(savedCat));
+                return;
+              }
+              const next = CATEGORIES.find((c) => c.id !== "all" && mine.some((x) => matches(x, c.id, first(c.id))));
+              if (next) pickCategory(next.id);
+            }}
           />
         );
       return list(items);
@@ -656,7 +671,7 @@ export const McInsights: React.FC<{
 
         {/* Categories and filters: stay on top while the feed scrolls */}
         <div className="sticky top-0 z-10 bg-white rounded-b-[20px] shadow-[0_8px_16px_-12px_rgba(16,24,40,0.22)]">
-          {!savedMode && (
+          {(
             <div
               ref={tabsRef}
               role="tablist"
@@ -692,8 +707,8 @@ export const McInsights: React.FC<{
           {chips && (
             <div
               role="radiogroup"
-              aria-label={savedMode ? "Bookmark categories" : "Filter"}
-              className={`px-4 ${savedMode ? "pt-1.5" : "pt-3.5"} pb-3 flex gap-2 overflow-x-auto overscroll-x-contain no-scrollbar bg-white rounded-b-[20px]`}
+              aria-label="Filter"
+              className={`px-4 pt-3.5 pb-3 flex gap-2 overflow-x-auto overscroll-x-contain no-scrollbar bg-white rounded-b-[20px]`}
             >
               {chips.map(({ key, label, on, pick }) => (
                 <button

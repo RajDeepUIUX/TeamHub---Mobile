@@ -140,15 +140,15 @@ export const McSelectField: React.FC<{ icon: React.ReactNode; label: string; val
 
 /* ---------------------------------- Checkbox ---------------------------------- */
 
-/** Box only; the row around it is the button. Blue tick on Terms, purple tick in lists. */
+/** Box only; the row around it is the button. Filled when ticked: blue on Terms, purple in lists. */
 export const McCheckBox: React.FC<{ checked: boolean; tone?: 'primary' | 'link' }> = ({ checked, tone = 'primary' }) => (
   <span
     className={`w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 ${
       !checked
         ? 'border-mc-line-strong bg-white'
         : tone === 'link'
-          ? 'border-mc-link bg-[#EEF1FE] text-mc-link'
-          : 'border-mc-primary bg-mc-primary-tint text-mc-primary'
+          ? 'border-mc-link bg-mc-link text-white'
+          : 'border-mc-primary bg-mc-primary text-white'
     }`}
   >
     {checked && <Check className="w-3 h-3 stroke-[2.5]" />}

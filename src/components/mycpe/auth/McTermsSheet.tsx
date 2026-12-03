@@ -2,7 +2,43 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronsDown } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McButton } from '../common/McUi';
-import { TERMS_HEADING, TERMS_PARAGRAPHS, TERMS_PENDING_BLOCKS, TERMS_TITLE } from '../data/mycpeAuthData';
+import { TERMS_TITLE } from '../data/mycpeAuthData';
+import TERMS_TEXT from '../data/termsOfUse.txt?raw';
+
+/** The legal text as given: blocks split on blank lines; a short line with no closing full stop is a heading */
+type Block = { kind: 'h' | 'sub' | 'p' | 'li'; text: string };
+const isHeading = (line: string) => line.length <= 70 && !/[.;,]$/.test(line) && !line.includes(':') && !/^[\d(→a-z-]/.test(line) && !line.includes('@');
+const BLOCKS: Block[] = TERMS_TEXT.replace(/\r/g, '')
+  .split(/\n\s*\n/)
+  .map((b) => b.split('\n').map((l) => l.trim()).filter(Boolean))
+  .filter((lines) => lines.length)
+  .flatMap((lines): Block[] => {
+    if (lines.length === 1) {
+      const [line] = lines;
+      if (/:$/.test(line) && line.length <= 40) return [{ kind: 'sub', text: line }];
+      return [{ kind: isHeading(line) ? 'h' : 'p', text: line }];
+    }
+    // Several lines in one block: the items of a list
+    return lines.map((text, i) => ({ kind: i === 0 && /:$/.test(text) ? 'p' : 'li', text }));
+  });
+
+/** Emails and the site address become links */
+const linked = (text: string) =>
+  text.split(/([\w.+-]+@[\w-]+\.[\w.-]+|https?:\/\/[^\s)]+|www\.my-cpe\.com)/g).map((part, i) =>
+    i % 2 ? (
+      <a
+        key={i}
+        href={part.includes('@') ? `mailto:${part}` : part.startsWith('http') ? part : `https://${part}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-mc-primary underline underline-offset-[3px] break-all"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
 
 /** "Go to Bottom" until the end has been reached, then "Accept" */
 export const McTermsSheet: React.FC<{ isOpen: boolean; onClose: () => void; onAccept: () => void }> = ({ isOpen, onClose, onAccept }) => {
@@ -32,20 +68,26 @@ export const McTermsSheet: React.FC<{ isOpen: boolean; onClose: () => void; onAc
       </div>
       <div ref={bodyRef} onScroll={check} className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-4">
         <h2 className="text-2xl leading-8 font-semibold text-mc-ink">{TERMS_TITLE}</h2>
-        <h3 className="mt-6 text-lg leading-7 font-semibold text-mc-ink-2">{TERMS_HEADING}</h3>
-        {TERMS_PARAGRAPHS.map((p) => (
-          <p key={p.slice(0, 20)} className="mt-3.5 text-[14.5px] leading-6 text-mc-ink-2 select-text">
-            {p}
-          </p>
-        ))}
-        {/* Stand-in for the rest of the Terms until the text is provided */}
-        {TERMS_PENDING_BLOCKS.map((widths, i) => (
-          <div key={i} className="mt-5 space-y-3" aria-hidden="true">
-            {widths.map((w, j) => (
-              <span key={j} className="block h-3 rounded-full bg-mc-page" style={{ width: `${w}%` }} />
-            ))}
-          </div>
-        ))}
+        {BLOCKS.map((b, i) =>
+          b.kind === 'h' ? (
+            <h3 key={i} className={`${i ? 'mt-7' : 'mt-6'} text-lg leading-7 font-semibold text-mc-ink-2`}>
+              {b.text}
+            </h3>
+          ) : b.kind === 'sub' ? (
+            <h4 key={i} className="mt-4 text-[15px] leading-6 font-semibold text-mc-ink-2">
+              {b.text}
+            </h4>
+          ) : b.kind === 'li' ? (
+            <p key={i} className="mt-2 pl-4 relative text-[14.5px] leading-6 text-mc-ink-2 select-text">
+              {!/^(\d+\.|[a-z]\)|→)/.test(b.text) && <span className="absolute left-0 top-[11px] w-1.5 h-1.5 rounded-full bg-mc-muted" aria-hidden="true" />}
+              {linked(b.text)}
+            </p>
+          ) : (
+            <p key={i} className="mt-3.5 text-[14.5px] leading-6 text-mc-ink-2 select-text">
+              {linked(b.text)}
+            </p>
+          ),
+        )}
         <p className="mt-9 text-xs leading-5 text-mc-muted">
           View all MYCPE ONE {siteLink('Terms of Services')} and {siteLink('Privacy Policy')}.
         </p>

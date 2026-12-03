@@ -27,8 +27,15 @@ export const LEARNING_TOPICS = [
   'Technology',
 ];
 
-/** The full list, searchable; choices apply on Done */
-const TopicSheet: React.FC<{ isOpen: boolean; selected: string[]; onClose: () => void; onDone: (topics: string[]) => void }> = ({ isOpen, selected, onClose, onDone }) => {
+/** The full list, searchable; choices apply on Done. Also used by profile setup's Topics of interest */
+export const TopicSheet: React.FC<{ isOpen: boolean; selected: string[]; onClose: () => void; onDone: (topics: string[]) => void; options?: string[]; title?: string }> = ({
+  isOpen,
+  selected,
+  onClose,
+  onDone,
+  options = LEARNING_TOPICS,
+  title = 'Learning Preferences',
+}) => {
   const [draft, setDraft] = useState<string[]>(selected);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,13 +49,13 @@ const TopicSheet: React.FC<{ isOpen: boolean; selected: string[]; onClose: () =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   const q = query.trim().toLowerCase();
-  const list = LEARNING_TOPICS.filter((t) => t.toLowerCase().includes(q));
+  const list = options.filter((t) => t.toLowerCase().includes(q));
   const toggle = (t: string) => setDraft((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} maxHeight="max-h-[88%]" className="font-mc text-mc-ink">
       <McSheetHandle />
-      <McSheetHeader title="Learning Preferences" onClose={onClose} />
+      <McSheetHeader title={title} onClose={onClose} />
       <div className="px-4 pb-2 shrink-0">
         <label className="h-11 px-3 rounded-xl border border-mc-line-strong flex items-center gap-2 focus-within:border-mc-primary">
           <Search className="w-[18px] h-[18px] text-mc-muted" aria-hidden="true" />

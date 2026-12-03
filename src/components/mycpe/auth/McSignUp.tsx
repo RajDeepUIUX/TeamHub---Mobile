@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
-import { GraduationCap, Lock, Mail, User } from 'lucide-react';
+import { GraduationCap, Lock, Mail, User, X } from 'lucide-react';
 import { McAuthPage, McButton, McCheckBox, McField, McSelectField, useFieldSpacing } from '../common/McUi';
 import { McQualificationSheet } from './McQualificationSheet';
 import { McTermsSheet } from './McTermsSheet';
 import { EMAIL_RE } from './McSignIn';
 import { McAccount } from '../data/mycpeHomeData';
+import { qualificationShort } from '../data/mycpeAuthData';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 import { demoEmail, demoFirstName, demoLastName, demoPassword, demoQualifications } from '../data/mycpeDemo';
 
 type Key = 'firstName' | 'lastName' | 'email' | 'password' | 'qualification';
 
-export const McSignUp: React.FC<{ onCreated: (account: McAccount) => void; onSignIn: () => void }> = ({ onCreated, onSignIn }) => {
+export const McSignUp: React.FC<{ onCreated: (account: McAccount, qualifications: string[]) => void; onSignIn: () => void }> = ({ onCreated, onSignIn }) => {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [qualifications, setQualifications] = useState<string[]>([]);
   const [accepted, setAccepted] = useState(false);
@@ -44,7 +45,7 @@ export const McSignUp: React.FC<{ onCreated: (account: McAccount) => void; onSig
     if (!form.password) found.password = 'Enter a password.';
     if (!qualifications.length) found.qualification = 'Select your qualification.';
     setErrors(found);
-    if (!Object.keys(found).length) onCreated({ firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim() });
+    if (!Object.keys(found).length) onCreated({ firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim() }, qualifications);
   };
 
   const link = (text: string) => (
@@ -64,7 +65,32 @@ export const McSignUp: React.FC<{ onCreated: (account: McAccount) => void; onSig
             </div>
             <McField icon={<Mail className="w-5 h-5" />} label="Email*" type="email" autoComplete="email" value={form.email} error={errors.email} onChange={set('email')} />
             <McField icon={<Lock className="w-5 h-5" />} label="Password*" type="password" autoComplete="new-password" value={form.password} error={errors.password} onChange={set('password')} />
-            <McSelectField icon={<GraduationCap className="w-5 h-5" />} label="Qualification*" value={qualifications.join(', ')} error={errors.qualification} onOpen={() => setSheet('qualification')} />
+            <div>
+              <McSelectField
+                icon={<GraduationCap className="w-5 h-5" />}
+                label="Qualification*"
+                value={qualifications.length > 1 ? `${qualifications.length} qualifications selected` : qualifications.map(qualificationShort).join('')}
+                error={errors.qualification}
+                onOpen={() => setSheet('qualification')}
+              />
+              {/* What's picked, by its short name, each removable */}
+              {qualifications.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {qualifications.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => setQualifications((p) => p.filter((x) => x !== q))}
+                      aria-label={`Remove ${q}`}
+                      className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[13px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
+                    >
+                      {qualificationShort(q)}
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="mt-8 flex items-start gap-2 text-sm leading-5 text-mc-text">
@@ -73,13 +99,13 @@ export const McSignUp: React.FC<{ onCreated: (account: McAccount) => void; onSig
               role="checkbox"
               aria-checked={accepted}
               aria-label="I accept the MYCPE ONE Terms of Services and Privacy Policy"
-              onClick={() => setAccepted((a) => !a)}
+              onClick={() => (accepted ? setAccepted(false) : setSheet('terms'))}
               className="-m-2 p-2 pt-2.5 cursor-pointer"
             >
-              <McCheckBox checked={accepted} tone="link" />
+              <McCheckBox checked={accepted} />
             </button>
             <p>
-              <span onClick={() => setAccepted((a) => !a)} className="cursor-pointer">
+              <span onClick={() => (accepted ? setAccepted(false) : setSheet('terms'))} className="cursor-pointer">
                 I accept the MYCPE ONE
               </span>{' '}
               {link('Terms of Services')} and {link('Privacy Policy.')}

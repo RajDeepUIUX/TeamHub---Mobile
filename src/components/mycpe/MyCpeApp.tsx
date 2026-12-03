@@ -7,6 +7,7 @@ import { McSplash } from './auth/McSplash';
 import { McOnboarding } from './auth/McOnboarding';
 import { McSignIn } from './auth/McSignIn';
 import { McSignUp } from './auth/McSignUp';
+import { McProfileSetup } from './auth/McProfileSetup';
 import { McSubscribe } from './subscription/McSubscribe';
 import { McMain, McView } from './home/McMain';
 import { McPending } from './common/McPage';
@@ -15,8 +16,8 @@ import { MyCpePlanId } from './data/mycpeAuthData';
 import { readSession, writeSession } from '../../utils/studioSession';
 
 /** 'forgot' and the Subscriber's 'home' are stand-ins until their designs are added */
-type McStage = 'splash' | 'onboarding' | 'signin' | 'signup' | 'plans' | 'forgot' | 'home';
-const STAGES: McStage[] = ['splash', 'onboarding', 'signin', 'signup', 'plans', 'forgot', 'home'];
+type McStage = 'splash' | 'onboarding' | 'signin' | 'signup' | 'setup' | 'plans' | 'forgot' | 'home';
+const STAGES: McStage[] = ['splash', 'onboarding', 'signin', 'signup', 'setup', 'plans', 'forgot', 'home'];
 
 /** ?screen=signup opens a MyCPE screen directly; home / profile / certificates take &new=1 for a new account */
 const params = () => new URLSearchParams(window.location.search);
@@ -56,6 +57,12 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
     const saved = kept<McHomeState>('home');
     return saved && saved.newAccount === isNew ? saved : isNew ? NEW_HOME : RETURNING_HOME;
   });
+  // Just signed up: Plans, then Complete your profile, before Home
+  const [settingUp, setSettingUp] = useState<boolean>(() => kept<boolean>('settingUp') ?? false);
+  useEffect(() => writeSession('mc.app.settingUp', settingUp), [settingUp]);
+  // Picked at sign up, carried into profile setup
+  const [signupQuals, setSignupQuals] = useState<string[]>(() => kept<string[]>('signupQuals') ?? []);
+  useEffect(() => writeSession('mc.app.signupQuals', signupQuals), [signupQuals]);
   // Bumped to start Home afresh with the other account's data
   const [mainKey, setMainKey] = useState(0);
   // What's open in the app, so switching account shows the same screen with that account's data
@@ -72,17 +79,19 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
     const isNew = accountType === 'New Sign Up';
     if (isNew === home.newAccount) return;
     setHome(isNew ? NEW_HOME : RETURNING_HOME);
+    setSettingUp(false);
     setStage('home');
     setMainKey((k) => k + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountType]);
 
-  // Plans are only for Non Subscribers
+  // Plans are only for Non Subscribers (just signed up: on to Complete your profile)
   useEffect(() => {
-    if (userType === 'Subscriber' && stage === 'plans') setStage('home');
-  }, [userType, stage]);
+    if (userType === 'Subscriber' && stage === 'plans') setStage(settingUp ? 'setup' : 'home');
+  }, [userType, stage, settingUp]);
 
   const signIn = () => {
+    setSettingUp(false);
     setHome(RETURNING_HOME);
     onAccountTypeChange('Existing User');
     setStage('home');
@@ -135,24 +144,40 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
         return (
           <McSignUp
             onSignIn={() => setStage('signin')}
-            onCreated={(created) => {
-              // A new account has no plan yet and starts on the first-time Home
+            onCreated={(created, quals) => {
+              // A new account: no plan yet, the first-time Home. Plans come first, then Complete your profile
               setAccount(created);
+              setSignupQuals(quals);
               setHome(NEW_HOME);
               onAccountTypeChange('New Sign Up');
               onUserTypeChange('Non Subscriber');
+              setSettingUp(true);
               setStage('plans');
+            }}
+          />
+        );
+      case 'setup':
+        // Complete your profile: Address, Qualifications, License Details, Preferences
+        return (
+          <McProfileSetup
+            qualifications={signupQuals}
+            onBack={() => setStage('plans')}
+            onDone={(setup) => {
+              // Into the first-time Home, with what setup collected (the plan picked before is kept)
+              setHome((h) => ({ ...h, setup }));
+              setSettingUp(false);
+              setStage('home');
             }}
           />
         );
       case 'plans':
         return (
           <McSubscribe
-            onClose={() => setStage('home')}
+            onClose={() => setStage(settingUp ? 'setup' : 'home')}
             onSubscribe={(p) => {
               setPlan(p);
               onUserTypeChange('Subscriber');
-              setStage('home');
+              setStage(settingUp ? 'setup' : 'home');
             }}
           />
         );

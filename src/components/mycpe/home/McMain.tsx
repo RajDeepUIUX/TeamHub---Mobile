@@ -27,7 +27,8 @@ import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
 import { EMPTY_FILTERS, LibraryFilters, McLibrary } from './McLibrary';
-import { ComplianceReport, complianceSeed } from '../profile/complianceData';
+import { McMyCourses } from './McMyCourses';
+import { ComplianceReport, complianceSeed, fromSetup } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { AskAiIcon } from '../common/McIcons';
@@ -113,7 +114,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   );
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   // Learning Preferences: the topics followed (Home's Personalized section shows them)
-  const [topics, setTopics] = useState<string[]>(() => (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
+  const [topics, setTopics] = useState<string[]>(() => home.setup?.topics ?? (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
   // Library: the filters picked (kept when switching tabs)
   const [libraryFilters, setLibraryFilters] = useState<LibraryFilters>(EMPTY_FILTERS);
   // ...only while the session lasts: switching Subscriber / Non Subscriber or New Sign Up / Existing User counts as
@@ -140,7 +141,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   // Earned through MYCPE ONE or issued by the firm
   const [earned, setEarned] = useState<CreditCertificate[]>(() => (home.newAccount ? [] : EARNED_CERTIFICATES));
   // Compliance Report: one per qualification on the profile; a new account has none yet
-  const [reports, setReports] = useState<ComplianceReport[]>(() => (home.complianceAdded ? complianceSeed() : []));
+  // Signed up just now: the qualifications from profile setup, each waiting for its license details
+  const [reports, setReports] = useState<ComplianceReport[]>(() => (home.complianceAdded ? complianceSeed() : home.setup ? fromSetup(home.setup.qualifications, home.setup.regions) : []));
   // Insights: bookmarks (shared by the feed, Bookmarks and each item's page); the screen mounts on first visit and then stays
   const [insightSaved, setInsightSaved] = useState<string[]>(() => (home.newAccount ? [] : SEED_SAVED));
   const [insightsSeen, setInsightsSeen] = useState(false);
@@ -167,7 +169,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     []
   );
   // Basic Details (photo, contact, work, address)
-  const [details, setDetails] = useState<McBasicDetails>(DEFAULT_DETAILS);
+  const [details, setDetails] = useState<McBasicDetails>(() => (home.setup ? { ...DEFAULT_DETAILS, ...home.setup.address } : DEFAULT_DETAILS));
   // Account Settings: notification choices, and a confirmation to show when coming back to it
   const [notifPrefs, setNotifPrefs] = useState<NotifPrefs>(defaultPrefs);
   const [settingsMsg, setSettingsMsg] = useState<{ id: number; text: string } | null>(null);
@@ -449,7 +451,13 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           // My Course: same app header as the other tabs
           <>
             <McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />
-            <McPending title={tab} />
+            <McMyCourses
+              newAccount={Boolean(home.newAccount)}
+              bookmarks={bookmarks}
+              onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
+              onBrowse={() => setTab('Library')}
+              onOpen={open}
+            />
           </>
         )}
         {(librarySeen || tab === 'Library') && (

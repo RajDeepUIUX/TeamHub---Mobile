@@ -356,7 +356,12 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
 
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-2" style={{ paddingBottom: selecting ? 24 : 'calc(var(--safe-bottom) + 24px)' }}>
         {!loading && shown.length > 0 && (
-          <div className="mb-2 min-h-10 flex items-center justify-between gap-3">
+          // While selecting, the count and Select All stay pinned on top as the list scrolls
+          <div
+            className={`mb-2 min-h-10 flex items-center justify-between gap-3 ${
+              selecting ? 'sticky -top-2 z-10 -mx-4 -mt-2 px-4 pt-2 pb-1 bg-[#F7F7FB] shadow-[0_6px_10px_-10px_rgba(16,24,40,0.35)]' : ''
+            }`}
+          >
             {selecting ? (
               <>
                 <span className="flex items-center gap-1">
@@ -364,7 +369,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
                     <X className="w-5 h-5" />
                   </button>
                   <span className="text-[13px] leading-5 font-semibold text-mc-ink-2" aria-live="polite">
-                    {picked.length} selected
+                    {picked.length} of {eligible.length} selected
                   </span>
                 </span>
                 <button
@@ -427,7 +432,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
             className="w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:bg-mc-primary-soft disabled:text-white disabled:cursor-default"
           >
             <Download className="w-5 h-5" aria-hidden="true" />
-            Download Certificates (ZIP)
+            {picked.length ? `Download ${plural(picked.length, 'Certificate')} (ZIP)` : 'Download Certificates (ZIP)'}
           </button>
           <button
             type="button"

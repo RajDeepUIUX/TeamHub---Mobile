@@ -85,3 +85,22 @@
   .mc-extract { transform: none; }
   .mc-indeterminate { animation-duration: 3s; }
 }
+
+/* Profile Setup Complete: the badge pops in, the tick draws itself, dots burst out */
+@keyframes mc-badge-pop {
+  0% { transform: scale(0.3) rotate(-25deg); opacity: 0; }
+  60% { transform: scale(1.12) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+.mc-badge-pop { animation: mc-badge-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: center; }
+@keyframes mc-tick-draw { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+.mc-tick-draw { stroke-dasharray: 48; animation: mc-tick-draw 0.45s 0.45s ease-out both; }
+@keyframes mc-burst {
+  0% { transform: rotate(var(--a)) translateY(0) scale(0.4); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-62px) scale(1); opacity: 0; }
+}
+.mc-burst { animation: mc-burst 0.9s 0.3s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .mc-badge-pop, .mc-tick-draw, .mc-burst { animation-duration: 0.01s; animation-delay: 0s; }
+}

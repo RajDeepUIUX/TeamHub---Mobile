@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, ChevronDown, ChevronRight, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react';
-import { EBookIcon, LiveWebinarIcon, OnDemandIcon, PodcastIcon } from '../common/McIcons';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McSheetHandle } from '../certificates/McFormControls';
 import { McEmptyState } from '../common/McEmptyState';
@@ -46,9 +45,18 @@ const FORMAT_OF: Record<string, string> = { 'On-Demand': 'On Demand', 'Upcoming 
 const SUBJECTS = FILTERS[3].options;
 const QUALS = FILTERS[2].options;
 
+/** Library-only On Demand courses (demo), so the default list has a full page */
+const LIBRARY_ON_DEMAND: McCourse[] = [
+  { id: 'lib-lacerte-1040', type: 'On-Demand', title: 'Lacerte 1040: Mastering Individual Tax Returns', image: '/mycpe/courses/lacerte-1040.jpg', credits: '4', rating: '4.7' },
+  { id: 'lib-skill-gaps', type: 'On-Demand', title: 'Bridging Skill Gaps with Career Planning', image: '/mycpe/courses/bridging-skill-gaps.jpg', credits: '2', rating: '4.5' },
+  { id: 'lib-qdro-tax', type: 'On-Demand', title: 'QDROs in Divorce: Tax Consequences for Clients', image: '/mycpe/courses/qdros.jpg', credits: '3', rating: '4.6' },
+  { id: 'lib-retirement', type: 'On-Demand', title: 'Retirement Planning for Business Owners', image: '/mycpe/courses/business-retirement.jpg', credits: '6', rating: '4.9' },
+  { id: 'lib-well-being', type: 'On-Demand', title: 'Balancing Skill Disruption & Well-Being in Finance Teams', image: '/mycpe/courses/balancing-skill.jpg', credits: '0.5', rating: '4.4' },
+];
+
 const CATALOG: LibraryCourse[] = (() => {
   const seen = new Set<string>();
-  return [...UPCOMING_WEBINARS, ...TRENDING_NOW, ...NEWLY_ADDED, ...FREE_COURSES, ...PERSONALIZED_COURSES, ...CONTINUE_LEARNING]
+  return [...UPCOMING_WEBINARS, ...TRENDING_NOW, ...NEWLY_ADDED, ...FREE_COURSES, ...PERSONALIZED_COURSES, ...CONTINUE_LEARNING, ...LIBRARY_ON_DEMAND]
     .filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
     .map((c, i) => ({
       ...c,
@@ -58,6 +66,9 @@ const CATALOG: LibraryCourse[] = (() => {
       qualifications: c.approvedFor?.length ? c.approvedFor.map((q) => (q.startsWith('CPA') ? 'CPA (US)' : q)) : [QUALS[i % 4], QUALS[(i + 5) % QUALS.length]],
     }));
 })();
+
+/** A course anywhere in the catalogue, by id (My Course's Saved list) */
+export const findCourse = (id: string) => CATALOG.find((c) => c.id === id);
 
 const creditMatch = (n: number, opt: string) => {
   if (opt === 'Nano Credit') return n < 1;
@@ -79,9 +90,9 @@ const DEFAULT_FORMAT = 'On Demand';
 /** A format is always chosen; clearing it goes back to On Demand */
 const normalize = (f: LibraryFilters): LibraryFilters => (f.format.length ? f : { ...f, format: [DEFAULT_FORMAT] });
 
-/** What the user changed: the default On Demand isn't counted */
+/** Filters applied on top of the format: the format is always chosen and shows on its chips, so it isn't counted */
 const appliedCount = (f: LibraryFilters) =>
-  Object.entries(f).filter(([k, v]) => v.length && !(k === 'rating' && v[0] === 'All Rating') && !(k === 'format' && v[0] === DEFAULT_FORMAT)).length;
+  Object.entries(f).filter(([k, v]) => k !== 'format' && v.length && !(k === 'rating' && v[0] === 'All Rating')).length;
 
 /** Each option sheet's button says what it applies (it goes back to the Filter sheet, not to results) */
 const APPLY_LABEL: Record<Key, string> = { format: 'Apply Format', credits: 'Apply Credits', qualification: 'Apply Qualification', subject: 'Apply Subject Area', rating: 'Apply Rating' };
@@ -161,44 +172,37 @@ const FilterSheet: React.FC<{ def: (typeof FILTERS)[number] | null; value: strin
 
 /* --------------------------------- Screens --------------------------------- */
 
-const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
-  'Live Webinar': LiveWebinarIcon,
-  'On Demand': OnDemandIcon,
-  'E-Books': EBookIcon,
-  Podcasts: PodcastIcon,
-};
-
-/** Results grid card, as on the live app: picture, format + save, title, credits and rating */
-const ResultCard: React.FC<{ c: LibraryCourse; saved: boolean; onSave: () => void; onOpen: () => void }> = ({ c, saved, onSave, onOpen }) => {
-  const format = FORMAT_OF[c.type] ?? c.type;
-  const Icon = TYPE_ICON[format] ?? OnDemandIcon;
-  return (
-    <article className="h-full rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden flex flex-col">
-      <button type="button" onClick={onOpen} className="block cursor-pointer" aria-label={c.title}>
+/** Results grid card: picture with the bookmark on it, title, credits and rating. No format line: the format chips above already say it */
+const ResultCard: React.FC<{ c: LibraryCourse; saved: boolean; onSave: () => void; onOpen: () => void }> = ({ c, saved, onSave, onOpen }) => (
+  <article className="h-full rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden flex flex-col">
+    <div className="relative">
+      <button type="button" onClick={onOpen} className="block w-full cursor-pointer" aria-label={c.title}>
         <img src={c.image} alt="" className="w-full aspect-[16/10] object-cover" draggable={false} />
       </button>
-      <div className="flex-1 px-2.5 pt-2 pb-3 flex flex-col">
-        <div className="flex items-center gap-1.5 text-[11px] text-mc-muted">
-          <Icon className="w-3.5 h-3.5 text-[#2B1E9C]" />
-          <span className="flex-1 truncate">{format}</span>
-          <button type="button" onClick={onSave} aria-pressed={saved} aria-label={saved ? `Remove bookmark: ${c.title}` : `Bookmark: ${c.title}`} className="-mr-1.5 -my-1 w-8 h-8 flex items-center justify-center rounded-full cursor-pointer active:bg-mc-primary-tint">
-            <Bookmark className={`w-4 h-4 ${saved ? 'fill-mc-primary text-mc-primary' : 'text-mc-primary'}`} />
-          </button>
-        </div>
-        <button type="button" onClick={onOpen} className="mt-1 text-left text-[13px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
-          {c.title}
-        </button>
-        <div className="mt-auto pt-2 flex items-center justify-between text-xs text-mc-text">
-          <span>{c.creditsNum < 1 ? 'Nano Credit' : `${c.creditsNum} ${c.creditsNum === 1 ? 'Credit' : 'Credits'}`}</span>
-          <span className="flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 fill-[#FDB022] text-[#FDB022]" aria-hidden="true" />
-            {Number.isInteger(c.ratingNum) ? c.ratingNum : c.ratingNum.toFixed(1)}
-          </span>
-        </div>
+      <button
+        type="button"
+        onClick={onSave}
+        aria-pressed={saved}
+        aria-label={saved ? `Remove bookmark: ${c.title}` : `Bookmark: ${c.title}`}
+        className="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-white/95 shadow-[0_2px_6px_rgba(16,24,40,0.2)] flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+      >
+        <Bookmark className={`w-4 h-4 ${saved ? 'fill-mc-primary text-mc-primary' : 'text-mc-primary'}`} />
+      </button>
+    </div>
+    <div className="flex-1 px-2.5 pt-2 pb-3 flex flex-col">
+      <button type="button" onClick={onOpen} className="text-left text-[13px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
+        {c.title}
+      </button>
+      <div className="mt-auto pt-2 flex items-center justify-between text-xs text-mc-text">
+        <span>{c.creditsNum < 1 ? 'Nano Credit' : `${c.creditsNum} ${c.creditsNum === 1 ? 'Credit' : 'Credits'}`}</span>
+        <span className="flex items-center gap-1">
+          <Star className="w-3.5 h-3.5 fill-[#FDB022] text-[#FDB022]" aria-hidden="true" />
+          {Number.isInteger(c.ratingNum) ? c.ratingNum : c.ratingNum.toFixed(1)}
+        </span>
       </div>
-    </article>
-  );
-};
+    </div>
+  </article>
+);
 
 const SORTS = ['Newly Added', 'Trending', 'Relevant', 'Credit Low - High', 'Credit High - Low'] as const;
 type Sort = (typeof SORTS)[number];
@@ -267,8 +271,6 @@ export const McLibrary: React.FC<{
   const q = query.trim().toLowerCase();
   const results = useMemo(() => sortBy(CATALOG.filter((c) => matches(c, filters, q)), sort), [filters, q, sort]);
   const count = appliedCount(filters);
-  // Filter step: what Show will open (On Demand when no format is picked)
-  const stepCount = useMemo(() => CATALOG.filter((c) => matches(c, normalize(filters), '')).length, [filters]);
   const def = FILTERS.find((x) => x.key === editing) ?? null;
   // Everything applied besides the format, each removable on its own
   const applied = (Object.keys(filters) as Key[])
@@ -321,10 +323,7 @@ export const McLibrary: React.FC<{
             </div>
             <FilterRows compact filters={filters} onPick={setEditing} />
             <button type="button" onClick={() => start()} className="mt-4 w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
-              Show {stepCount} {stepCount === 1 ? 'Course' : 'Courses'}
-            </button>
-            <button type="button" onClick={() => start(DEFAULT_LIBRARY_FILTERS)} className="mt-1 w-full h-10 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70">
-              Skip, show all courses
+              View Results
             </button>
           </div>
         </>

@@ -88,6 +88,18 @@ export interface McHomeState {
   subscribeCardDismissed: boolean;
   /** Just signed up: nothing earned or imported yet (Credit Certificates opens on its empty state) */
   newAccount: boolean;
+  /** What profile setup collected, picked up by Profile and Learning Preferences */
+  setup?: McProfileSetupResult;
+}
+
+/** Complete your profile: address, qualifications (with states / province) and learning preferences */
+export interface McProfileSetupResult {
+  address: { address1: string; address2: string; country: string; state: string; city: string; postalCode: string; timeZone: string };
+  qualifications: string[];
+  /** Qualification → states or province it's held in */
+  regions: Record<string, string[]>;
+  topics: string[];
+  formats: string[];
 }
 export const NEW_HOME: McHomeState = { personalization: 'ask', complianceAdded: false, hasStartedCourses: false, subscribeCardDismissed: false, newAccount: true };
 export const RETURNING_HOME: McHomeState = { personalization: 'on', complianceAdded: true, hasStartedCourses: true, subscribeCardDismissed: false, newAccount: false };

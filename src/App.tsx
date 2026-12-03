@@ -218,6 +218,9 @@ export default function App() {
   useEffect(() => writeSession('mc.user', mycpeUser), [mycpeUser]);
   useEffect(() => writeSession('mc.account', mycpeAccount), [mycpeAccount]);
   useEffect(() => writeSession('fields', mycpeFields), [mycpeFields]);
+  // Studio: a phone keyboard in the emulator (kept across a reload; a real phone opens its own)
+  const [keyboard, setKeyboard] = useState<boolean>(() => readSession<boolean>('keyboard') ?? false);
+  useEffect(() => writeSession('keyboard', keyboard), [keyboard]);
   // MyCPE Insights demo: loading, error and empty states on demand
   const [insightsDemo, setInsightsDemoState] = useState<InsightsDemo>('normal');
   // Course sessions open in the UI-2 style (the UI-1 / UI-2 comparison switch was removed)
@@ -1392,6 +1395,26 @@ export default function App() {
             ))}
           </div>
 
+          {/* Keyboard: with it, focusing a text box slides up a phone keyboard, as on a real phone */}
+          <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700" role="radiogroup" aria-label="Keyboard">
+            <span className="pl-2 pr-1.5 text-xs text-slate-400">Keyboard</span>
+            {[
+              { on: true, label: 'With' },
+              { on: false, label: 'Without' },
+            ].map((k) => (
+              <button
+                key={k.label}
+                type="button"
+                role="radio"
+                aria-checked={keyboard === k.on}
+                onClick={() => setKeyboard(k.on)}
+                className={`h-6.5 px-2.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${keyboard === k.on ? 'bg-indigo-500 text-white' : 'text-slate-300'}`}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+
           {/* MyCPE demo: compare text box designs */}
           {product === 'MyCPE' && (
             <label className="h-7.5 pl-2.5 rounded-lg bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs text-slate-400">
@@ -1580,6 +1603,7 @@ export default function App() {
               activeDevice={device}
               showThumbZoneOverlay={showThumbZones}
               showTouchHitboxOverlay={showHitboxes}
+              keyboard={keyboard}
             >
               {/* MyCPE is its own app — nothing shared with HRMS. Client (HRMS) is its own app too, with no link to the Staff / Manager flows */}
               {product === null ? (

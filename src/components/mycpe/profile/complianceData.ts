@@ -254,3 +254,25 @@ export const splitTitle = (title: string) => {
   const m = title.match(/^(.+) - (CPA \(US\)|CPA Canada)$/);
   return m ? { code: m[2], state: m[1] } : { code: title, state: '' };
 };
+
+/** Profile setup's qualifications as Compliance entries with no license details yet ("Alabama - CPA (US)", "EA") */
+export const fromSetup = (qualifications: string[], regions: Record<string, string[]>): ComplianceReport[] =>
+  qualifications.flatMap((label) => {
+    const code = label.match(/\(([^)]+)\)\s*$/)?.[1];
+    const make = (title: string, regulatorCode: string): ComplianceReport => ({
+      id: `setup-${title}`,
+      title,
+      regulator: ruleFor(regulatorCode)?.regulator ?? '',
+      license: '',
+      originalDate: '',
+      cycleStart: '',
+      cycleEnd: '',
+      earned: 0,
+      required: 40,
+      status: 'not-completed',
+    });
+    if (label === 'Certified Public Accountants (CPA-US)') return (regions[label] ?? []).map((st) => make(`${st} - CPA (US)`, 'CPA (US)'));
+    if (label === 'Chartered Professional Accountant in Canada') return (regions[label] ?? []).map((pr) => make(`${pr} - CPA Canada`, 'CPA Canada'));
+    const short = code === 'CFP-US' ? 'CFP (US)' : code ?? label;
+    return [make(short, short)];
+  });

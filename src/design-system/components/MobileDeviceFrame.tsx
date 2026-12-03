@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Wifi, Battery } from 'lucide-react';
 import { useTextSelection } from '../../hooks/useTextSelection';
+import { KEYBOARD_HEIGHT, useFocusedField, VirtualKeyboard } from './VirtualKeyboard';
 
 export type DeviceModel = 'iphone16' | 'pixel8' | 'iphonese';
 
@@ -16,6 +17,8 @@ interface MobileDeviceFrameProps {
   bare?: boolean;
   /** The app paints behind the status bar (MyCPE); screens keep clear of it with --safe-top / --safe-bottom */
   immersive?: boolean;
+  /** Studio: a phone keyboard slides up when a text box is focused (a real phone opens its own) */
+  keyboard?: boolean;
 }
 
 export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
@@ -25,9 +28,18 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
   showTouchHitboxOverlay = false,
   bare = false,
   immersive = false,
+  keyboard = false,
 }) => {
   const [currentTime] = useState('9:41');
   useTextSelection(!bare);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [field, closeKeyboard] = useFocusedField(frameRef, keyboard && !bare);
+  // The screen got shorter: bring the field into view, as a phone does
+  useEffect(() => {
+    if (!field) return;
+    const t = window.setTimeout(() => field.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    return () => window.clearTimeout(t);
+  }, [field]);
 
   if (bare) {
     return (
@@ -81,6 +93,7 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
     <div className="flex flex-col items-center">
       {/* Device Hardware Bezel */}
       <div
+        ref={frameRef}
         data-app-frame="studio"
         className={`relative ${current.width} ${current.height} bg-slate-950 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5),0_0_0_12px_#1e293b,0_0_0_14px_#334155] ${current.radius} flex flex-col overflow-hidden transition-all duration-300 border border-slate-800`}
       >
@@ -148,12 +161,17 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
           )}
         </div>
 
+        {/* Keyboard up: the screen ends where it starts */}
+        {field && <div className="shrink-0" style={{ height: KEYBOARD_HEIGHT }} aria-hidden="true" />}
+
         {/* Portal Target for all Bottom Sheets - Covers Entire Device Screen. Sheets sit outside the screen canvas, so they get the same safe areas */}
         <div
           id="mobile-sheet-portal"
-          className="absolute inset-0 z-40 pointer-events-none overflow-hidden"
-          style={immersive ? ({ '--safe-top': '40px', '--safe-bottom': '0px' } as React.CSSProperties) : undefined}
+          className="absolute inset-x-0 top-0 z-40 pointer-events-none overflow-hidden"
+          style={{ bottom: field ? KEYBOARD_HEIGHT : 0, ...(immersive ? ({ '--safe-top': '40px', '--safe-bottom': '0px' } as React.CSSProperties) : {}) }}
         />
+
+        {field && <VirtualKeyboard field={field} onDone={closeKeyboard} />}
       </div>
     </div>
   );
