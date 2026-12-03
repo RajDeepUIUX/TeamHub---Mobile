@@ -717,7 +717,8 @@ export const McInsights: React.FC<{
 
         <div
           className="px-4 pt-3"
-          style={{ paddingBottom: "calc(var(--safe-bottom) + 40px)" }}
+          // Room for the floating Ask AI button
+          style={{ paddingBottom: "calc(var(--safe-bottom) + 100px)" }}
         >
           {savedMode && (
             <div className="mb-3 flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-200">

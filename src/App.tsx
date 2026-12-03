@@ -876,7 +876,23 @@ export default function App() {
     }
     setAppTab(tab);
   };
-  const [scale, setScale] = useState<number>(100);
+  // Zoom is the viewer's own setting: kept across reloads and restarts, changed only by the - / + buttons
+  const [scale, setScaleState] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('studio.zoom'));
+      return saved >= 75 && saved <= 200 ? saved : 100;
+    } catch {
+      return 100;
+    }
+  });
+  const setScale = (v: number) => {
+    setScaleState(v);
+    try {
+      localStorage.setItem('studio.zoom', String(v));
+    } catch {
+      /* storage blocked: zoom still works for this visit */
+    }
+  };
   const [showThumbZones, setShowThumbZones] = useState(false);
   const [showHitboxes, setShowHitboxes] = useState(false);
   const [viewMode, setViewMode] = useState<'simulator' | 'deviceOnly'>('simulator');

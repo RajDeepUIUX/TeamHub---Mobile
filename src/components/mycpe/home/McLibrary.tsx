@@ -74,7 +74,17 @@ const matches = (c: LibraryCourse, f: LibraryFilters, q: string) =>
   (!f.subject.length || f.subject.some((x) => c.subjects.includes(x))) &&
   c.ratingNum >= ratingMin(f.rating[0]);
 
-const appliedCount = (f: LibraryFilters) => Object.entries(f).filter(([k, v]) => v.length && !(k === 'rating' && v[0] === 'All Rating')).length;
+/** The format Library always has: On Demand unless another is picked */
+const DEFAULT_FORMAT = 'On Demand';
+/** A format is always chosen; clearing it goes back to On Demand */
+const normalize = (f: LibraryFilters): LibraryFilters => (f.format.length ? f : { ...f, format: [DEFAULT_FORMAT] });
+
+/** What the user changed: the default On Demand isn't counted */
+const appliedCount = (f: LibraryFilters) =>
+  Object.entries(f).filter(([k, v]) => v.length && !(k === 'rating' && v[0] === 'All Rating') && !(k === 'format' && v[0] === DEFAULT_FORMAT)).length;
+
+/** Each option sheet's button says what it applies (it goes back to the Filter sheet, not to results) */
+const APPLY_LABEL: Record<Key, string> = { format: 'Apply Format', credits: 'Apply Credits', qualification: 'Apply Qualification', subject: 'Apply Subject Area', rating: 'Apply Rating' };
 
 /* ---------------------------------- Sheet ---------------------------------- */
 
@@ -140,7 +150,7 @@ const FilterSheet: React.FC<{ def: (typeof FILTERS)[number] | null; value: strin
           </div>
           <div className="shrink-0 px-4 pt-3 pb-6">
             <button type="button" onClick={() => onApply(picked.filter((x) => x !== 'All Rating' || def.key !== 'rating').length ? picked : [])} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
-              Apply Filter
+              {APPLY_LABEL[def.key]}
             </button>
           </div>
         </>
@@ -201,8 +211,9 @@ const sortBy = (list: LibraryCourse[], s: Sort) => {
   return l;
 };
 
-const FilterRows: React.FC<{ filters: LibraryFilters; onPick: (k: Key) => void }> = ({ filters, onPick }) => (
-  <div className="space-y-3">
+/** `compact`: the filter step, which has to fit on one screen */
+const FilterRows: React.FC<{ filters: LibraryFilters; onPick: (k: Key) => void; compact?: boolean }> = ({ filters, onPick, compact }) => (
+  <div className={compact ? 'space-y-2' : 'space-y-3'}>
     {FILTERS.map((d) => {
       const v = filters[d.key].filter((x) => x !== 'All Rating');
       return (
@@ -210,7 +221,7 @@ const FilterRows: React.FC<{ filters: LibraryFilters; onPick: (k: Key) => void }
           key={d.key}
           type="button"
           onClick={() => onPick(d.key)}
-          className={`w-full min-h-[64px] px-4 py-3 rounded-2xl border bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page transition-colors ${v.length ? 'border-[#C4BBFB]' : 'border-[#E4E7EC]'}`}
+          className={`w-full ${compact ? 'min-h-14 py-2' : 'min-h-[64px] py-3'} px-4 rounded-2xl border bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page transition-colors ${v.length ? 'border-[#C4BBFB]' : 'border-[#E4E7EC]'}`}
         >
           <span className="flex-1 min-w-0">
             <span className="block text-[15px] font-semibold text-mc-ink-2">{d.label}</span>
@@ -224,15 +235,28 @@ const FilterRows: React.FC<{ filters: LibraryFilters; onPick: (k: Key) => void }
   </div>
 );
 
-/** Library: pick filters first ("Find a Filter"), then browse the matching courses */
+/** Opens on On Demand until something else is picked */
+export const DEFAULT_LIBRARY_FILTERS: LibraryFilters = { ...EMPTY_FILTERS, format: ['On Demand'] };
+
+/** Library: the course catalogue, opened straight on the courses. Search, the format chips and the Filter sheet narrow it; what's applied stays shown as chips */
 export const McLibrary: React.FC<{
   filters: LibraryFilters;
   onFilters: (f: LibraryFilters) => void;
   bookmarks: string[];
   onBookmark: (id: string) => void;
   onOpen: (title: string) => void;
-}> = ({ filters, onFilters, bookmarks, onBookmark, onOpen }) => {
-  const [view, setView] = useState<'filters' | 'results'>('filters');
+  /** Filters chosen this session: until then, Library opens on the filter step */
+  started: boolean;
+  onStart: () => void;
+  /** The app header (logo, Add Compliance, notifications, profile), as on Home and Insights */
+  header?: React.ReactNode;
+}> = ({ filters, onFilters: setFilters, bookmarks, onBookmark, onOpen, started, onStart, header }) => {
+  // On the filter step a format can be left open; the courses always have one (On Demand unless picked)
+  const onFilters = (f: LibraryFilters) => setFilters(started ? normalize(f) : f);
+  const start = (f: LibraryFilters = filters) => {
+    setFilters(normalize(f));
+    onStart();
+  };
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Key | null>(null);
   // Results: the Filter sheet works on a draft, applied all at once
@@ -243,8 +267,13 @@ export const McLibrary: React.FC<{
   const q = query.trim().toLowerCase();
   const results = useMemo(() => sortBy(CATALOG.filter((c) => matches(c, filters, q)), sort), [filters, q, sort]);
   const count = appliedCount(filters);
+  // Filter step: what Show will open (On Demand when no format is picked)
+  const stepCount = useMemo(() => CATALOG.filter((c) => matches(c, normalize(filters), '')).length, [filters]);
   const def = FILTERS.find((x) => x.key === editing) ?? null;
-  const target = sheetOpen ? draft : filters;
+  // Everything applied besides the format, each removable on its own
+  const applied = (Object.keys(filters) as Key[])
+    .filter((k) => k !== 'format')
+    .flatMap((k) => filters[k].filter((v) => v !== 'All Rating').map((v) => ({ k, v })));
 
   const searchBox = (
     <label className="flex-1 h-12 px-3.5 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2.5 focus-within:border-mc-primary">
@@ -252,7 +281,11 @@ export const McLibrary: React.FC<{
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && setView('results')}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.currentTarget.blur();
+          if (!started) start();
+        }}
         placeholder="Search Courses"
         aria-label="Search Courses"
         enterKeyHint="search"
@@ -268,37 +301,37 @@ export const McLibrary: React.FC<{
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
-      {view === 'filters' ? (
+      {header}
+      {!started ? (
+        // First visit after logging in: say why we ask, then the filters, then the courses
         <>
-          <div className="shrink-0 px-4 pb-3 bg-white border-b border-mc-line" style={{ paddingTop: 'calc(var(--safe-top) + 10px)' }}>
-            <div className="flex">{searchBox}</div>
-          </div>
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 90px)' }}>
-            <div className="flex items-center justify-between">
-              <h1 className="text-xl font-bold text-mc-ink">Find a Filter</h1>
-              {count > 0 && (
-                <button type="button" onClick={() => onFilters(EMPTY_FILTERS)} className="h-9 px-1 text-sm font-semibold text-mc-primary cursor-pointer">
+          {/* What this step is for, the filters, then the courses */}
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 100px)' }}>
+            <h1 className="text-xl leading-7 font-bold text-mc-ink">Find courses that count for you</h1>
+            <p className="mt-1 text-[13px] leading-[19px] text-mc-muted">
+              Choose a format, your qualification and the credits you need, and we'll show only the courses that fit. You can change these anytime.
+            </p>
+            <div className="mt-4 mb-3 flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-mc-ink-2">Filters</h2>
+              {appliedCount({ ...filters, format: [] }) + filters.format.length > 0 && (
+                <button type="button" onClick={() => onFilters(EMPTY_FILTERS)} className="h-8 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer">
                   Clear all
                 </button>
               )}
             </div>
-            <div className="mt-4">
-              <FilterRows filters={filters} onPick={setEditing} />
-            </div>
-            <button type="button" onClick={() => setView('results')} className="mt-5 w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
-              View Results{count || q ? ` (${results.length})` : ''}
+            <FilterRows compact filters={filters} onPick={setEditing} />
+            <button type="button" onClick={() => start()} className="mt-4 w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+              Show {stepCount} {stepCount === 1 ? 'Course' : 'Courses'}
+            </button>
+            <button type="button" onClick={() => start(DEFAULT_LIBRARY_FILTERS)} className="mt-1 w-full h-10 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70">
+              Skip, show all courses
             </button>
           </div>
         </>
       ) : (
-        <>
-          <div className="shrink-0 bg-white shadow-[0_6px_14px_-12px_rgba(16,24,40,0.25)]" style={{ paddingTop: 'calc(var(--safe-top) + 10px)' }}>
-            <div className="px-4 flex items-center gap-2">
-              <button type="button" onClick={() => setView('filters')} className="-ml-2 w-10 h-10 shrink-0 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back to filters">
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              {searchBox}
-            </div>
+      <>
+          <div className="shrink-0 pt-3 bg-white shadow-[0_6px_14px_-12px_rgba(16,24,40,0.25)]">
+            <div className="px-4 flex items-center gap-2">{searchBox}</div>
             {/* Filter button, then the formats one tap away */}
             <div className="mt-3 pb-3 flex items-center">
               <div className="pl-4 pr-2 shrink-0">
@@ -324,8 +357,8 @@ export const McLibrary: React.FC<{
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => onFilters({ ...filters, format: on ? [] : [o] })}
-                      className={`shrink-0 h-11 px-4 rounded-xl border text-sm whitespace-nowrap cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint border-mc-primary text-mc-indigo font-semibold' : 'bg-[#F4F3FA] border-transparent text-mc-ink-2 font-medium active:bg-mc-primary-tint'}`}
+                      onClick={() => !on && onFilters({ ...filters, format: [o] })}
+                      className={`shrink-0 h-11 px-4 rounded-xl border text-sm whitespace-nowrap cursor-pointer transition-colors ${on ? 'bg-mc-primary border-mc-primary text-white font-semibold shadow-[0_4px_10px_-4px_rgba(113,98,234,0.7)]' : 'bg-[#F4F3FA] border-transparent text-mc-ink-2 font-medium active:bg-mc-primary-tint'}`}
                     >
                       {o}
                     </button>
@@ -333,9 +366,29 @@ export const McLibrary: React.FC<{
                 })}
               </div>
             </div>
+            {/* The rest of what's applied: why the list is narrowed, one tap to drop each */}
+            {applied.length > 0 && (
+              <div className="-mt-1 pb-3 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {applied.map(({ k, v }) => (
+                  <button
+                    key={k + v}
+                    type="button"
+                    onClick={() => onFilters({ ...filters, [k]: filters[k].filter((x) => x !== v) })}
+                    className="shrink-0 h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[13px] font-medium text-mc-indigo whitespace-nowrap cursor-pointer active:bg-mc-primary-soft"
+                    aria-label={`Remove ${v}`}
+                  >
+                    {v}
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                ))}
+                <button type="button" onClick={() => onFilters({ ...EMPTY_FILTERS, format: filters.format })} className="shrink-0 h-8 px-2 text-[13px] font-semibold text-mc-primary whitespace-nowrap cursor-pointer">
+                  Clear all
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 90px)' }}>
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 100px)' }}>
             <div className="relative mb-3 flex items-center justify-between">
               <p className="text-[15px] font-semibold text-mc-ink-2">
                 {results.length} {results.length === 1 ? 'Course' : 'Courses'} found
@@ -383,14 +436,14 @@ export const McLibrary: React.FC<{
                 icon={SearchX}
                 title="No courses match"
                 text="Try removing a filter or searching with different words."
-                action={{ label: 'Clear All Filters', onClick: () => { onFilters(EMPTY_FILTERS); setQuery(''); } }}
+                action={{ label: 'Clear All Filters', onClick: () => { onFilters(DEFAULT_LIBRARY_FILTERS); setQuery(''); } }}
               />
             )}
           </div>
-        </>
+      </>
       )}
 
-      {/* Results: all filters in one sheet, applied together */}
+      {/* All filters in one sheet, applied together */}
       <BottomSheet isOpen={sheetOpen && !editing} onClose={() => setSheetOpen(false)} maxHeight="max-h-[88%]" className="font-mc text-mc-ink">
         <McSheetHandle />
         <div className="relative h-14 px-2 flex items-center justify-between shrink-0">
@@ -398,7 +451,7 @@ export const McLibrary: React.FC<{
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">Filter</h2>
-          <button type="button" onClick={() => setDraft(EMPTY_FILTERS)} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
+          <button type="button" onClick={() => setDraft(DEFAULT_LIBRARY_FILTERS)} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
             Reset
           </button>
         </div>
@@ -421,11 +474,12 @@ export const McLibrary: React.FC<{
 
       <FilterSheet
         def={def}
-        value={editing ? target[editing] : []}
+        value={editing ? (sheetOpen ? draft : filters)[editing] : []}
         onClose={() => setEditing(null)}
         onApply={(v) => {
           if (editing) {
-            if (sheetOpen) setDraft((d) => ({ ...d, [editing]: v }));
+            // In the Filter sheet: a draft, applied together. On the filter step: straight away
+            if (sheetOpen) setDraft((d) => normalize({ ...d, [editing]: v }));
             else onFilters({ ...filters, [editing]: v });
           }
           setEditing(null);

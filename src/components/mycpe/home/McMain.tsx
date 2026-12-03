@@ -116,6 +116,17 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const [topics, setTopics] = useState<string[]>(() => (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
   // Library: the filters picked (kept when switching tabs)
   const [libraryFilters, setLibraryFilters] = useState<LibraryFilters>(EMPTY_FILTERS);
+  // ...only while the session lasts: switching Subscriber / Non Subscriber or New Sign Up / Existing User counts as
+  // logging out and back in, so Library starts fresh (a reload starts fresh anyway: nothing here is stored)
+  const session = `${subscriber}|${Boolean(home.newAccount)}`;
+  const [librarySession, setLibrarySession] = useState({ id: session, n: 0 });
+  // Library opens on the filter step until filters are chosen, once per session
+  const [libraryStarted, setLibraryStarted] = useState(false);
+  if (librarySession.id !== session) {
+    setLibrarySession((p) => ({ id: session, n: p.n + 1 }));
+    setLibraryFilters(EMPTY_FILTERS);
+    setLibraryStarted(false);
+  }
   // AI Assistant: kept here, so closing and reopening it keeps the conversation. A new account has no chats;
   // a returning one has its earlier chats (&aichats=0 in the URL: a returning account with none).
   const [aiEnrolled, setAiEnrolled] = useState<string[]>(() => (home.newAccount ? [] : ['irs-liens']));
@@ -133,6 +144,9 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   // Insights: bookmarks (shared by the feed, Bookmarks and each item's page); the screen mounts on first visit and then stays
   const [insightSaved, setInsightSaved] = useState<string[]>(() => (home.newAccount ? [] : SEED_SAVED));
   const [insightsSeen, setInsightsSeen] = useState(false);
+  // Library stays mounted once opened, so its filters, search, sort and scroll are there on coming back
+  const [librarySeen, setLibrarySeen] = useState(false);
+  if (tab === 'Library' && !librarySeen) setLibrarySeen(true);
   useEffect(() => {
     if (tab === 'Insights') setInsightsSeen(true);
   }, [tab]);
@@ -431,16 +445,27 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             topics={topics}
             onOpen={open}
           />
-        ) : tab === 'Library' ? (
-          <McLibrary
-            filters={libraryFilters}
-            onFilters={setLibraryFilters}
-            bookmarks={bookmarks}
-            onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
-            onOpen={open}
-          />
-        ) : tab === 'Insights' ? null : (
-          <McPending title={tab} />
+        ) : tab === 'Library' || tab === 'Insights' ? null : (
+          // My Course: same app header as the other tabs
+          <>
+            <McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />
+            <McPending title={tab} />
+          </>
+        )}
+        {(librarySeen || tab === 'Library') && (
+          <div className={tab === 'Library' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+            <McLibrary
+              key={librarySession.n}
+              started={libraryStarted}
+              onStart={() => setLibraryStarted(true)}
+              header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+              filters={libraryFilters}
+              onFilters={setLibraryFilters}
+              bookmarks={bookmarks}
+              onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
+              onOpen={open}
+            />
+          </div>
         )}
         {(insightsSeen || tab === 'Insights') && (
           <div className={tab === 'Insights' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
@@ -454,14 +479,15 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           </div>
         )}
       </div>
-      {/* Ask AI: on Home, just above the bottom navigation */}
-      {tab === 'Home' && !pages.length && !subscriber && (
+      {/* Ask AI: on every tab (Home, Library, My Course, Insights), just above the bottom navigation. Subscribers have it in the nav instead */}
+      {!pages.length && !subscriber && (
         <button
           type="button"
           data-tour="ask-ai"
           onClick={() => push({ kind: 'assistant' })}
           className="absolute right-4 z-[6] h-11 p-[2px] rounded-full overflow-hidden shadow-[0_8px_20px_-6px_rgba(113,98,234,0.65)] cursor-pointer active:scale-[0.97] transition-transform"
-          style={{ bottom: 'calc(var(--safe-bottom) + 88px)' }}
+          // Clears the active tab's raised circle (26px above the nav) on every tab
+          style={{ bottom: 'calc(var(--safe-bottom) + 98px)' }}
         >
           {/* Same as the Ask AI tab: a slowly turning colour ring around a purple gradient */}
           <span

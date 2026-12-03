@@ -307,7 +307,7 @@ export const McYesNo: React.FC<Omit<BaseProps, 'ai'> & { value: boolean | null; 
 /* ------------------------------------- Sheets ------------------------------------ */
 
 export const McSheetHandle = () => (
-  <div className="pt-2.5 flex justify-center shrink-0">
+  <div data-sheet-handle className="pt-2.5 pb-1 -mb-1 flex justify-center shrink-0 touch-none cursor-grab active:cursor-grabbing">
     <span className="w-14 h-1 rounded-full bg-mc-line-strong" />
   </div>
 );

@@ -94,6 +94,61 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     []
   );
 
+  // Drag down from the top (the handle and header) to close; a short drag springs back
+  const drag = useRef<{ id: number; y: number; t: number; dy: number; v: number } | null>(null);
+  const parts = () => {
+    const root = rootRef.current;
+    return { panel: root?.querySelector<HTMLElement>('[data-sheet-panel]'), backdrop: root?.querySelector<HTMLElement>('[data-sheet-backdrop]') };
+  };
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const { panel } = parts();
+    if (!panel || closing || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    const inHandle = target.closest('[data-sheet-handle]') || e.clientY - panel.getBoundingClientRect().top < 28;
+    if (!inHandle || target.closest('button, input, textarea, select, a')) return;
+    drag.current = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0, v: 0 };
+    panel.setPointerCapture(e.pointerId);
+    panel.style.transition = 'none';
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const { panel, backdrop } = parts();
+    if (!d || d.id !== e.pointerId || !panel) return;
+    const dy = Math.max(0, e.clientY - d.y);
+    d.v = (dy - d.dy) / Math.max(1, e.timeStamp - d.t);
+    d.dy = dy;
+    d.t = e.timeStamp;
+    panel.style.animation = 'none';
+    panel.style.transform = `translateY(${dy}px)`;
+    if (backdrop) {
+      backdrop.style.animation = 'none';
+      backdrop.style.opacity = String(Math.max(0, 1 - dy / panel.offsetHeight));
+    }
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const { panel, backdrop } = parts();
+    if (!d || d.id !== e.pointerId || !panel) return;
+    drag.current = null;
+    if (!d.dy) return;
+    const close = d.dy > panel.offsetHeight * 0.25 || d.v > 0.5;
+    const timing: KeyframeAnimationOptions = { duration: close ? 200 : 220, easing: close ? OUT_EASE : 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' };
+    // Carries on from where the finger left it
+    const slide = panel.animate([{ transform: `translateY(${d.dy}px)` }, { transform: close ? 'translateY(100%)' : 'translateY(0)' }], timing);
+    const fade = backdrop?.animate([{ opacity: backdrop.style.opacity || '1' }, { opacity: close ? 0 : 1 }], timing);
+    if (close) {
+      onClose();
+      return;
+    }
+    // Sprung back: let go of the animation, so the next drag can move it again
+    slide.onfinish = () => {
+      panel.style.transform = '';
+      slide.cancel();
+      if (backdrop) backdrop.style.opacity = '';
+      fade?.cancel();
+    };
+  };
+
   if (phase === 'closed') return null;
 
   const closing = phase === 'closing';
@@ -119,6 +174,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         className={`relative z-10 w-full bg-white rounded-t-[28px] shadow-2xl flex flex-col ${view.maxHeight} translate-y-0 ${
           closing ? 'sheet-out' : 'sheet-in'
         } ${view.className}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
         {view.children}
       </div>
