@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { McGrid } from '../common/McUi';
-import { MYCPE_VERSION } from '../data/mycpeAuthData';
+import { installedVersion } from '../data/mycpeAuthData';
 
 /** Moves on by itself; tap to skip */
 export const McSplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
@@ -28,7 +28,7 @@ export const McSplash: React.FC<{ onDone: () => void }> = ({ onDone }) => {
         <img src="/brand/Logo.png" alt="MYCPE ONE" className="w-[270px] animate-in fade-in zoom-in-95 duration-700" draggable={false} />
       </div>
       <p className="absolute inset-x-0 text-center text-sm text-mc-muted" style={{ bottom: 'calc(var(--safe-bottom) + 36px)' }}>
-        Version {MYCPE_VERSION}
+        Version {installedVersion()}
       </p>
     </div>
   );

@@ -189,7 +189,7 @@ export const US_STATES = [
   'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Virginia', 'Vermont', 'Washington', 'Wisconsin', 'West Virginia', 'Wyoming',
 ];
 
-export type QuestionKey = 'stateExempt' | 'canadaCpd' | 'aftr';
+export type QuestionKey = 'stateExempt' | 'canadaCpd' | 'aftr' | 'reciprocal';
 
 /** The extra questions some qualifications ask, worded as in the app */
 export const QUESTIONS: Record<QuestionKey, { text: string; kind: 'select' | 'radio'; options: string[] }> = {
@@ -200,6 +200,11 @@ export const QUESTIONS: Record<QuestionKey, { text: string; kind: 'select' | 'ra
   },
   canadaCpd: {
     text: 'Are you reporting CPD through another Canadian provincial CPA body or claiming an exemption?',
+    kind: 'radio',
+    options: ['Yes', 'No'],
+  },
+  reciprocal: {
+    text: 'Reciprocal license exemption',
     kind: 'radio',
     options: ['Yes', 'No'],
   },
@@ -245,6 +250,9 @@ export const QUALIFICATION_RULES: QualificationRule[] = [
   rule('CPP', 'Association for Financial Professionals'),
   rule('California - IAR', 'California DFPI'),
   rule('QKA', 'American Society of Pension Professionals & Actuaries'),
+  rule('CFP (US)', 'CFP Board'),
+  rule('CIA', 'The Institute of Internal Auditors'),
+  rule('SHRM-CP', 'Society for Human Resource Management'),
 ];
 
 export const ruleFor = (code: string) => QUALIFICATION_RULES.find((r) => r.code === code);
@@ -255,24 +263,44 @@ export const splitTitle = (title: string) => {
   return m ? { code: m[2], state: m[1] } : { code: title, state: '' };
 };
 
-/** Profile setup's qualifications as Compliance entries with no license details yet ("Alabama - CPA (US)", "EA") */
-export const fromSetup = (qualifications: string[], regions: Record<string, string[]>): ComplianceReport[] =>
+/** What profile setup's License Details step collected for one license */
+export interface SetupLicense {
+  /** Without the regulator's prefix */
+  license: string;
+  originalDate: string;
+  cycleStart: string;
+  cycleEnd: string;
+  answers: Partial<Record<QuestionKey, string>>;
+}
+
+/** Profile setup's licenses: "Alabama - CPA (US)" per state, "Ontario - CPA Canada" per province, then the short code ("EA") */
+export const setupLicenseTitles = (qualifications: string[], regions: Record<string, string[]>) =>
   qualifications.flatMap((label) => {
+    if (label === 'Certified Public Accountants (CPA-US)') return (regions[label] ?? []).map((st) => ({ title: `${st} - CPA (US)`, code: 'CPA (US)', name: `CPA (US) · ${st}` }));
+    if (label === 'Chartered Professional Accountant in Canada') return (regions[label] ?? []).map((pr) => ({ title: `${pr} - CPA Canada`, code: 'CPA Canada', name: `CPA in Canada · ${pr}` }));
     const code = label.match(/\(([^)]+)\)\s*$/)?.[1];
-    const make = (title: string, regulatorCode: string): ComplianceReport => ({
+    const short = code === 'CFP-US' ? 'CFP (US)' : code ?? label;
+    return [{ title: short, code: short, name: short }];
+  });
+
+/** Profile setup's qualifications as Compliance entries; the ones whose License Details weren't given wait for them */
+export const fromSetup = (qualifications: string[], regions: Record<string, string[]>, licenses: Record<string, SetupLicense> = {}): ComplianceReport[] =>
+  setupLicenseTitles(qualifications, regions).map(({ title, code }) => {
+    const l = licenses[title];
+    const rule = ruleFor(code);
+    const { reciprocal, ...answers } = l?.answers ?? {};
+    return {
       id: `setup-${title}`,
       title,
-      regulator: ruleFor(regulatorCode)?.regulator ?? '',
-      license: '',
-      originalDate: '',
-      cycleStart: '',
-      cycleEnd: '',
+      regulator: rule?.regulator ?? '',
+      license: l?.license ? `${rule?.prefix ?? ''}${l.license}` : '',
+      originalDate: l?.originalDate ?? '',
+      cycleStart: l?.cycleStart ?? '',
+      cycleEnd: l?.cycleEnd ?? '',
+      reciprocal: reciprocal === 'Yes' ? 'Yes' : '',
+      answers: answers as Record<string, string>,
       earned: 0,
       required: 40,
       status: 'not-completed',
-    });
-    if (label === 'Certified Public Accountants (CPA-US)') return (regions[label] ?? []).map((st) => make(`${st} - CPA (US)`, 'CPA (US)'));
-    if (label === 'Chartered Professional Accountant in Canada') return (regions[label] ?? []).map((pr) => make(`${pr} - CPA Canada`, 'CPA Canada'));
-    const short = code === 'CFP-US' ? 'CFP (US)' : code ?? label;
-    return [make(short, short)];
+    };
   });

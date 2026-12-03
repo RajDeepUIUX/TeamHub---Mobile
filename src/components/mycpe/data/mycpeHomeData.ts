@@ -100,6 +100,8 @@ export interface McProfileSetupResult {
   regions: Record<string, string[]>;
   topics: string[];
   formats: string[];
+  /** License Details, by license title ("Arizona - CPA (US)", "EA") */
+  licenses?: Record<string, import('../profile/complianceData').SetupLicense>;
 }
 export const NEW_HOME: McHomeState = { personalization: 'ask', complianceAdded: false, hasStartedCourses: false, subscribeCardDismissed: false, newAccount: true };
 export const RETURNING_HOME: McHomeState = { personalization: 'on', complianceAdded: true, hasStartedCourses: true, subscribeCardDismissed: false, newAccount: false };

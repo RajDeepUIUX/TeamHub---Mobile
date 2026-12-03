@@ -4,6 +4,7 @@ import { AppTourIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, 
 import { McRow } from '../common/McPage';
 import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
 import { ComplianceReport, needsLicense, PENDING_DOT } from './complianceData';
+import { McAppUpdate } from './McAppUpdate';
 
 type Icon = React.ComponentType<{ className?: string }>;
 
@@ -192,6 +193,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
     </div>
 
     <div className="flex-1 min-h-0 mt-2 overflow-y-auto no-scrollbar px-4 pt-4 space-y-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
+      <McAppUpdate />
       {qualifications.length > 0 && <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />}
       {GROUPS.map((g) => (
         <section key={g.title} className="rounded-[28px] bg-white overflow-hidden">

@@ -104,7 +104,7 @@ const fromReport = (r: ComplianceReport): Draft => {
 };
 
 /** Read-only, filled from the qualification */
-const RegulatorField: React.FC<{ value: string }> = ({ value }) => {
+export const RegulatorField: React.FC<{ value: string }> = ({ value }) => {
   const box = useBox();
   const floating = useFloating();
   return (
@@ -128,18 +128,20 @@ const RegulatorField: React.FC<{ value: string }> = ({ value }) => {
 };
 
 /** License number, with the fixed first letter some regulators use (PTIN "P", CTEC "A") */
-const LicenseField: React.FC<{
+export const LicenseField: React.FC<{
   prefix?: string;
   value: string;
   error?: string;
   onChange: (v: string) => void;
-}> = ({ prefix, value, error, onChange }) => {
+  /** "PTIN", "CTEC ID": what the regulator calls it */
+  label?: string;
+}> = ({ prefix, value, error, onChange, label = "License Number" }) => {
   const box = useBox();
   const floating = useFloating();
   const [focused, setFocused] = useState(false);
   return (
     <McLabeled
-      label="License Number"
+      label={label}
       required
       error={error}
       errorKey="license"
@@ -177,7 +179,7 @@ const LicenseField: React.FC<{
 };
 
 /** One extra question, on its own card */
-const QuestionCard: React.FC<{
+export const QuestionCard: React.FC<{
   q: QuestionKey;
   value: string;
   error?: string;

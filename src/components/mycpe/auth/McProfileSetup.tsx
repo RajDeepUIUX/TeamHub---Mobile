@@ -35,7 +35,8 @@ import {
 } from '../data/mycpeAuthData';
 import { CITIES, COUNTRIES, STATE_TIME_ZONE, STATES, TIME_ZONES } from '../data/mycpeProfileData';
 import { useQuickFill } from '../../../hooks/useQuickFill';
-import { US_STATES } from '../profile/complianceData';
+import { setupLicenseTitles, SetupLicense, US_STATES } from '../profile/complianceData';
+import { blankLicense, demoLicense, McLicenseDetails } from './McLicenseDetails';
 import { McProfileSetupResult } from '../data/mycpeHomeData';
 
 const STEPS = ['Address', 'Qualifications', 'License Details', 'Topics of interest', 'Preferred formats'] as const;
@@ -163,6 +164,8 @@ export const McProfileSetup: React.FC<{
   const [regions, setRegions] = useState<Record<string, string[]>>({});
   const [topics, setTopics] = useState<string[]>([]);
   const [formats, setFormats] = useState<string[]>([]);
+  // License Details, by license title
+  const [licenses, setLicenses] = useState<Record<string, SetupLicense>>({});
   const [sheet, setSheet] = useState<'country' | 'state' | 'city' | 'timeZone' | 'quals' | 'usStates' | 'province' | 'topics' | null>(null);
   const [done, setDone] = useState(false);
 
@@ -170,7 +173,7 @@ export const McProfileSetup: React.FC<{
 
   // Studio Quick Fill: the step on screen, blank fields only (License Details has nothing to fill)
   useQuickFill(
-    done || step === 2 || sheet
+    done || sheet
       ? undefined
       : () => {
           setTried(false);
@@ -196,6 +199,15 @@ export const McProfileSetup: React.FC<{
               ...(list.includes(NEEDS_STATE) && !r[NEEDS_STATE]?.length ? { [NEEDS_STATE]: US_STATES.filter((x) => two.includes(x)) } : {}),
               ...(list.includes(NEEDS_PROVINCE) && !r[NEEDS_PROVINCE]?.length ? { [NEEDS_PROVINCE]: [pick(CANADA_PROVINCES)] } : {}),
             }));
+          } else if (step === 2) {
+            // Every license: a number, dates a cycle apart, and its questions answered
+            setLicenses((all) => {
+              const next = { ...all };
+              setupLicenseTitles(quals, regions).forEach(({ title, code }) => {
+                next[title] = demoLicense(code, next[title] ?? blankLicense(code));
+              });
+              return next;
+            });
           } else if (step === 3) {
             setTopics((t) => (t.length ? t : pickSome(QUICK_TOPICS, 3)));
           } else {
@@ -345,7 +357,14 @@ export const McProfileSetup: React.FC<{
         </>
       );
 
-    if (step === 2) return <StepTitle title="License Details" />;
+    if (step === 2)
+      return (
+        <McLicenseDetails
+          entries={setupLicenseTitles(quals, regions)}
+          licenses={licenses}
+          onChange={(title, l) => setLicenses((all) => ({ ...all, [title]: l }))}
+        />
+      );
 
     if (step === 4)
       return (
@@ -437,22 +456,74 @@ export const McProfileSetup: React.FC<{
   };
 
   const last = step === STEPS.length - 1;
+  // License Details, topics and formats are optional
+  const skippable = step >= 2;
+  const skip = () => {
+    setTried(false);
+    if (last) finish();
+    else setStep((s) => s + 1);
+  };
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-white font-mc">
-      <header className="shrink-0 bg-white" style={{ paddingTop: 'var(--safe-top)' }}>
+      <header className="shrink-0 bg-white border-b border-mc-line" style={{ paddingTop: 'var(--safe-top)' }}>
         <div className="relative h-14 px-2 flex items-center">
           <button type="button" onClick={back} className="w-11 h-11 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="absolute inset-x-16 text-center text-base font-semibold text-mc-ink-2 pointer-events-none">Complete your profile</h1>
-          <span className="ml-auto pr-3 text-xs font-semibold text-mc-muted tabular-nums">
-            {step + 1}/{STEPS.length}
-          </span>
+          {/* Only the optional steps can be skipped */}
+          {skippable && (
+            <button
+              key={step}
+              type="button"
+              onClick={skip}
+              className="ml-auto h-11 px-3 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-60 animate-in fade-in duration-200"
+            >
+              Skip
+            </button>
+          )}
         </div>
-        {/* Progress, step by step */}
-        <div className="h-1 bg-mc-line" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
-          <div className="h-full bg-mc-primary transition-[width] duration-300 ease-out" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+
+        {/* Progress: one segment per step; finished ones can be tapped to go back */}
+        <div className="px-4 pb-3">
+          <div className="flex items-center gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
+            {STEPS.map((name, i) => {
+              const state = i < step ? 'done' : i === step ? 'current' : 'next';
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  disabled={state !== 'done'}
+                  onClick={() => {
+                    setTried(false);
+                    setStep(i);
+                  }}
+                  className="flex-1 py-1.5 cursor-pointer disabled:cursor-default"
+                  aria-label={state === 'done' ? `Back to ${name}` : name}
+                >
+                  <span className="block h-1.5 rounded-full bg-mc-line overflow-hidden">
+                    <span
+                      className="block h-full rounded-full bg-mc-primary transition-[width] duration-500 ease-out"
+                      style={{ width: state === 'next' ? '0%' : '100%' }}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-[13px] leading-5">
+              <span className="font-semibold text-mc-primary tabular-nums">
+                Step {step + 1} of {STEPS.length}
+              </span>
+              <span className="text-mc-muted"> · </span>
+              <span key={step} className="font-semibold text-mc-ink animate-in fade-in slide-in-from-bottom-1 duration-200">
+                {STEPS[step]}
+              </span>
+            </p>
+            <p className="shrink-0 text-xs text-mc-muted">{last ? 'Last step' : `Next: ${STEPS[step + 1]}`}</p>
+          </div>
         </div>
       </header>
 
@@ -464,12 +535,6 @@ export const McProfileSetup: React.FC<{
         <McButton size="md" onClick={next}>
           {last ? 'Complete Setup' : 'Next'}
         </McButton>
-        {/* Topics and formats are optional */}
-        {step >= 3 && (
-          <button type="button" onClick={last ? finish : () => setStep((s) => s + 1)} className="mt-1 w-full h-10 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70">
-            Skip for now
-          </button>
-        )}
       </footer>
 
       {/* Pickers */}
@@ -565,7 +630,14 @@ export const McProfileSetup: React.FC<{
       {done && (
         <SetupComplete
           onContinue={() =>
-            onDone({ address, qualifications: quals, regions: Object.fromEntries(Object.entries(regions).filter(([q]) => quals.includes(q))), topics, formats })
+            onDone({
+              address,
+              qualifications: quals,
+              regions: Object.fromEntries(Object.entries(regions).filter(([q]) => quals.includes(q))),
+              topics,
+              formats,
+              licenses,
+            })
           }
         />
       )}
