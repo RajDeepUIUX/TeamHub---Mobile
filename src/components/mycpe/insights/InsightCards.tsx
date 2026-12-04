@@ -127,7 +127,7 @@ const openLabel = (item: Insight) => (item.type === 'video' ? `Play: ${item.titl
 
 const PlayBadge: React.FC<{ small?: boolean }> = ({ small }) => (
   <span
-    className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/95 flex items-center justify-center shadow-md ${small ? 'w-8 h-8' : 'w-12 h-12'}`}
+    className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/95 flex items-center justify-center shadow-md ${small ? 'w-7 h-7' : 'w-12 h-12'}`}
     aria-hidden="true"
   >
     <Play className={`ml-0.5 fill-mc-primary text-mc-primary ${small ? 'w-3.5 h-3.5' : 'w-5 h-5'}`} />
@@ -137,10 +137,12 @@ const PlayBadge: React.FC<{ small?: boolean }> = ({ small }) => (
 /** Thumbnail view, as on the live app: the picture leads, then title, date, save and share */
 const ThumbCard: React.FC<CardProps> = ({ item, saved, showType, label, onOpen, onSave, onShare }) => {
   const short = item.format === 'short';
+  // Infographics are tall: a taller picture shows what's inside at a glance
+  const tall = item.type === 'infographic';
   return (
     <article className="p-3 rounded-2xl bg-white border border-mc-line shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
       <button type="button" onClick={() => onOpen(item)} className="relative block w-full cursor-pointer" aria-label={openLabel(item)}>
-        <Thumb src={item.image} type={item.type} className={`w-full rounded-xl ${short ? 'aspect-[4/5]' : 'aspect-video'}`} />
+        <Thumb src={item.image} type={item.type} className={`w-full rounded-xl ${short ? 'aspect-[4/5]' : tall ? 'aspect-[3/4]' : 'aspect-video'}`} />
         {playable(item) && (
           <>
             <PlayBadge />
@@ -166,20 +168,24 @@ const ThumbCard: React.FC<CardProps> = ({ item, saved, showType, label, onOpen, 
   );
 };
 
-/** List view: picture beside the text */
+/**
+ * List view: picture beside the text. The title shows at most 3 lines (then "…"), and the picture is exactly that tall,
+ * so there's no empty space under the text and more fits on a screen
+ */
 const ListCard: React.FC<CardProps> = ({ item, saved, showType, label, onOpen, onSave, onShare }) => (
   <article className="rounded-2xl bg-white border border-mc-line overflow-hidden">
-    <button type="button" onClick={() => onOpen(item)} className="w-full p-3 flex gap-3 text-left cursor-pointer active:bg-mc-primary-tint/50" aria-label={openLabel(item)}>
+    <button type="button" onClick={() => onOpen(item)} className="w-full px-3 pt-3 pb-1 flex items-start gap-3 text-left cursor-pointer active:bg-mc-primary-tint/50" aria-label={openLabel(item)}>
       <span className="relative shrink-0">
-        <Thumb src={item.image} type={item.type} className="w-[92px] h-[92px] rounded-xl" />
+        {/* 3 lines of the title (3 × 20px) */}
+        <Thumb src={item.image} type={item.type} className="w-[60px] h-[60px] rounded-lg" />
         {playable(item) && <PlayBadge small />}
       </span>
-      <span className="flex-1 min-w-0 flex flex-col gap-1">
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         {label && <TypeLabel item={item} showType={showType} />}
-        <span className="text-[15px] leading-5 font-semibold text-mc-ink line-clamp-3">{item.title}</span>
+        <span className={`text-[15px] leading-5 font-semibold text-mc-ink ${label ? 'line-clamp-2' : 'line-clamp-3'}`}>{item.title}</span>
       </span>
     </button>
-    <div className="pl-3 pr-3 pb-1 -mt-1 flex items-center gap-2">
+    <div className="pl-3 pr-1.5 pb-0.5 flex items-center gap-2">
       <div className="flex-1 min-w-0">
         <Meta item={item} />
       </div>

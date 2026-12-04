@@ -164,7 +164,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             : x.type === 'video'
               ? // Shorts and Videos play full screen, one after another (the same format as the one opened)
                 { kind: 'insight-reel', id: x.id, ids: list.filter((y) => y.type === 'video' && y.format === x.format && !y.removed).map((y) => y.id) }
-              : { kind: 'insight', id: x.id },
+              : // Infographics open as a full article
+                { kind: 'insight-full', id: x.id },
       ]),
     []
   );

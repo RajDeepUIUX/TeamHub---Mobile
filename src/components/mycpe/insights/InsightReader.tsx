@@ -108,21 +108,30 @@ const SummaryCard: React.FC<{
         <Thumb
           src={item.image}
           type={item.type}
-          className="w-full shrink-0 aspect-[16/10]"
+          className="w-full shrink-0 aspect-[16/9]"
         />
-        <div className="flex-1 px-4 pt-4 flex flex-col">
-          <TypeLabel item={item} showType />
-          <h1 className="mt-1.5 text-xl leading-7 font-bold text-mc-ink">
+        <div className="flex-1 px-4 pt-3.5 pb-2">
+          {/* Type on the left, date on the right: one line */}
+          <div className="flex items-center gap-3">
+            <span className="flex-1 min-w-0">
+              <TypeLabel item={item} showType />
+            </span>
+            <span className="shrink-0 text-xs text-mc-muted">
+              {formatInsightDate(item.date)}
+            </span>
+          </div>
+          <h1 className="mt-1.5 text-lg leading-[26px] font-bold text-mc-ink">
             {item.title}
           </h1>
-          <p className="mt-2.5 text-[15px] leading-[26px] text-mc-ink-2">
+          {/* The gist; the rest is one tap away in the full article */}
+          <p className="mt-2.5 text-[15px] leading-6 text-mc-ink-2">
             {summaryOf(item)}
           </p>
-          <p className="mt-3 text-[13px] text-mc-muted">
-            {formatInsightDate(item.date)}
-          </p>
+        </div>
 
-          <div className="mt-5 flex items-center justify-between gap-3">
+        {/* Always in view: read on, like, and the way to the next article */}
+        <div className="sticky bottom-0 px-4 pt-5 pb-3 bg-linear-to-t from-white from-75% to-transparent">
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onReadFull}
@@ -140,7 +149,7 @@ const SummaryCard: React.FC<{
                   return !v;
                 });
               }}
-              className={`h-11 pl-3.5 pr-4 rounded-full flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors ${like ? "bg-mc-primary-tint text-mc-primary" : "bg-mc-page text-mc-text active:bg-mc-line"}`}
+              className={`h-10 pl-3.5 pr-4 rounded-full flex items-center gap-2 text-sm font-medium cursor-pointer transition-colors ${like ? "bg-mc-primary-tint text-mc-primary" : "bg-mc-page text-mc-text active:bg-mc-line"}`}
             >
               <ThumbsUp
                 className={`w-5 h-5 transition-transform duration-200 ${like ? "fill-mc-primary scale-110" : ""}`}
@@ -149,11 +158,9 @@ const SummaryCard: React.FC<{
               {like ? "Liked" : "I like it!"}
             </button>
           </div>
-        </div>
-        {/* Always in view, even when the summary runs past the screen */}
-        <div className="sticky bottom-0 pt-6 pb-4 flex justify-center bg-linear-to-t from-white from-60% to-transparent">
+          <div className="mt-2.5 flex justify-center">
           {last ? (
-            <p className="h-10 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[13px] text-mc-text">
+            <p className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[13px] text-mc-text">
               <CircleCheck
                 className="w-4 h-4 text-[#17B26A]"
                 aria-hidden="true"
@@ -164,7 +171,7 @@ const SummaryCard: React.FC<{
             <button
               type="button"
               onClick={onNext}
-              className="h-10 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[13px] text-mc-text cursor-pointer active:bg-mc-line"
+              className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[13px] text-mc-text cursor-pointer active:bg-mc-line"
             >
               <ChevronsUp
                 className="w-4 h-4 text-mc-muted motion-safe:animate-bounce"
@@ -173,6 +180,7 @@ const SummaryCard: React.FC<{
               Swipe Up For next Article
             </button>
           )}
+          </div>
         </div>
       </div>
     </div>
@@ -527,11 +535,14 @@ export const FullArticle: React.FC<
             <span>By - {authorOf(item)}</span>
           </p>
         </div>
-        <Thumb
-          src={item.image}
-          type={item.type}
-          className="w-full aspect-[16/9]"
-        />
+        {/* Infographics open straight into the article, no picture on top */}
+        {item.type !== "infographic" && (
+          <Thumb
+            src={item.image}
+            type={item.type}
+            className="w-full aspect-[16/9]"
+          />
+        )}
         <article className="px-4 pt-5 pb-6 space-y-4 text-[15px] leading-[26px] text-mc-ink-2">
           {articleBlocks(item).map((b, i) =>
             b.kind === "h" ? (
