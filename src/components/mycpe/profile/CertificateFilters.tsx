@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, Check, ChevronRight, Search } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
-import { formatDate, today } from '../certificates/certModel';
+import { formatDate, learningMethodsFor, today } from '../certificates/certModel';
 import { McDateSheet, McErrorText, McSheetHandle } from '../certificates/McFormControls';
 import { CertSource, CertStatus, CreditCertificate, qualificationTotals, SOURCE_LABEL, STATUS_LABEL } from './creditData';
 
@@ -37,12 +37,14 @@ export interface Filters {
   to: string;
   qualifications: string[];
   delivery: string | null;
+  /** Only for a delivery method that has learning methods (Group Program, Self Study Program) */
+  learning: string | null;
   credits: string[];
   subjects: string[];
   /** Leaves out options no certificate has; not a filter in itself */
   hideNull: boolean;
 }
-export const NO_FILTERS: Filters = { status: [], source: 'all', period: 'all', from: '', to: '', qualifications: [], delivery: null, credits: [], subjects: [], hideNull: false };
+export const NO_FILTERS: Filters = { status: [], source: 'all', period: 'all', from: '', to: '', qualifications: [], delivery: null, learning: null, credits: [], subjects: [], hideNull: false };
 
 const daysAgo = (days: number) => {
   const d = new Date(`${today()}T00:00:00`);
@@ -69,6 +71,7 @@ export const matches = (c: CreditCertificate, f: Filters) => {
     (!to || c.dates.some((d) => d <= to)) &&
     (!f.qualifications.length || qualsOf(c).some((q) => f.qualifications.includes(q))) &&
     (!f.delivery || c.delivery === f.delivery) &&
+    (!f.learning || c.learning === f.learning) &&
     (!f.credits.length || creditValues(c).some((v) => RANGES.some((r) => f.credits.includes(r.id) && r.test(v)))) &&
     (!f.subjects.length || subjectsOf(c).some((s) => f.subjects.includes(s)))
   );
@@ -85,7 +88,8 @@ export const appliedChips = (f: Filters): { key: string; label: string; remove: 
     ? [{ key: 'period', label: f.period === 'custom' ? rangeLabel(f) : PERIODS.find((p) => p.id === f.period)!.label, remove: (x: Filters) => ({ ...x, period: 'all' as const, from: '', to: '' }) }]
     : []),
   ...f.qualifications.map((q) => ({ key: `q-${q}`, label: q, remove: (x: Filters) => ({ ...x, qualifications: x.qualifications.filter((y) => y !== q) }) })),
-  ...(f.delivery ? [{ key: 'delivery', label: f.delivery, remove: (x: Filters) => ({ ...x, delivery: null }) }] : []),
+  ...(f.delivery ? [{ key: 'delivery', label: f.delivery, remove: (x: Filters) => ({ ...x, delivery: null, learning: null }) }] : []),
+  ...(f.learning ? [{ key: 'learning', label: f.learning, remove: (x: Filters) => ({ ...x, learning: null }) }] : []),
   ...f.credits.map((r) => ({ key: `c-${r}`, label: RANGES.find((x) => x.id === r)!.label, remove: (x: Filters) => ({ ...x, credits: x.credits.filter((y) => y !== r) }) })),
   ...f.subjects.map((s) => ({ key: `s-${s}`, label: s, remove: (x: Filters) => ({ ...x, subjects: x.subjects.filter((y) => y !== s) }) })),
 ];
@@ -100,12 +104,14 @@ interface Option {
   count: number;
 }
 
-type SectionKey = 'status' | 'source' | 'period' | 'qualifications' | 'delivery' | 'credits' | 'subjects';
+type SectionKey = 'status' | 'source' | 'period' | 'qualifications' | 'delivery' | 'learning' | 'credits' | 'subjects';
 
 interface Section {
   key: SectionKey;
   label: string;
   multi: boolean;
+  /** Single choice that's never empty: the option that stands for "nothing narrowed" */
+  required?: string;
   /** Long lists get a search box */
   search?: boolean;
   options: Option[];
@@ -114,7 +120,7 @@ interface Section {
   set: (f: Filters, ids: string[]) => Filters;
 }
 
-const labelsOf = (s: Section, f: Filters) => s.value(f).map((id) => (s.key === 'period' && id === 'custom' ? rangeLabel(f) : (s.options.find((o) => o.id === id)?.label ?? id)));
+const labelsOf = (s: Section, f: Filters) => s.value(f).filter((id) => id !== s.required).map((id) => (s.key === 'period' && id === 'custom' ? rangeLabel(f) : (s.options.find((o) => o.id === id)?.label ?? id)));
 
 /** Same pattern as the Library's Filter: one row per filter with what's chosen; each opens its own sheet. Applied with Apply Filter */
 export const FilterSheet: React.FC<{
@@ -144,14 +150,6 @@ export const FilterSheet: React.FC<{
     const deliveries = [...new Set([...BASE_DELIVERY, ...certificates.map((c) => c.delivery).filter(Boolean)])];
     return [
       {
-        key: 'status',
-        label: 'Status',
-        multi: true,
-        options: (['evaluation', 'completed'] as CertStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count((c) => c.status === s) })),
-        value: (f) => f.status,
-        set: (f, ids) => ({ ...f, status: ids as CertStatus[] }),
-      },
-      {
         key: 'source',
         label: 'Certificate Source',
         multi: false,
@@ -160,12 +158,30 @@ export const FilterSheet: React.FC<{
         set: (f, ids) => ({ ...f, source: (ids[0] as CertSource) ?? 'all' }),
       },
       {
-        key: 'period',
-        label: 'Date of Completion',
+        key: 'delivery',
+        label: 'Method of Delivery',
         multi: false,
-        options: PERIODS.filter((p) => p.id !== 'all').map((p) => ({ id: p.id, label: p.label, count: -1 })),
-        value: (f) => (f.period === 'all' ? [] : [f.period]),
-        set: (f, ids) => ({ ...f, period: (ids[0] as PeriodId) ?? 'all', ...(ids[0] === 'custom' ? {} : { from: '', to: '' }) }),
+        options: deliveries.map((d) => ({ id: d, label: d, count: count((c) => c.delivery === d) })),
+        value: (f) => (f.delivery ? [f.delivery] : []),
+        // A new delivery method keeps the learning method only if it still belongs to it
+        set: (f, ids) => ({ ...f, delivery: ids[0] ?? null, learning: f.learning && learningMethodsFor(ids[0] ?? null).includes(f.learning) ? f.learning : null }),
+      },
+      // Shown once Method of Delivery is Group Program or Self Study Program; its options follow that choice
+      {
+        key: 'learning',
+        label: 'Learning Method',
+        multi: false,
+        options: [],
+        value: (f) => (f.learning ? [f.learning] : []),
+        set: (f, ids) => ({ ...f, learning: ids[0] ?? null }),
+      },
+      {
+        key: 'credits',
+        label: 'Credits',
+        multi: true,
+        options: RANGES.map((r) => ({ id: r.id, label: r.label, count: count((c) => creditValues(c).some(r.test)) })),
+        value: (f) => f.credits,
+        set: (f, ids) => ({ ...f, credits: ids }),
       },
       {
         key: 'qualifications',
@@ -177,22 +193,6 @@ export const FilterSheet: React.FC<{
         set: (f, ids) => ({ ...f, qualifications: ids }),
       },
       {
-        key: 'delivery',
-        label: 'Method of Delivery',
-        multi: false,
-        options: deliveries.map((d) => ({ id: d, label: d, count: count((c) => c.delivery === d) })),
-        value: (f) => (f.delivery ? [f.delivery] : []),
-        set: (f, ids) => ({ ...f, delivery: ids[0] ?? null }),
-      },
-      {
-        key: 'credits',
-        label: 'Credits',
-        multi: true,
-        options: RANGES.map((r) => ({ id: r.id, label: r.label, count: count((c) => creditValues(c).some(r.test)) })),
-        value: (f) => f.credits,
-        set: (f, ids) => ({ ...f, credits: ids }),
-      },
-      {
         key: 'subjects',
         label: 'Subject Area',
         multi: true,
@@ -201,9 +201,39 @@ export const FilterSheet: React.FC<{
         value: (f) => f.subjects,
         set: (f, ids) => ({ ...f, subjects: ids }),
       },
+      // Sort by: one of All, Evaluations to Complete or Completed; All is the default and isn't shown as chosen
+      {
+        key: 'status',
+        label: 'Sort by',
+        multi: false,
+        required: 'all',
+        options: [
+          { id: 'all', label: 'All', count: certificates.length },
+          ...(['evaluation', 'completed'] as CertStatus[]).map((s) => ({ id: s, label: STATUS_LABEL[s], count: count((c) => c.status === s) })),
+        ],
+        value: (f) => (f.status.length ? f.status.slice(0, 1) : ['all']),
+        set: (f, ids) => ({ ...f, status: ids[0] && ids[0] !== 'all' ? [ids[0] as CertStatus] : [] }),
+      },
+      {
+        key: 'period',
+        label: 'Date of Completion',
+        multi: false,
+        options: PERIODS.filter((p) => p.id !== 'all').map((p) => ({ id: p.id, label: p.label, count: -1 })),
+        value: (f) => (f.period === 'all' ? [] : [f.period]),
+        set: (f, ids) => ({ ...f, period: (ids[0] as PeriodId) ?? 'all', ...(ids[0] === 'custom' ? {} : { from: '', to: '' }) }),
+      },
     ];
   }, [certificates]);
-  const section = sections.find((s) => s.key === editing) ?? null;
+  // Learning Method only for a delivery method that has them, listing that method's own
+  const learningFor = learningMethodsFor(draft.delivery);
+  const shown: Section[] = sections.flatMap((s) =>
+    s.key !== 'learning'
+      ? [s]
+      : learningFor.length
+        ? [{ ...s, options: learningFor.map((m) => ({ id: m, label: m, count: certificates.filter((c) => c.delivery === draft.delivery && c.learning === m).length })) }]
+        : [],
+  );
+  const section = shown.find((s) => s.key === editing) ?? null;
 
   return (
     <>
@@ -219,7 +249,7 @@ export const FilterSheet: React.FC<{
           </button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-2 space-y-3">
-          {sections.map((s) => {
+          {shown.map((s) => {
             const v = labelsOf(s, draft);
             return (
               <button
@@ -279,7 +309,7 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
   const list = section ? section.options.filter((o) => o.label.toLowerCase().includes(term)) : [];
   const toggle = (id: string) => {
     setRangeError(null);
-    setPicked((p) => (section?.multi ? (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]) : p[0] === id ? [] : [id]));
+    setPicked((p) => (section?.multi ? (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]) : p[0] === id && !section?.required ? [] : [id]));
   };
   const custom = section?.key === 'period' && picked[0] === 'custom';
   const apply = () => {
@@ -307,7 +337,7 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
               <button
                 type="button"
                 onClick={() => {
-                  setPicked([]);
+                  setPicked(section.required ? [section.required] : []);
                   setRange({ from: '', to: '' });
                   setRangeError(null);
                 }}
@@ -383,11 +413,20 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
       <McDateSheet
         isOpen={picking !== null}
         value={picking ? range[picking] : ''}
+        title={picking === 'to' ? 'End Date' : 'Start Date'}
+        // End Date can't be before Start Date, nor Start Date after End Date
+        min={picking === 'to' ? range.from : undefined}
+        max={picking === 'from' && range.to ? range.to : undefined}
+        applyLabel={picking === 'to' ? 'Set End Date' : 'Set Start Date'}
+        // The other date, kept in view while picking this one
+        reference={picking === 'to' ? { label: 'Start Date', value: range.from, side: 'before' } : { label: 'End Date', value: range.to, side: 'after' }}
         onClose={() => setPicking(null)}
         onApply={(iso) => {
           if (picking) setRange((r) => ({ ...r, [picking]: iso }));
           setRangeError(null);
           setPicking(null);
+          // Start Date set and no End Date yet: straight on to End Date, once this sheet has gone down
+          if (picking === 'from' && !range.to) window.setTimeout(() => setPicking('to'), 320);
         }}
       />
     </>

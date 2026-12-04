@@ -36,6 +36,8 @@ export const todayIso = () => {
 export interface WheelItem {
   value: number;
   label: string;
+  /** Shown faded and can't be chosen: the wheel settles on the nearest enabled item */
+  disabled?: boolean;
 }
 
 export const WheelColumn: React.FC<{ items: WheelItem[]; value: number; onChange: (v: number) => void; ariaLabel: string }> = ({
@@ -72,7 +74,13 @@ export const WheelColumn: React.FC<{ items: WheelItem[]; value: number; onChange
       const el = ref.current;
       if (!el) return;
       const { items: list, value: current, onChange: change } = latest.current;
-      const i = Math.min(list.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
+      let i = Math.min(list.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM_H)));
+      if (list[i].disabled) {
+        const enabled = list.map((x, j) => (x.disabled ? -1 : j)).filter((j) => j >= 0);
+        if (!enabled.length) return;
+        i = enabled.reduce((a, b) => (Math.abs(b - i) < Math.abs(a - i) ? b : a));
+        el.scrollTo({ top: i * ITEM_H, behavior: 'smooth' });
+      }
       if (list[i].value !== current) change(list[i].value);
       else if (Math.abs(el.scrollTop - i * ITEM_H) > 1) el.scrollTo({ top: i * ITEM_H, behavior: 'smooth' });
     }, 90);
@@ -99,9 +107,10 @@ export const WheelColumn: React.FC<{ items: WheelItem[]; value: number; onChange
             type="button"
             role="option"
             aria-selected={on}
-            onClick={() => ref.current?.scrollTo({ top: i * ITEM_H, behavior: 'smooth' })}
-            className={`w-full snap-center flex items-center justify-center tabular-nums transition-colors cursor-pointer ${
-              on ? 'text-[15px] font-bold text-[#1E293B]' : 'text-sm font-medium text-slate-400'
+            aria-disabled={item.disabled || undefined}
+            onClick={() => !item.disabled && ref.current?.scrollTo({ top: i * ITEM_H, behavior: 'smooth' })}
+            className={`w-full snap-center flex items-center justify-center tabular-nums transition-colors ${
+              item.disabled ? 'text-sm font-medium text-slate-300 line-through cursor-not-allowed' : on ? 'text-[15px] font-bold text-[#1E293B] cursor-pointer' : 'text-sm font-medium text-slate-400 cursor-pointer'
             }`}
             style={{ height: ITEM_H }}
           >

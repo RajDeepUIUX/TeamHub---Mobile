@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronDown, CircleAlert, CircleCheck, Layers, PencilLine, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, CircleAlert, CircleCheck, Layers, PencilLine, Search, Sparkles, X } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { todayIso, WheelColumn } from '../../common/DateWheelSheet';
 import { McButton } from '../common/McUi';
@@ -473,21 +473,40 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
   );
 };
 
+/** The ISO date `n` days from `iso` (for a range that must end after it starts) */
+export const shiftIso = (iso: string, n: number) => {
+  if (!iso) return '';
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Month / Day / Year wheels (shared wheel, MyCPE look), up to today (`future`: up to ten years ahead) */
-export const McDateSheet: React.FC<{ isOpen: boolean; value: string; title?: string; future?: boolean; onClose: () => void; onApply: (iso: string) => void }> = ({
+/**
+ * Month / Day / Year wheels (shared wheel, MyCPE look), up to today (`future`: up to ten years ahead).
+ * `min` / `max` bound a range (an End Date not before its Start Date): dates outside show faded and can't be chosen
+ */
+export const McDateSheet: React.FC<{ isOpen: boolean; value: string; title?: string; future?: boolean; min?: string; max?: string; applyLabel?: string; reference?: { label: string; value: string; side: 'before' | 'after' }; onClose: () => void; onApply: (iso: string) => void }> = ({
   isOpen,
   value,
   title = 'Date of Completion',
   future,
+  min = '',
+  max,
+  applyLabel = 'Set Date',
+  reference,
   onClose,
   onApply,
 }) => {
-  const latest = () => (future ? `${new Date().getFullYear() + 10}-12-31` : todayIso());
+  const latest = () => {
+    const top = future ? `${new Date().getFullYear() + 10}-12-31` : todayIso();
+    return max && max < top ? max : top;
+  };
+  const clamp = (iso: string) => (iso > latest() ? latest() : min && iso < min ? min : iso);
   const seed = () => {
-    const [y, m, d] = (value && value <= latest() ? value : todayIso()).split('-').map(Number);
+    const [y, m, d] = clamp(value || todayIso()).split('-').map(Number);
     return { y, m, d };
   };
   const [sel, setSel] = useState(seed);
@@ -501,34 +520,62 @@ export const McDateSheet: React.FC<{ isOpen: boolean; value: string; title?: str
     setSel((s) => {
       const n = { ...s, ...p };
       const next = { ...n, d: Math.min(n.d, daysIn(n.y, n.m)) };
-      const now = latest();
-      if (`${next.y}-${pad(next.m)}-${pad(next.d)}` <= now) return next;
-      const [y, m, d] = now.split('-').map(Number);
+      const want = `${next.y}-${pad(next.m)}-${pad(next.d)}`;
+      const ok = clamp(want);
+      if (ok === want) return next;
+      const [y, m, d] = ok.split('-').map(Number);
       return { y, m, d };
     });
   const thisYear = new Date().getFullYear();
-  const years = Array.from({ length: thisYear + (future ? 11 : 1) - 1990 }, (_, i) => ({ value: 1990 + i, label: String(1990 + i) }));
-  const days = Array.from({ length: daysIn(sel.y, sel.m) }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
+  // Outside min..max: faded, not choosable
+  const out = (from: string, to: string) => from > latest() || (!!min && to < min);
+  const years = Array.from({ length: thisYear + (future ? 11 : 1) - 1990 }, (_, i) => {
+    const y = 1990 + i;
+    return { value: y, label: String(y), disabled: out(`${y}-01-01`, `${y}-12-31`) };
+  });
+  const months = MONTHS.map((label, i) => ({ value: i + 1, label, disabled: out(`${sel.y}-${pad(i + 1)}-01`, `${sel.y}-${pad(i + 1)}-${pad(daysIn(sel.y, i + 1))}`) }));
+  const days = Array.from({ length: daysIn(sel.y, sel.m) }, (_, i) => {
+    const iso = `${sel.y}-${pad(sel.m)}-${pad(i + 1)}`;
+    return { value: i + 1, label: String(i + 1), disabled: out(iso, iso) };
+  });
   const iso = `${sel.y}-${pad(sel.m)}-${pad(sel.d)}`;
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} maxHeight="max-h-[82%]" className="font-mc text-mc-ink">
       <McSheetHandle />
       <McSheetHeader title={title} onClose={onClose} />
-      <p className="px-4 text-sm text-mc-muted" aria-live="polite">
-        {formatDate(iso)}
-      </p>
+      {reference?.value ? (
+        // A range: both ends side by side, the one being picked highlighted and following the wheel
+        <div className="mx-4 flex items-center gap-2">
+          {(reference.side === 'before'
+            ? [{ label: reference.label, value: reference.value, on: false }, { label: title, value: iso, on: true }]
+            : [{ label: title, value: iso, on: true }, { label: reference.label, value: reference.value, on: false }]
+          ).map((x, i) => (
+            <React.Fragment key={x.label}>
+              {i === 1 && <ArrowRight className="w-4 h-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />}
+              <span className={`flex-1 min-w-0 px-3 py-2 rounded-xl border ${x.on ? 'bg-mc-primary-tint border-[#C4BBFB]' : 'bg-white border-mc-line'}`} aria-live={x.on ? 'polite' : undefined}>
+                <span className={`block text-[11px] leading-4 truncate ${x.on ? 'text-mc-primary font-medium' : 'text-mc-muted'}`}>{x.label}</span>
+                <span className={`block text-sm leading-5 font-semibold truncate tabular-nums ${x.on ? 'text-mc-ink' : 'text-mc-text'}`}>{formatDate(x.value)}</span>
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+      ) : (
+        <p className="px-4 text-sm text-mc-muted" aria-live="polite">
+          {formatDate(iso)}
+        </p>
+      )}
       <div className="relative mx-4 mt-2 h-[200px]">
         <div className="absolute inset-x-0 top-20 h-10 rounded-xl bg-mc-primary-tint border border-mc-primary-soft pointer-events-none" />
         <div className="relative h-full grid grid-cols-3">
-          <WheelColumn ariaLabel="Month" items={MONTHS.map((label, i) => ({ value: i + 1, label }))} value={sel.m} onChange={(m) => update({ m })} />
+          <WheelColumn ariaLabel="Month" items={months} value={sel.m} onChange={(m) => update({ m })} />
           <WheelColumn ariaLabel="Day" items={days} value={sel.d} onChange={(d) => update({ d })} />
           <WheelColumn ariaLabel="Year" items={years} value={sel.y} onChange={(y) => update({ y })} />
         </div>
       </div>
       <div className="shrink-0 px-4 pt-4 pb-6">
         <McButton size="md" onClick={() => onApply(iso)}>
-          Set Date
+          {applyLabel}
         </McButton>
       </div>
     </BottomSheet>

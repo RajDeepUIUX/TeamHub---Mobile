@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronRight, CircleCheck, Info, X } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
-import { McDateSheet, McPickField, McSheetHandle } from '../certificates/McFormControls';
+import { McDateSheet, McPickField, McSheetHandle, shiftIso } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
 import { McButton } from '../common/McUi';
 import { LicenseField, QuestionCard, RegulatorField } from '../profile/AddQualificationSheet';
@@ -122,10 +122,17 @@ const LicenseSheet: React.FC<{ entry: LicenseEntry | null; value: SetupLicense |
         title={picking ? DATE_TITLE[picking] : ''}
         future={picking !== 'originalDate'}
         value={picking && d ? d[picking] : ''}
+        // The cycle ends after it starts: the other date bounds the one being picked
+        min={picking === 'cycleEnd' && d?.cycleStart ? shiftIso(d.cycleStart, 1) : undefined}
+        max={picking === 'cycleStart' && d?.cycleEnd ? shiftIso(d.cycleEnd, -1) : undefined}
+        applyLabel={picking === 'cycleStart' ? 'Set Start Date' : picking === 'cycleEnd' ? 'Set End Date' : undefined}
+        reference={picking === 'cycleEnd' ? { label: 'Cycle Start Date', value: d?.cycleStart ?? '', side: 'before' } : picking === 'cycleStart' ? { label: 'Cycle End Date', value: d?.cycleEnd ?? '', side: 'after' } : undefined}
         onClose={() => setPicking(null)}
         onApply={(iso) => {
           if (picking) set({ [picking]: iso });
           setPicking(null);
+          // Start set and no end yet: straight on to Cycle End Date
+          if (picking === 'cycleStart' && !d?.cycleEnd) window.setTimeout(() => setPicking('cycleEnd'), 320);
         }}
       />
     </>

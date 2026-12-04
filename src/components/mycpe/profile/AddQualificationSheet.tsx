@@ -4,6 +4,7 @@ import { BottomSheet } from "../../common/BottomSheet";
 import { McPageHeader } from "../common/McPage";
 import {
   McDateSheet,
+  shiftIso,
   McLabeled,
   McPickField,
   McSingleSheet,
@@ -552,10 +553,17 @@ export const AddQualificationSheet: React.FC<{
         title={dateKey ? DATE_TITLE[dateKey] : ""}
         future={dateKey !== "originalDate"}
         value={dateKey ? d[dateKey] : ""}
+        // The cycle ends after it starts: the other date bounds the one being picked
+        min={dateKey === "cycleEnd" && d.cycleStart ? shiftIso(d.cycleStart, 1) : undefined}
+        max={dateKey === "cycleStart" && d.cycleEnd ? shiftIso(d.cycleEnd, -1) : undefined}
+        applyLabel={dateKey === "cycleStart" ? "Set Start Date" : dateKey === "cycleEnd" ? "Set End Date" : undefined}
+        reference={dateKey === "cycleEnd" ? { label: "Cycle Start Date", value: d.cycleStart, side: "before" } : dateKey === "cycleStart" ? { label: "Cycle End Date", value: d.cycleEnd, side: "after" } : undefined}
         onClose={() => setPicking(null)}
         onApply={(iso) => {
           if (dateKey) set({ [dateKey]: iso });
           setPicking(null);
+          // Start set and no end yet: straight on to Cycle End Date
+          if (dateKey === "cycleStart" && !d.cycleEnd) window.setTimeout(() => setPicking("cycleEnd"), 320);
         }}
       />
     </>

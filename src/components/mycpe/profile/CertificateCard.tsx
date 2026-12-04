@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, BookOpen, Building2, CalendarDays, ChevronRight, CircleAlert, CircleCheck, ClipboardList, Clock3, Download, FileCheck2, Layers, Loader2, MoreVertical, ShieldCheck } from 'lucide-react';
+import { Award, BookOpen, Building2, CalendarDays, ChevronRight, CircleAlert, CircleCheck, ClipboardList, Clock3, Download, FileCheck2, Layers, Loader2, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { formatDate, plural } from '../certificates/certModel';
 import { McCheckBox } from '../common/McUi';
 import { CertSource, CertStatus, creditText, CreditCertificate, qualificationTotals, Reporting, STATUS_LABEL } from './creditData';
@@ -20,6 +20,31 @@ export const SourcePill: React.FC<{ source: CertSource }> = ({ source }) =>
       Imported Certificate
     </span>
   );
+
+/** On a card, where it came from sits on the top border: a solid tag, half above the edge */
+export const SourceTag: React.FC<{ source: CertSource }> = ({ source }) =>
+  source === 'mycpe' ? null : (
+    <span
+      className={`absolute -top-2.5 left-4 z-[1] inline-flex items-center gap-1 h-5 px-2 rounded-md text-[11px] font-semibold text-white whitespace-nowrap shadow-[0_1px_2px_rgba(16,24,40,0.12)] ${
+        source === 'firm' ? 'bg-[#0E9384]' : 'bg-mc-primary'
+      }`}
+    >
+      {source === 'firm' ? <Building2 className="w-3 h-3" aria-hidden="true" /> : <FileCheck2 className="w-3 h-3" aria-hidden="true" />}
+      {source === 'firm' ? 'Firm-Issued Certificate' : 'Imported Certificate'}
+    </span>
+  );
+
+/** Small round icon action in a card's footer */
+const FooterIcon: React.FC<{ label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }> = ({ label, onClick, danger, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center cursor-pointer ${danger ? 'text-[#D92D20] active:bg-[#FEF3F2]' : 'text-mc-text active:bg-mc-page'}`}
+  >
+    {children}
+  </button>
+);
 
 export const StatusChip: React.FC<{ status: CertStatus }> = ({ status }) =>
   status === 'completed' ? (
@@ -68,21 +93,25 @@ interface CardProps {
   downloading: boolean;
   onOpen: (focus?: 'sessions') => void;
   onToggle: () => void;
-  onMenu: () => void;
+  /** Imported only: the learner's own entry, so they can change or remove it */
+  onEdit: () => void;
+  onDelete: () => void;
   onDownload: () => void;
   onComplete: () => void;
   onFixReporting: () => void;
 }
 
 /** One card for every source; only what the certificate has is shown */
-export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting, selected, downloading, onOpen, onToggle, onMenu, onDownload, onComplete, onFixReporting }) => {
+export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting, selected, downloading, onOpen, onToggle, onEdit, onDelete, onDownload, onComplete, onFixReporting }) => {
   const eligible = c.status === 'completed';
   const imported = c.source === 'imported';
   const totals = c.credits === undefined && !c.sessions.length ? qualificationTotals(c) : [];
   const learningLine = [c.sessions.length ? null : c.subjects.join(', '), c.delivery, c.learning].filter(Boolean).join(' · ');
 
   return (
-    <li
+    <li className="relative">
+      <SourceTag source={c.source} />
+      <div
       className={`rounded-2xl border overflow-hidden transition-colors shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_-4px_rgba(16,24,40,0.06)] ${
         selecting && selected ? 'border-mc-primary bg-[#FAF9FF] ring-1 ring-mc-primary' : 'border-[#E4E7EC] bg-white'
       } ${selecting && !eligible ? 'opacity-55' : ''}`}
@@ -102,23 +131,11 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
           </button>
         )}
         <div className="flex-1 min-w-0">
-          {c.source !== 'mycpe' && (
-            <div className="pl-4 pr-1.5 pt-3 flex items-center gap-2 min-h-9">
-              <span className="flex-1 min-w-0">
-                <SourcePill source={c.source} />
-              </span>
-              {imported && !selecting && (
-                <button type="button" onClick={onMenu} aria-haspopup="dialog" aria-label={`Actions for ${c.title}`} className="w-10 h-9 -my-1.5 flex items-center justify-center text-mc-muted rounded-full cursor-pointer active:bg-mc-page">
-                  <MoreVertical className="w-[18px] h-[18px]" />
-                </button>
-              )}
-            </div>
-          )}
           <button
             type="button"
             aria-haspopup={selecting ? undefined : 'dialog'}
             onClick={() => (selecting ? eligible && onToggle() : onOpen())}
-            className={`w-full pl-4 pr-3 pb-3.5 flex items-start gap-2 text-left cursor-pointer ${c.source === 'mycpe' ? 'pt-4' : 'pt-2'} ${selecting ? '' : 'active:bg-[#FCFCFD]'}`}
+            className={`w-full pl-4 pr-3 pb-3.5 flex items-start gap-2 text-left cursor-pointer ${c.source === 'mycpe' ? 'pt-4' : 'pt-5'} ${selecting ? '' : 'active:bg-[#FCFCFD]'}`}
           >
             <span className="flex-1 min-w-0">
               <span className="block text-base leading-[22px] font-semibold text-mc-ink [overflow-wrap:anywhere]">{c.title}</span>
@@ -173,21 +190,36 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
         <StatusChip status={c.status} />
         {selecting ? (
           !eligible && <span className="text-xs text-mc-muted">Not available for download</span>
-        ) : eligible ? (
-          <button
-            type="button"
-            onClick={onDownload}
-            disabled={downloading}
-            aria-busy={downloading}
-            className="h-9 pl-3 pr-3.5 rounded-full bg-mc-primary-tint flex items-center gap-1.5 text-[13px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-soft disabled:cursor-default"
-          >
-            {downloading ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
-            {downloading ? 'Downloading' : 'Download'}
-          </button>
         ) : (
-          <button type="button" onClick={onComplete} className="h-9 px-4 rounded-full bg-mc-primary text-white text-[13px] font-semibold shadow-[0_2px_6px_-2px_rgba(113,98,234,0.6)] cursor-pointer active:opacity-90">
-            Complete Now
-          </button>
+          <span className="flex items-center gap-1">
+            {eligible && (
+              <button
+                type="button"
+                onClick={onDownload}
+                disabled={downloading}
+                aria-busy={downloading}
+                aria-label={downloading ? `Downloading ${c.title}` : `Download ${c.title}`}
+                className="w-9 h-9 shrink-0 rounded-full bg-mc-primary-tint flex items-center justify-center text-mc-primary cursor-pointer active:bg-mc-primary-soft disabled:cursor-default"
+              >
+                {downloading ? <Loader2 className="w-[18px] h-[18px] animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="w-[18px] h-[18px]" aria-hidden="true" />}
+              </button>
+            )}
+            {imported && (
+              <>
+                <FooterIcon label={`Edit ${c.title}`} onClick={onEdit}>
+                  <Pencil className="w-[18px] h-[18px]" aria-hidden="true" />
+                </FooterIcon>
+                <FooterIcon label={`Delete ${c.title}`} onClick={onDelete} danger>
+                  <Trash2 className="w-[18px] h-[18px]" aria-hidden="true" />
+                </FooterIcon>
+              </>
+            )}
+            {!eligible && (
+              <button type="button" onClick={onComplete} className="h-9 px-4 rounded-full bg-mc-primary text-white text-[13px] font-semibold shadow-[0_2px_6px_-2px_rgba(113,98,234,0.6)] cursor-pointer active:opacity-90">
+                Complete Now
+              </button>
+            )}
+          </span>
         )}
       </div>
       {c.reporting && (
@@ -195,6 +227,7 @@ export const CertificateCard: React.FC<CardProps> = ({ certificate: c, selecting
           <ReportingRow reporting={c.reporting} onFix={onFixReporting} />
         </div>
       )}
+      </div>
     </li>
   );
 };

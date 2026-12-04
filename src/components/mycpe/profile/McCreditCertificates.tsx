@@ -130,7 +130,6 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [filtering, setFiltering] = useState(false);
   const [viewing, setViewing] = useState<{ id: string; focus?: 'sessions' } | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
   const [sessionMenu, setSessionMenu] = useState<{ id: string; session: CreditSession; index: number } | null>(null);
   const [confirm, setConfirm] = useState<McConfirm | null>(null);
   const [choosing, setChoosing] = useState<string | null>(null);
@@ -204,40 +203,22 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
 
   /* ---------------------------------- Actions ---------------------------------- */
 
-  const menuFor = find(menu);
-  const actions: SheetAction[] = menuFor
-    ? [
-        {
-          label: 'Edit Certificate',
-          icon: Pencil,
-          onSelect: () => {
-            setMenu(null);
-            p.onEdit(menuFor.id);
-          },
-        },
-        {
-          label: 'Delete Certificate',
-          icon: Trash2,
-          danger: true,
-          onSelect: () => {
-            setMenu(null);
-            const conference = menuFor.sessions.length > 0;
-            setConfirm({
-              title: 'Delete this certificate?',
-              text: conference
-                ? `“${menuFor.title}” and all its sessions and associated credits will be removed from your Credit Certificates. This can't be undone.`
-                : `“${menuFor.title}” and its credits will be removed from your Credit Certificates. This can't be undone.`,
-              confirmLabel: conference ? 'Delete Certificate' : 'Delete',
-              onConfirm: () => {
-                setSelected((s) => s.filter((x) => x !== menuFor.id));
-                p.onDelete(menuFor.id);
-                say('Certificate deleted.', 'success');
-              },
-            });
-          },
-        },
-      ]
-    : [];
+  /** Imported certificates: Delete asks first, from the card's footer */
+  const askDelete = (c: CreditCertificate) => {
+    const conference = c.sessions.length > 0;
+    setConfirm({
+      title: 'Delete this certificate?',
+      text: conference
+        ? `“${c.title}” and all its sessions and associated credits will be removed from your Credit Certificates. This can't be undone.`
+        : `“${c.title}” and its credits will be removed from your Credit Certificates. This can't be undone.`,
+      confirmLabel: conference ? 'Delete Certificate' : 'Delete',
+      onConfirm: () => {
+        setSelected((s) => s.filter((x) => x !== c.id));
+        p.onDelete(c.id);
+        say('Certificate deleted.', 'success');
+      },
+    });
+  };
   const sessionActions: SheetAction[] = sessionMenu
     ? [
         {
@@ -289,7 +270,8 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
     downloading: busy.includes(c.id),
     onOpen: (focus?: 'sessions') => setViewing({ id: c.id, focus }),
     onToggle: () => setSelected((s) => (s.includes(c.id) ? s.filter((x) => x !== c.id) : [...s, c.id])),
-    onMenu: () => setMenu(c.id),
+    onEdit: () => p.onEdit(c.id),
+    onDelete: () => askDelete(c),
     onDownload: () => download(c),
     onComplete: () => p.onComplete(c.id),
     onFixReporting: () => setFixing(c.id),
@@ -396,7 +378,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
             ))}
           </ul>
         ) : shown.length ? (
-          <ul className="space-y-3">
+          <ul className="pt-2.5 space-y-5">
             {shown.map((c) => (
               <CertificateCard key={c.id} {...cardProps(c)} />
             ))}
@@ -463,7 +445,6 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
         }}
         onSessionMenu={(session, index) => viewed && setSessionMenu({ id: viewed.id, session, index })}
       />
-      <ActionSheet open={menuFor !== null} eyebrow="Certificate" title={menuFor?.title ?? ''} actions={actions} onClose={() => setMenu(null)} />
       <ActionSheet
         open={sessionMenu !== null}
         eyebrow={sessionMenu ? `Session ${sessionMenu.index + 1} · ${find(sessionMenu.id)?.title ?? ''}` : ''}
