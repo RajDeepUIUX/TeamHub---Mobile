@@ -26,9 +26,9 @@ import { InsightReels } from '../insights/InsightReels';
 import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
-import { DEFAULT_LIBRARY_FILTERS, LibraryFilters, McLibrary } from './McLibrary';
-import { McMyCourses } from './McMyCourses';
-import { ComplianceReport, complianceSeed, fromSetup } from '../profile/complianceData';
+import { McLibraryCourses, McMyCourses } from './McMyCourses';
+import { MyFilters } from './myCourseFilters';
+import { ComplianceReport, complianceSeed, fromSetup, splitTitle } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { AskAiIcon } from '../common/McIcons';
@@ -116,17 +116,18 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   // Learning Preferences: the topics followed (Home's Personalized section shows them)
   const [topics, setTopics] = useState<string[]>(() => home.setup?.topics ?? (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
   // Library: the filters picked (kept when switching tabs)
-  const [libraryFilters, setLibraryFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
+  const [libraryFilters, setLibraryFilters] = useState<MyFilters | null>(null);
   // My Course: its own filters, kept the same way
-  const [myCourseFilters, setMyCourseFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
+  // null until changed: My Course then starts on the learner's own qualifications
+  const [myCourseFilters, setMyCourseFilters] = useState<MyFilters | null>(null);
   // ...only while the session lasts: switching Subscriber / Non Subscriber or New Sign Up / Existing User counts as
   // logging out and back in, so Library starts fresh (a reload starts fresh anyway: nothing here is stored)
   const session = `${subscriber}|${Boolean(home.newAccount)}`;
   const [librarySession, setLibrarySession] = useState({ id: session, n: 0 });
   if (librarySession.id !== session) {
     setLibrarySession((p) => ({ id: session, n: p.n + 1 }));
-    setLibraryFilters(DEFAULT_LIBRARY_FILTERS);
-    setMyCourseFilters(DEFAULT_LIBRARY_FILTERS);
+    setLibraryFilters(null);
+    setMyCourseFilters(null);
   }
   // AI Assistant: kept here, so closing and reopening it keeps the conversation. A new account has no chats;
   // a returning one has its earlier chats (&aichats=0 in the URL: a returning account with none).
@@ -464,6 +465,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
               header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
               filters={myCourseFilters}
               onFilters={setMyCourseFilters}
+              qualifications={reports.map((r) => splitTitle(r.title).code)}
               newAccount={Boolean(home.newAccount)}
               bookmarks={bookmarks}
               onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
@@ -474,11 +476,12 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         )}
         {(librarySeen || tab === 'Library') && (
           <div className={tab === 'Library' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
-            <McLibrary
+            <McLibraryCourses
               key={librarySession.n}
               header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
               filters={libraryFilters}
               onFilters={setLibraryFilters}
+              qualifications={reports.map((r) => splitTitle(r.title).code)}
               bookmarks={bookmarks}
               onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
               onOpen={open}
