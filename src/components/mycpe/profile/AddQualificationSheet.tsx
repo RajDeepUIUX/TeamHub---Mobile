@@ -15,6 +15,7 @@ import {
   useFloating,
 } from "../certificates/McFormControls";
 import { formatDate } from "../certificates/certModel";
+import { useQuickFill } from "../../../hooks/useQuickFill";
 import {
   ComplianceReport,
   QUALIFICATION_RULES,
@@ -76,6 +77,38 @@ const check = (d: Draft) => {
     if (!d.answers[q]) e[q] = "Select an answer.";
   });
   return e;
+};
+
+const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
+/** Studio Quick Fill: every blank field (qualification and state if not chosen, number, dates a cycle apart, each question), as onboarding's License Details does */
+const demoDraft = (d: Draft, others: string[]): Draft => {
+  // A qualification not on the profile yet (state-based ones take a state still free)
+  const code =
+    d.code ||
+    pick(
+      QUALIFICATION_RULES.filter((r) =>
+        r.state ? US_STATES.some((st) => !others.includes(`${st} - ${r.code}`)) : !others.includes(r.code),
+      ),
+    )?.code ||
+    "";
+  const rule = ruleFor(code);
+  const state = !rule?.state ? "" : d.state || pick(US_STATES.filter((st) => !others.includes(`${st} - ${code}`)));
+  const y = new Date().getFullYear();
+  const next: Draft = {
+    ...d,
+    code,
+    state,
+    license: d.license || String(10000000 + Math.floor(Math.random() * 89999999)),
+    originalDate: d.originalDate || `${y - 2 - Math.floor(Math.random() * 8)}-0${1 + Math.floor(Math.random() * 9)}-15`,
+    cycleStart: d.cycleStart || `${y}-01-01`,
+    cycleEnd: d.cycleEnd || `${y}-12-31`,
+  };
+  const answers: Record<string, string> = { ...d.answers };
+  questionsFor(next).forEach((q) => {
+    if (!answers[q]) answers[q] = q === "aftr" ? "I am not exempt from taking the 6-hour AFTR course" : "No";
+  });
+  return { ...next, answers };
 };
 
 const titleOf = (d: Draft) =>
@@ -286,6 +319,8 @@ export const AddQualificationSheet: React.FC<{
   const answer = (q: QuestionKey, v: string) =>
     setD((p) => ({ ...p, answers: { ...p.answers, [q]: v } }));
   const others = added.filter((x) => x !== editing?.title);
+  // Studio Quick Fill fills this form while it's open and no picker is over it
+  useQuickFill(isOpen && !picking ? () => setD((p) => demoDraft(p, others)) : undefined);
   const submit = () => {
     setTried(true);
     if (Object.keys(check(d)).length) return;

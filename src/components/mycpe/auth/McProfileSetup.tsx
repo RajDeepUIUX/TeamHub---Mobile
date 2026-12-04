@@ -10,6 +10,7 @@ import {
   Headphones,
   MapPin,
   Mic,
+  PencilLine,
   PlayCircle,
   Plus,
   Radio,
@@ -36,10 +37,11 @@ import {
 import { CITIES, COUNTRIES, STATE_TIME_ZONE, STATES, TIME_ZONES } from '../data/mycpeProfileData';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 import { setupLicenseTitles, SetupLicense, US_STATES } from '../profile/complianceData';
-import { blankLicense, demoLicense, McLicenseDetails } from './McLicenseDetails';
+import { blankLicense, demoLicense, licenseProgress, McLicenseDetails } from './McLicenseDetails';
 import { McProfileSetupResult } from '../data/mycpeHomeData';
 
-const STEPS = ['Address', 'Qualifications', 'License Details', 'Topics of interest', 'Preferred formats'] as const;
+const STEPS = ['Address', 'Qualifications', 'License Details', 'Topics of interest', 'Preferred formats', 'Review'] as const;
+const REVIEW = STEPS.length - 1;
 
 const FORMAT_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   'On Demand': PlayCircle,
@@ -78,6 +80,47 @@ const Chip: React.FC<{ label: string; onRemove: () => void }> = ({ label, onRemo
     {label}
     <X className="w-3.5 h-3.5" aria-hidden="true" />
   </button>
+);
+
+/* --------------------------------- Review --------------------------------- */
+
+/** One step's answers on the Review step, with Edit to jump back to it */
+const ReviewCard: React.FC<{ n: number; title: string; optional?: boolean; onEdit: () => void; children: React.ReactNode }> = ({ n, title, optional, onEdit, children }) => (
+  <section className="p-3.5 rounded-2xl bg-mc-primary-tint border border-[#D9D3FD]">
+    <div className="flex items-center gap-2.5">
+      <span className="w-6 h-6 shrink-0 rounded-full bg-mc-primary text-white text-xs font-bold flex items-center justify-center tabular-nums" aria-hidden="true">
+        {n}
+      </span>
+      <h2 className="flex-1 min-w-0 text-[15px] leading-[22px] font-semibold text-mc-ink">
+        {title}
+        {optional && <span className="ml-1.5 text-xs font-medium text-mc-muted">Optional</span>}
+      </h2>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Edit ${title}`}
+        className="-my-1 h-8 px-2.5 rounded-lg bg-white border border-[#D9D3FD] flex items-center gap-1 text-[13px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-soft"
+      >
+        <PencilLine className="w-3.5 h-3.5" aria-hidden="true" />
+        Edit
+      </button>
+    </div>
+    <div className="mt-2.5 pl-[34px] text-sm leading-5 text-mc-ink-2">{children}</div>
+  </section>
+);
+
+/** Nothing given on an optional step */
+const NotAdded: React.FC = () => <p className="text-mc-muted">Not added</p>;
+
+/** Read-only chips for picked topics and formats */
+const Tags: React.FC<{ items: string[] }> = ({ items }) => (
+  <div className="flex flex-wrap gap-1.5">
+    {items.map((t) => (
+      <span key={t} className="h-7 px-2.5 rounded-full bg-white border border-[#D9D3FD] flex items-center text-[13px] font-medium text-mc-indigo">
+        {t}
+      </span>
+    ))}
+  </div>
 );
 
 /* ---------------------------------- Done ---------------------------------- */
@@ -168,6 +211,8 @@ export const McProfileSetup: React.FC<{
   const [licenses, setLicenses] = useState<Record<string, SetupLicense>>({});
   const [sheet, setSheet] = useState<'country' | 'state' | 'city' | 'timeZone' | 'quals' | 'usStates' | 'province' | 'topics' | null>(null);
   const [done, setDone] = useState(false);
+  // Editing a step from Review: Next goes straight back there
+  const [fromReview, setFromReview] = useState(false);
 
   const setA = (patch: Partial<Address>) => setAddress((a) => ({ ...a, ...patch }));
 
@@ -191,14 +236,9 @@ export const McProfileSetup: React.FC<{
               timeZone: a.timeZone || demo.timeZone,
             }));
           } else if (step === 1) {
-            const list = quals.length ? quals : [NEEDS_STATE, 'Enrolled Agents (EA)'];
-            const two = pickSome(US_STATES, 2);
-            setQuals(list);
-            setRegions((r) => ({
-              ...r,
-              ...(list.includes(NEEDS_STATE) && !r[NEEDS_STATE]?.length ? { [NEEDS_STATE]: US_STATES.filter((x) => two.includes(x)) } : {}),
-              ...(list.includes(NEEDS_PROVINCE) && !r[NEEDS_PROVINCE]?.length ? { [NEEDS_PROVINCE]: [pick(CANADA_PROVINCES)] } : {}),
-            }));
+            // Always the same demo: CPA (US) in Arizona and California, plus EA
+            setQuals([NEEDS_STATE, 'Enrolled Agents (EA)']);
+            setRegions({ [NEEDS_STATE]: ['Arizona', 'California'] });
           } else if (step === 2) {
             // Every license: a number, dates a cycle apart, and its questions answered
             setLicenses((all) => {
@@ -210,7 +250,7 @@ export const McProfileSetup: React.FC<{
             });
           } else if (step === 3) {
             setTopics((t) => (t.length ? t : pickSome(QUICK_TOPICS, 3)));
-          } else {
+          } else if (step === 4) {
             setFormats((f) => (f.length ? f : pickSome(LEARNING_FORMATS, 2)));
           }
         },
@@ -248,13 +288,23 @@ export const McProfileSetup: React.FC<{
       return;
     }
     setTried(false);
-    if (step === STEPS.length - 1) finish();
-    else setStep((s) => s + 1);
+    if (step === REVIEW) finish();
+    else go(fromReview ? REVIEW : step + 1);
+  };
+  const go = (to: number) => {
+    setStep(to);
+    if (to === REVIEW) setFromReview(false);
   };
   const back = () => {
     setTried(false);
-    if (step === 0) onBack();
+    if (fromReview) go(REVIEW);
+    else if (step === 0) onBack();
     else setStep((s) => s - 1);
+  };
+  const edit = (to: number) => {
+    setTried(false);
+    setFromReview(true);
+    setStep(to);
   };
 
   const addTopic = (t: string) => setTopics((p) => (p.includes(t) ? p : [...p, t]));
@@ -328,18 +378,18 @@ export const McProfileSetup: React.FC<{
                           <Trash2 className="w-[18px] h-[18px]" />
                         </button>
                       </div>
-                      {/* CPA-US: the states; CPA in Canada: the province */}
+                      {/* CPA-US: the states; CPA in Canada: the provinces (several of either) */}
                       {region && (
                         <div className="mt-3">
                           <McSelectField
                             icon={<MapPin className="w-5 h-5" />}
                             label={state ? 'Select State*' : 'Select Province*'}
-                            value={picked.length > 1 ? `${picked.length} states selected` : (picked[0] ?? '')}
+                            value={picked.length > 1 ? `${picked.length} ${state ? 'states' : 'provinces'} selected` : (picked[0] ?? '')}
                             error={errors[q]}
                             onOpen={() => setSheet(state ? 'usStates' : 'province')}
                           />
                           {/* One shows in the field; chips only once there are several */}
-                          {state && picked.length > 1 && (
+                          {picked.length > 1 && (
                             <div className="mt-3 flex flex-wrap gap-2">
                               {picked.map((st) => (
                                 <Chip key={st} label={st} onRemove={() => setRegions((r) => ({ ...r, [q]: picked.filter((x) => x !== st) }))} />
@@ -365,6 +415,60 @@ export const McProfileSetup: React.FC<{
           onChange={(title, l) => setLicenses((all) => ({ ...all, [title]: l }))}
         />
       );
+
+    if (step === REVIEW) {
+      const entries = setupLicenseTitles(quals, regions);
+      return (
+        <>
+          <StepTitle title="Review your profile" text="Here's everything you've shared. Tap Edit on any section to make a change." />
+          <div className="space-y-3">
+            <ReviewCard n={1} title="Address" onEdit={() => edit(0)}>
+              <p>{[address.address1, address.address2].filter(Boolean).join(', ')}</p>
+              <p>{[address.city, `${address.state} ${address.postalCode}`.trim(), address.country].filter(Boolean).join(', ')}</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-mc-muted">
+                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {address.timeZone}
+              </p>
+            </ReviewCard>
+
+            <ReviewCard n={2} title="Qualifications" onEdit={() => edit(1)}>
+              <ul className="space-y-1.5">
+                {quals.map((q) => (
+                  <li key={q}>
+                    <span className="font-semibold text-mc-ink">{qualificationShort(q)}</span>
+                    {regions[q]?.length ? <span className="text-mc-muted"> · {regions[q].join(', ')}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </ReviewCard>
+
+            <ReviewCard n={3} title="License Details" optional onEdit={() => edit(2)}>
+              <ul className="space-y-1.5">
+                {entries.map((e) => {
+                  const p = licenseProgress(e.code, licenses[e.title] ?? blankLicense(e.code));
+                  return (
+                    <li key={e.title} className="flex items-center gap-2">
+                      <span className="flex-1 min-w-0 truncate">{e.name}</span>
+                      <span className={`shrink-0 text-xs font-semibold ${p === 100 ? 'text-[#067647]' : p > 0 ? 'text-mc-primary' : 'text-mc-muted'}`}>
+                        {p === 100 ? 'Completed' : p > 0 ? `${p}% filled` : 'Not added'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ReviewCard>
+
+            <ReviewCard n={4} title="Topics of interest" optional onEdit={() => edit(3)}>
+              {topics.length ? <Tags items={topics} /> : <NotAdded />}
+            </ReviewCard>
+
+            <ReviewCard n={5} title="Preferred formats" optional onEdit={() => edit(4)}>
+              {formats.length ? <Tags items={formats} /> : <NotAdded />}
+            </ReviewCard>
+          </div>
+        </>
+      );
+    }
 
     if (step === 4)
       return (
@@ -392,12 +496,16 @@ export const McProfileSetup: React.FC<{
             })}
           </div>
           {formats.length > 0 && (
-            <p className="mt-4 text-[13px] text-mc-muted">
-              {formats.length} selected ·{' '}
-              <button type="button" onClick={() => setFormats([])} className="font-semibold text-mc-primary cursor-pointer">
+            // Same count-and-clear row as Topics; below the options so they don't jump
+            <div className="mt-4 flex items-center justify-between animate-in fade-in duration-200">
+              <p className="text-[13px] font-medium text-mc-text">
+                Selected formats
+                <span className="ml-1.5 inline-flex min-w-5 h-5 px-1.5 rounded-full bg-mc-primary text-white text-[11px] font-bold items-center justify-center tabular-nums align-middle">{formats.length}</span>
+              </p>
+              <button type="button" onClick={() => setFormats([])} className="-my-2 h-9 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer active:opacity-60">
                 Clear all
               </button>
-            </p>
+            </div>
           )}
         </>
       );
@@ -407,34 +515,36 @@ export const McProfileSetup: React.FC<{
         <StepTitle title="Topics of interest" text="Help us recommend courses that suit you. Search for any topic, or add popular ones below." optional />
 
         <section>
-          <div className="flex items-end justify-end gap-3">
-            {topics.length > 0 && (
-              <p className="shrink-0 -mt-2 mb-1 text-[13px] text-mc-muted">
-                {topics.length} selected ·{' '}
-                <button type="button" onClick={() => setTopics([])} className="font-semibold text-mc-primary cursor-pointer">
-                  Clear all
-                </button>
-              </p>
-            )}
-          </div>
           {/* Opens the full list, as in Profile > Learning Preference */}
           <button
             type="button"
             onClick={() => setSheet('topics')}
-            className="mt-3 w-full h-11 px-3 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page"
+            className="w-full h-11 px-3 rounded-xl border border-mc-line-strong bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page"
             aria-label="Search topics"
           >
             <Search className="w-[18px] h-[18px] text-mc-muted shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0 truncate text-sm text-[#98A2B3]">Search topics (e.g., Tax, Business Law, Leadership)</span>
           </button>
+          {/* What's picked, under its own heading, with Clear all beside it */}
           {topics.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {topics.map((t) => (
-                <Chip key={t} label={t} onRemove={() => setTopics((p) => p.filter((x) => x !== t))} />
-              ))}
+            <div className="mt-4 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between">
+                <p className="text-[13px] font-medium text-mc-text">
+                  Selected topics
+                  <span className="ml-1.5 inline-flex min-w-5 h-5 px-1.5 rounded-full bg-mc-primary text-white text-[11px] font-bold items-center justify-center tabular-nums align-middle">{topics.length}</span>
+                </p>
+                <button type="button" onClick={() => setTopics([])} className="-my-2 h-9 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer active:opacity-60">
+                  Clear all
+                </button>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {topics.map((t) => (
+                  <Chip key={t} label={t} onRemove={() => setTopics((p) => p.filter((x) => x !== t))} />
+                ))}
+              </div>
             </div>
           )}
-          <p className="mt-4 text-[13px] font-medium text-mc-text">Quick add</p>
+          <p className="mt-5 text-[13px] font-medium text-mc-text">Quick add</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {QUICK_TOPICS.filter((t) => !topics.includes(t)).map((t) => (
               <button
@@ -455,13 +565,12 @@ export const McProfileSetup: React.FC<{
     );
   };
 
-  const last = step === STEPS.length - 1;
+  const last = step === REVIEW;
   // License Details, topics and formats are optional
-  const skippable = step >= 2;
+  const skippable = step >= 2 && !last;
   const skip = () => {
     setTried(false);
-    if (last) finish();
-    else setStep((s) => s + 1);
+    go(fromReview ? REVIEW : step + 1);
   };
 
   return (
@@ -489,7 +598,8 @@ export const McProfileSetup: React.FC<{
         <div className="px-4 pb-3">
           <div className="flex items-center gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
             {STEPS.map((name, i) => {
-              const state = i < step ? 'done' : i === step ? 'current' : 'next';
+              // Editing from Review: every other step is already done
+              const state = i === step ? 'current' : i < step || fromReview ? 'done' : 'next';
               return (
                 <button
                   key={name}
@@ -497,7 +607,7 @@ export const McProfileSetup: React.FC<{
                   disabled={state !== 'done'}
                   onClick={() => {
                     setTried(false);
-                    setStep(i);
+                    go(i);
                   }}
                   className="flex-1 py-1.5 cursor-pointer disabled:cursor-default"
                   aria-label={state === 'done' ? `Back to ${name}` : name}
@@ -532,7 +642,7 @@ export const McProfileSetup: React.FC<{
 
       <footer className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <McButton size="md" onClick={next}>
-          {last ? 'Complete Setup' : 'Next'}
+          {last ? 'Complete Setup' : fromReview ? 'Save & Review' : 'Next'}
         </McButton>
       </footer>
 
@@ -602,14 +712,15 @@ export const McProfileSetup: React.FC<{
           setSheet(null);
         }}
       />
-      <McSingleSheet
+      <McMultiSheet
         isOpen={sheet === 'province'}
         title="Select Province"
         options={CANADA_PROVINCES}
-        value={regions[NEEDS_PROVINCE]?.[0] ?? null}
+        selected={regions[NEEDS_PROVINCE] ?? []}
+        doneLabel="Select"
         onClose={() => setSheet(null)}
-        onSelect={(p) => {
-          setRegions((r) => ({ ...r, [NEEDS_PROVINCE]: [p] }));
+        onDone={(v) => {
+          setRegions((r) => ({ ...r, [NEEDS_PROVINCE]: v }));
           setSheet(null);
         }}
       />
