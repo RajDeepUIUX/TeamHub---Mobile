@@ -1,4 +1,5 @@
 import React from 'react';
+import { McSubscribeCard } from '../common/McSubscribeCard';
 import { ArrowRight, Pencil } from 'lucide-react';
 import { EBookIcon, LiveWebinarIcon, OnDemandIcon, PodcastIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
@@ -102,24 +103,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
         ) : (
           !home.subscribeCardDismissed && (
             <div className="px-4 pt-4 pb-2 bg-mc-page">
-              <section className="rounded-[28px] bg-mc-ink px-6 pt-6 pb-4">
-                <h1 className="text-xl leading-[30px] font-semibold text-white">Unlock Annual Access to News &amp; CPE Subscription</h1>
-                <p className="mt-1.5 text-sm leading-5 text-[#98A2B3]">Subscribe to get access to 15,000+ Hrs of CPE courses.</p>
-                <button
-                  type="button"
-                  onClick={onSubscribe}
-                  className="mt-2 w-full h-10 rounded-xl bg-white text-mc-primary text-sm font-semibold active:bg-mc-primary-tint cursor-pointer"
-                >
-                  Subscribe @ $199/yr
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onHomeChange({ subscribeCardDismissed: true })}
-                  className="mt-1.5 w-full h-8 text-xs font-medium text-white active:text-mc-line-strong cursor-pointer"
-                >
-                  Maybe Later
-                </button>
-              </section>
+              <McSubscribeCard onSubscribe={onSubscribe} onLater={() => onHomeChange({ subscribeCardDismissed: true })} />
             </div>
           )
         )}

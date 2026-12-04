@@ -230,7 +230,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const renderPage = (p: McPageId) => {
     switch (p.kind) {
       case 'profile':
-        return <McProfile account={account} photo={details.photo} qualifications={reports} onAddLicense={(id) => push({ kind: 'qualifications', edit: id })} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} />;
+        return <McProfile account={account} photo={details.photo} qualifications={reports} onAddLicense={(id) => push({ kind: 'qualifications', edit: id })} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} onSubscribe={subscriber ? undefined : () => push({ kind: 'plans', plan: 'Silver' })} />;
       case 'compliance':
         return (
           <McCompliance

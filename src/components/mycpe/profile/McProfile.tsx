@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { McSubscribeCard } from '../common/McSubscribeCard';
 import { ChevronRight, CircleHelp, Download, FileText, GraduationCap, Info, Settings, X } from 'lucide-react';
 import { AppTourIcon, AskAiIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, LogoutIcon, NoLicenseIcon, PreferenceIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
@@ -172,9 +173,11 @@ interface McProfileProps {
   onLogout: () => void;
   /** Real phone: prototype switches */
   footer?: React.ReactNode;
+  /** Non subscribers (new or existing): the subscribe card, right under the profile card */
+  onSubscribe?: () => void;
 }
 
-export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualifications, onAddLicense, onClose, onOpen, onLogout, footer }) => (
+export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualifications, onAddLicense, onClose, onOpen, onLogout, footer, onSubscribe }) => (
   <div className="flex-1 min-h-0 flex flex-col bg-mc-page">
     {/* Title + person stay; the list scrolls under them */}
     <div className="relative z-[1] shrink-0 px-4" style={{ paddingTop: 'calc(var(--safe-top) + 11px)' }}>
@@ -205,6 +208,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
     </div>
 
     <div className="flex-1 min-h-0 mt-2 overflow-y-auto no-scrollbar px-4 pt-4 space-y-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
+      {onSubscribe && <McSubscribeCard onSubscribe={onSubscribe} />}
       <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />
       {/* What's new in the app: the new Ask AI, and the update waiting in the store */}
       <section className="rounded-[28px] bg-white overflow-hidden">
