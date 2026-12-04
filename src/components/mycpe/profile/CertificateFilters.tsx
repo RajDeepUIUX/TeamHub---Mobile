@@ -77,6 +77,13 @@ export const matches = (c: CreditCertificate, f: Filters) => {
   );
 };
 
+/** A period's dates, short: "Jun 7 – Dec 4, 2026", the year once when both share it */
+const spanText = (from: string, to: string) => {
+  const a = formatDate(from);
+  const b = formatDate(to);
+  return from.slice(0, 4) === to.slice(0, 4) ? `${a.replace(/, \d{4}$/, '')} – ${b}` : `${a} – ${b}`;
+};
+
 const rangeLabel = (f: Filters) =>
   f.from && f.to ? `${formatDate(f.from)} – ${formatDate(f.to)}` : f.from ? `From ${formatDate(f.from)}` : f.to ? `Until ${formatDate(f.to)}` : 'Custom Range';
 
@@ -102,6 +109,8 @@ interface Option {
   label: string;
   /** Certificates with it; -1 when it doesn't apply (time periods) */
   count: number;
+  /** Shown on the right in place of a count: a period's actual dates */
+  hint?: string;
 }
 
 type SectionKey = 'status' | 'source' | 'period' | 'qualifications' | 'delivery' | 'learning' | 'credits' | 'subjects';
@@ -218,7 +227,7 @@ export const FilterSheet: React.FC<{
         key: 'period',
         label: 'Date of Completion',
         multi: false,
-        options: PERIODS.filter((p) => p.id !== 'all').map((p) => ({ id: p.id, label: p.label, count: -1 })),
+        options: PERIODS.filter((p) => p.id !== 'all').map((p) => ({ id: p.id, label: p.label, count: -1, hint: p.days ? spanText(daysAgo(p.days), today()) : undefined })),
         value: (f) => (f.period === 'all' ? [] : [f.period]),
         set: (f, ids) => ({ ...f, period: (ids[0] as PeriodId) ?? 'all', ...(ids[0] === 'custom' ? {} : { from: '', to: '' }) }),
       },
@@ -374,6 +383,7 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
                       <span className={`w-5 h-5 shrink-0 rounded-full border-2 ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-mc-line-strong'}`} aria-hidden="true" />
                     )}
                     <span className={`flex-1 text-[15px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o.label}</span>
+                    {o.hint && <span className={`text-xs tabular-nums whitespace-nowrap ${on ? 'font-medium text-mc-primary' : 'text-mc-muted'}`}>{o.hint}</span>}
                     {o.count >= 0 && <span className={`text-[13px] tabular-nums ${on ? 'font-semibold text-mc-primary' : 'text-mc-muted'}`}>{o.count}</span>}
                   </button>
                 );

@@ -255,10 +255,12 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
       <footer data-toast-dock className="shrink-0 px-3 pt-2.5 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 8px)' }}>
         {voice.active && <ListeningBar seconds={voice.seconds} speaking={voice.speaking} starting={voice.status === 'starting'} demo={voice.demo}
             onCancel={() => {
+              // ✕ throws the words away: the message box is left empty, ready to start again
               voice.cancel();
+              setDraft('');
               setReviewHint(false);
+              inputRef.current?.focus();
             }}
-            onDone={voice.stop}
           />}
         {voice.error && (
           <div role="alert" className="mb-2 px-3 py-2.5 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] flex items-start gap-2">
@@ -298,10 +300,11 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
           <button
             type="button"
             onClick={() => (voice.active ? voice.stop() : voice.start(draft))}
+            // While recording this is how it finishes: stops and keeps the words to review and send
             aria-label={voice.active ? 'Stop recording' : 'Voice input'}
             aria-pressed={voice.active}
             className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-              voice.active ? 'bg-[#FEE4E2] text-[#D92D20] active:bg-[#FECDCA]' : 'text-mc-text active:bg-mc-primary-tint active:text-mc-primary'
+              voice.active ? 'bg-[#D92D20] text-white active:bg-[#B42318]' : 'text-mc-text active:bg-mc-primary-tint active:text-mc-primary'
             }`}
           >
             {voice.active ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-5 h-5" />}
@@ -397,14 +400,13 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const BARS = [0.45, 0.8, 0.6, 1, 0.7, 0.9, 0.5, 0.75, 0.55, 0.85, 0.65, 0.4];
 
-/** While recording: that it's listening, for how long, whether it hears speech, and how to finish */
-const ListeningBar: React.FC<{ seconds: number; speaking: boolean; starting: boolean; demo: boolean; onCancel: () => void; onDone: () => void }> = ({
+/** While recording: that it's listening, for how long, whether it hears speech; Cancel here, finish with Stop beside Send */
+const ListeningBar: React.FC<{ seconds: number; speaking: boolean; starting: boolean; demo: boolean; onCancel: () => void }> = ({
   seconds,
   speaking,
   starting,
   demo,
   onCancel,
-  onDone,
 }) => (
   <div className="mb-2 pl-3 pr-1.5 py-1.5 rounded-2xl bg-[#FEF3F2] border border-[#FEE4E2] flex items-center gap-2.5" role="status" aria-live="polite">
     <span className="relative w-2.5 h-2.5 shrink-0" aria-hidden="true">
@@ -430,9 +432,6 @@ const ListeningBar: React.FC<{ seconds: number; speaking: boolean; starting: boo
     </span>
     <button type="button" onClick={onCancel} className="w-9 h-9 shrink-0 rounded-full bg-white text-mc-text flex items-center justify-center cursor-pointer active:bg-mc-page" aria-label="Cancel recording">
       <X className="w-[18px] h-[18px]" />
-    </button>
-    <button type="button" onClick={onDone} className="h-9 px-3 shrink-0 rounded-full bg-[#D92D20] text-white text-[13px] font-semibold flex items-center gap-1 cursor-pointer active:opacity-90" aria-label="Done recording">
-      Done
     </button>
     <style>{`@keyframes mc-voice { from { transform: scaleY(0.45); } to { transform: scaleY(1); } } @media (prefers-reduced-motion: reduce) { [style*="mc-voice"] { animation: none !important; } }`}</style>
   </div>
@@ -725,22 +724,23 @@ const HistoryDrawer: React.FC<{
             </div>
           ) : (
             groups.map((g) => (
-              <section key={g.label} className="mb-3">
-                <h3 className="px-2 py-1.5 text-xs font-semibold text-mc-muted">{g.label}</h3>
-                <ul>
+              <section key={g.label} className="mb-4">
+                {/* As on the web: Previous 7 Days, Previous 30 Days, Older, in small grey capitals */}
+                <h3 className="px-3 pt-2 pb-1.5 text-[11px] leading-4 font-semibold uppercase tracking-[0.06em] text-[#98A2B3]">{g.label}</h3>
+                <ul className="space-y-0.5">
                   {g.items.map((c) => {
                     const on = c.id === activeId;
                     return (
-                      <li key={c.id} className={`flex items-center rounded-lg ${on ? 'bg-mc-primary-tint' : ''}`}>
+                      <li key={c.id} className={`flex items-center rounded-xl ${on ? 'bg-mc-primary-tint' : ''}`}>
                         <button
                           type="button"
                           onClick={() => onOpen(c.id)}
                           aria-current={on ? 'true' : undefined}
-                          className={`flex-1 min-w-0 h-11 pl-2.5 text-left text-sm truncate cursor-pointer rounded-lg ${on ? 'font-semibold text-mc-primary' : 'text-mc-ink-2 active:bg-mc-page'}`}
+                          className={`flex-1 min-w-0 h-11 pl-3 text-left text-sm truncate cursor-pointer rounded-xl ${on ? 'font-semibold text-mc-primary' : 'font-medium text-mc-ink-2 active:bg-mc-page'}`}
                         >
                           {c.title}
                         </button>
-                        <button type="button" onClick={() => onMenu(c)} aria-haspopup="dialog" aria-label={`Actions for ${c.title}`} className="w-10 h-11 shrink-0 flex items-center justify-center text-mc-muted cursor-pointer">
+                        <button type="button" onClick={() => onMenu(c)} aria-haspopup="dialog" aria-label={`Actions for ${c.title}`} className={`w-10 h-11 shrink-0 flex items-center justify-center cursor-pointer ${on ? 'text-mc-primary/70' : 'text-[#98A2B3]'}`}>
                           <MoreVertical className="w-4 h-4" />
                         </button>
                       </li>
