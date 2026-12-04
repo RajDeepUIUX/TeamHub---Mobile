@@ -5,7 +5,7 @@ import { McDateSheet, McPickField, McSheetHandle, shiftIso } from '../certificat
 import { formatDate } from '../certificates/certModel';
 import { McButton } from '../common/McUi';
 import { LicenseField, QuestionCard, RegulatorField } from '../profile/AddQualificationSheet';
-import { QuestionKey, ruleFor, SetupLicense } from '../profile/complianceData';
+import { licenseNumberLabel, questionsOf, ruleFor, SetupLicense } from '../profile/complianceData';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 
 /** One license to describe: "Arizona - CPA (US)" shown as "CPA (US) · Arizona" */
@@ -17,12 +17,6 @@ export interface LicenseEntry {
 
 type DateKey = 'originalDate' | 'cycleStart' | 'cycleEnd';
 const DATE_TITLE: Record<DateKey, string> = { originalDate: 'Original License Date', cycleStart: 'Cycle Start Date', cycleEnd: 'Cycle End Date' };
-
-/** What each license asks: the reciprocal exemption, plus its own question (AFTR role, Canadian CPD) */
-export const questionsOf = (code: string): QuestionKey[] => ['reciprocal', ...(ruleFor(code)?.questions ?? []).filter((q) => q !== 'stateExempt')];
-
-/** What the regulator calls the number */
-const numberLabel = (code: string) => (ruleFor(code)?.prefix === 'P' ? 'PTIN' : ruleFor(code)?.prefix === 'A' ? 'CTEC ID' : 'License Number');
 
 /** A fresh license: reciprocal No (as on the web); AFSP renews every calendar year, so its cycle starts filled */
 export const blankLicense = (code: string): SetupLicense => {
@@ -97,7 +91,7 @@ const LicenseSheet: React.FC<{ entry: LicenseEntry | null; value: SetupLicense |
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-4 space-y-4">
               <RegulatorField value={rule?.regulator ?? ''} />
               <div>
-                <LicenseField label={numberLabel(entry.code)} prefix={rule?.prefix} value={d.license} onChange={(license) => set({ license })} />
+                <LicenseField label={licenseNumberLabel(entry.code)} prefix={rule?.prefix} value={d.license} onChange={(license) => set({ license })} />
                 <p className="mt-1.5 text-xs leading-[18px] text-mc-muted">Sharing this helps us alert you about upcoming renewals, deadlines and other compliance requirements.</p>
               </div>
               <McPickField label="Original License Date" required icon="calendar" value={formatDate(d.originalDate)} placeholder="mm/dd/yyyy" onOpen={() => setPicking('originalDate')} />

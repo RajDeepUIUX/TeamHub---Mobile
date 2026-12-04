@@ -142,7 +142,14 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const [earned, setEarned] = useState<CreditCertificate[]>(() => (home.newAccount ? [] : EARNED_CERTIFICATES));
   // Compliance Report: one per qualification on the profile; a new account has none yet
   // Signed up just now: the qualifications from profile setup, each waiting for its license details
-  const [reports, setReports] = useState<ComplianceReport[]>(() => (home.complianceAdded ? complianceSeed() : home.setup ? fromSetup(home.setup.qualifications, home.setup.regions, home.setup.licenses) : []));
+  // Signup always picks qualifications; opened without signup (Studio), stand-ins whose licence details are still to add
+  const [reports, setReports] = useState<ComplianceReport[]>(() =>
+    home.complianceAdded
+      ? complianceSeed()
+      : home.setup?.qualifications.length
+        ? fromSetup(home.setup.qualifications, home.setup.regions, home.setup.licenses)
+        : fromSetup(['Certified Public Accountants (CPA-US)', 'Enrolled Agents (EA)'], { 'Certified Public Accountants (CPA-US)': ['Massachusetts'] }),
+  );
   // Insights: bookmarks (shared by the feed, Bookmarks and each item's page); the screen mounts on first visit and then stays
   const [insightSaved, setInsightSaved] = useState<string[]>(() => (home.newAccount ? [] : SEED_SAVED));
   const [insightsSeen, setInsightsSeen] = useState(false);

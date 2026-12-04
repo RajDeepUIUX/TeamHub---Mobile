@@ -242,8 +242,8 @@ export const McTicketList: React.FC<{ tickets: Ticket[]; onBack: () => void; onC
           <McEmptyState
             compact
             icon={TicketIcon}
-            title={tickets.length ? 'No matching tickets' : 'No tickets yet'}
-            text={tickets.length ? 'Try a different search or filter.' : "When you contact support, your tickets and our replies show up here."}
+            title={tickets.length ? 'No matching tickets' : "You're all set!"}
+            text={tickets.length ? 'Try a different search or filter.' : "No issues so far, and that's great news. If you ever need a hand, our support team is just a tap away."}
             action={tickets.length ? { label: 'Clear Filters', onClick: () => { setQuery(''); setStatus('all'); setCreated(''); } } : { label: 'Create Ticket', icon: Plus, onClick: onCreate }}
           />
         )}

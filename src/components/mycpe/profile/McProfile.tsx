@@ -74,7 +74,23 @@ const CreditRing: React.FC<{ earned: number; required: number }> = ({ earned, re
   );
 };
 
-/** The profile's qualifications, one at a time: its credits, or a prompt to add its licence details */
+/** Dashed white card inside the qualification section: nothing to track yet, and the one action that fixes it */
+const EmptyPrompt: React.FC<{ title: string; text: string; action: string; onAction: () => void }> = ({ title, text, action, onAction }) => (
+  <div className="relative m-4 rounded-xl bg-white px-3 pt-[18px] pb-4 text-center animate-in fade-in duration-200">
+    <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="12" fill="none" stroke="#B8B0F5" strokeDasharray="5 5" />
+    </svg>
+    <NoLicenseIcon className="w-6 h-6 mx-auto text-[#98A2B3]" />
+    <h2 className="mt-2.5 text-base leading-6 font-semibold text-[#2A3343]">{title}</h2>
+    <p className="mt-1 mx-auto max-w-[260px] text-sm leading-5 text-mc-muted">{text}</p>
+    <button type="button" onClick={onAction} className="mt-3 w-full h-10 rounded-xl bg-mc-primary text-white text-sm font-semibold active:bg-mc-primary-pressed cursor-pointer">
+      {action}
+    </button>
+  </div>
+);
+
+/** The profile's qualifications, one at a time: its credits, or a prompt to add its licence details.
+ *  Always shown: signup requires a qualification, while licence details can come later. */
 const LicenseCard: React.FC<{ qualifications: ComplianceReport[]; onAddLicense: (id: string) => void }> = ({ qualifications, onAddLicense }) => {
   const [activeId, setActiveId] = useState(qualifications[0]?.id);
   const active = qualifications.find((q) => q.id === activeId) ?? qualifications[0];
@@ -131,17 +147,13 @@ const LicenseCard: React.FC<{ qualifications: ComplianceReport[]; onAddLicense: 
           </div>
         </div>
       ) : (
-        <div key={active.id} className="relative m-4 mt-4 rounded-xl bg-white px-3 pt-[18px] pb-4 text-center animate-in fade-in duration-200">
-          <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-            <rect x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="12" fill="none" stroke="#B8B0F5" strokeDasharray="5 5" />
-          </svg>
-          <NoLicenseIcon className="w-6 h-6 mx-auto text-[#98A2B3]" />
-          <h2 className="mt-2.5 text-base leading-6 font-semibold text-[#2A3343]">No License Details Added</h2>
-          <p className="mt-1 mx-auto max-w-[260px] text-sm leading-5 text-mc-muted">Add your license details to track your compliance progress</p>
-          <button type="button" onClick={() => onAddLicense(active.id)} className="mt-3 w-full h-10 rounded-xl bg-mc-primary text-white text-sm font-semibold active:bg-mc-primary-pressed cursor-pointer">
-            Add License Details
-          </button>
-        </div>
+        <EmptyPrompt
+          key={active.id}
+          title="No License Details Added"
+          text="Add your license details to track your compliance progress"
+          action="Add License Details"
+          onAction={() => onAddLicense(active.id)}
+        />
       )}
     </section>
   );
@@ -151,7 +163,7 @@ interface McProfileProps {
   account: McAccount;
   /** Chosen in Basic Details; the default avatar otherwise */
   photo?: string;
-  /** Qualifications on the profile (none on a new account: the card is left out) */
+  /** Qualifications on the profile (signup requires at least one) */
   qualifications: ComplianceReport[];
   /** "Add License Details" for one of them */
   onAddLicense: (id: string) => void;
@@ -193,7 +205,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
     </div>
 
     <div className="flex-1 min-h-0 mt-2 overflow-y-auto no-scrollbar px-4 pt-4 space-y-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
-      {qualifications.length > 0 && <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />}
+      <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />
       {/* What's new in the app: the new Ask AI, and the update waiting in the store */}
       <section className="rounded-[28px] bg-white overflow-hidden">
         <h2 className="h-11 pt-4 px-4 text-sm leading-5 font-medium text-[#98A2B3]">What's New</h2>

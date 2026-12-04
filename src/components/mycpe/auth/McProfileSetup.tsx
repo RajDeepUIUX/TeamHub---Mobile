@@ -512,7 +512,7 @@ export const McProfileSetup: React.FC<{
               );
             })}
           </div>
-          <div className="mt-1 flex items-center justify-between gap-3">
+          <div className="mt-1">
             <p className="min-w-0 truncate text-[13px] leading-5">
               <span className="font-semibold text-mc-primary tabular-nums">
                 Step {step + 1} of {STEPS.length}
@@ -522,7 +522,6 @@ export const McProfileSetup: React.FC<{
                 {STEPS[step]}
               </span>
             </p>
-            <p className="shrink-0 text-xs text-mc-muted">{last ? 'Last step' : `Next: ${STEPS[step + 1]}`}</p>
           </div>
         </div>
       </header>

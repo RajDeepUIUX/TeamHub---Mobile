@@ -8,7 +8,6 @@ import {
   McLabeled,
   McPickField,
   McSingleSheet,
-  McTextField,
   McSheetHandle,
   McErrorText,
   PickButton,
@@ -21,6 +20,8 @@ import {
   QUALIFICATION_RULES,
   QUESTIONS,
   QuestionKey,
+  licenseNumberLabel,
+  questionsOf,
   ruleFor,
   splitTitle,
   US_STATES,
@@ -35,8 +36,6 @@ interface Draft {
   originalDate: string;
   cycleStart: string;
   cycleEnd: string;
-  expiration: string;
-  reciprocal: string;
   answers: Record<string, string>;
 }
 const EMPTY: Draft = {
@@ -46,23 +45,20 @@ const EMPTY: Draft = {
   originalDate: "",
   cycleStart: "",
   cycleEnd: "",
-  expiration: "",
-  reciprocal: "",
   answers: {},
 };
-type DateKey = "originalDate" | "expiration" | "cycleStart" | "cycleEnd";
+type DateKey = "originalDate" | "cycleStart" | "cycleEnd";
 const DATE_TITLE: Record<DateKey, string> = {
   originalDate: "Original License Date",
-  expiration: "Expiration Date",
   cycleStart: "Cycle Start Date",
   cycleEnd: "Cycle End Date",
 };
 
-/** The questions this qualification asks right now: state-based ones wait for the state */
+/** The questions this qualification asks right now (as in onboarding's License Details): state-based ones wait for the state */
 const questionsFor = (d: Draft): QuestionKey[] => {
   const r = ruleFor(d.code);
   if (!r || (r.state && !d.state)) return [];
-  return r.questions;
+  return questionsOf(d.code);
 };
 
 const check = (d: Draft) => {
@@ -98,9 +94,8 @@ const fromReport = (r: ComplianceReport): Draft => {
     originalDate: r.originalDate,
     cycleStart: r.cycleStart,
     cycleEnd: r.cycleEnd,
-    expiration: r.expiration ?? "",
-    reciprocal: r.reciprocal ?? "",
-    answers: r.answers ?? {},
+    // Reciprocal exemption defaults to No, as in onboarding
+    answers: { reciprocal: "No", ...r.answers },
   };
 };
 
@@ -188,10 +183,12 @@ export const QuestionCard: React.FC<{
   onChange: (v: string) => void;
 }> = ({ q, value, error, onOpenSelect, onChange }) => {
   const { text, kind, options } = QUESTIONS[q];
+  // Short answers (Yes / No) sit side by side; long ones stack
+  const inline = options.length <= 3 && options.every((o) => o.length <= 10);
   return (
     <div
       data-error-key={q}
-      className={`p-3.5 rounded-xl bg-mc-primary-tint border animate-in fade-in slide-in-from-bottom-1 duration-200 ${error ? "border-mc-error" : "border-[#D9D3FD]"}`}
+      className={`px-3.5 pt-3 pb-1.5 rounded-xl bg-mc-primary-tint border animate-in fade-in slide-in-from-bottom-1 duration-200 ${error ? "border-mc-error" : "border-[#D9D3FD]"}`}
     >
       <p id={`q-${q}`} className="text-sm leading-5 font-semibold text-mc-ink">
         {text}
@@ -200,7 +197,7 @@ export const QuestionCard: React.FC<{
         </span>
       </p>
       {kind === "select" ? (
-        <div className="mt-3">
+        <div className="mt-2.5 mb-1.5">
           <PickButton
             value={value}
             placeholder="Select"
@@ -210,7 +207,11 @@ export const QuestionCard: React.FC<{
           />
         </div>
       ) : (
-        <div role="radiogroup" aria-labelledby={`q-${q}`} className="mt-1.5">
+        <div
+          role="radiogroup"
+          aria-labelledby={`q-${q}`}
+          className={inline ? "mt-0.5 flex gap-8" : "mt-0.5"}
+        >
           {options.map((o) => {
             const on = value === o;
             return (
@@ -220,7 +221,7 @@ export const QuestionCard: React.FC<{
                 role="radio"
                 aria-checked={on}
                 onClick={() => onChange(o)}
-                className="w-full min-h-11 py-2 flex items-center gap-3 text-left cursor-pointer"
+                className={`${inline ? "" : "w-full"} min-h-10 py-1.5 flex items-center gap-2.5 text-left cursor-pointer active:opacity-70`}
               >
                 <span
                   className={`w-5 h-5 shrink-0 rounded-full border-2 bg-white flex items-center justify-center ${on ? "border-mc-primary" : "border-mc-line-strong"}`}
@@ -240,7 +241,11 @@ export const QuestionCard: React.FC<{
           })}
         </div>
       )}
-      {error && <McErrorText message={error} />}
+      {error && (
+        <div className="pb-1.5">
+          <McErrorText message={error} />
+        </div>
+      )}
     </div>
   );
 };
@@ -265,7 +270,7 @@ export const AddQualificationSheet: React.FC<{
   const [d, setD] = useState<Draft>(EMPTY);
   const [tried, setTried] = useState(false);
   const [picking, setPicking] = useState<
-    "qualification" | "state" | DateKey | QuestionKey | null
+    "qualification" | "state" | DateKey | null
   >(null);
   useEffect(() => {
     if (!isOpen) return;
@@ -297,16 +302,12 @@ export const AddQualificationSheet: React.FC<{
       originalDate: d.originalDate,
       cycleStart: d.cycleStart,
       cycleEnd: d.cycleEnd,
-      expiration: d.expiration,
-      reciprocal: d.reciprocal.trim(),
       // Only what this qualification asks
       answers: Object.fromEntries(questions.map((q) => [q, d.answers[q]])),
     });
   };
   const dateKey =
     picking && picking in DATE_TITLE ? (picking as DateKey) : null;
-  const selectQ =
-    picking && picking in QUESTIONS ? (picking as QuestionKey) : null;
 
   const body = (
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-4">
@@ -349,31 +350,28 @@ export const AddQualificationSheet: React.FC<{
                 onOpen={() => setPicking("state")}
               />
             )}
-            <LicenseField
-              prefix={rule?.prefix}
-              value={d.license}
-              error={errors.license}
-              onChange={(license) => set({ license })}
-            />
-            {/* Dates in a 2×2 grid: licence dates, then the CPE cycle */}
-            <div className="grid grid-cols-2 gap-3">
-              <McPickField
-                label="Original License Date"
-                required
-                icon="calendar"
-                value={formatDate(d.originalDate)}
-                placeholder="mm/dd/yyyy"
-                error={errors.originalDate}
-                onOpen={() => setPicking("originalDate")}
+            <div>
+              <LicenseField
+                label={licenseNumberLabel(d.code)}
+                prefix={rule?.prefix}
+                value={d.license}
+                error={errors.license}
+                onChange={(license) => set({ license })}
               />
-              <McPickField
-                label="Expiration Date"
-                icon="calendar"
-                value={formatDate(d.expiration)}
-                placeholder="mm/dd/yyyy"
-                onOpen={() => setPicking("expiration")}
-              />
+              <p className="mt-1.5 text-xs leading-[18px] text-mc-muted">
+                Sharing this helps us alert you about upcoming renewals,
+                deadlines and other compliance requirements.
+              </p>
             </div>
+            <McPickField
+              label="Original License Date"
+              required
+              icon="calendar"
+              value={formatDate(d.originalDate)}
+              placeholder="mm/dd/yyyy"
+              error={errors.originalDate}
+              onOpen={() => setPicking("originalDate")}
+            />
             <div className="grid grid-cols-2 gap-3">
               <McPickField
                 label="Cycle Start Date"
@@ -394,34 +392,18 @@ export const AddQualificationSheet: React.FC<{
                 onOpen={() => setPicking("cycleEnd")}
               />
             </div>
-            <McTextField
-              label="Reciprocal Exemption"
-              value={d.reciprocal}
-              placeholder="e.g. Texas, Oklahoma"
-              onChange={(reciprocal) => set({ reciprocal })}
-            />
+            {/* Same questions and answers as onboarding's License Details */}
+            {questions.map((q) => (
+              <QuestionCard
+                key={q}
+                q={q}
+                value={d.answers[q] ?? ""}
+                error={errors[q]}
+                onOpenSelect={() => undefined}
+                onChange={(v) => answer(q, v)}
+              />
+            ))}
           </div>
-
-          <p className="mt-5 text-[13px] leading-5 text-mc-muted">
-            By sharing above information, our Compliance Tracking System will
-            keep you informed about upcoming deadlines, renewals, and other
-            compliance requirements, ensuring you stay compliant.
-          </p>
-
-          {questions.length > 0 && (
-            <div className="mt-4 space-y-3">
-              {questions.map((q) => (
-                <QuestionCard
-                  key={q}
-                  q={q}
-                  value={d.answers[q] ?? ""}
-                  error={errors[q]}
-                  onOpenSelect={() => setPicking(q)}
-                  onChange={(v) => answer(q, v)}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
   );
@@ -518,7 +500,7 @@ export const AddQualificationSheet: React.FC<{
           const next = QUALIFICATION_RULES.find((r) => r.label === label)!;
           // A different qualification starts its own state, prefix and questions
           if (next.code !== d.code)
-            set({ code: next.code, state: "", answers: {} });
+            set({ code: next.code, state: "", answers: { reciprocal: "No" } });
           setPicking(null);
         }}
       />
@@ -534,17 +516,6 @@ export const AddQualificationSheet: React.FC<{
         onClose={() => setPicking(null)}
         onSelect={(state) => {
           set({ state });
-          setPicking(null);
-        }}
-      />
-      <McSingleSheet
-        isOpen={selectQ !== null}
-        title="Select"
-        options={selectQ ? QUESTIONS[selectQ].options : []}
-        value={selectQ ? d.answers[selectQ] ?? null : null}
-        onClose={() => setPicking(null)}
-        onSelect={(v) => {
-          if (selectQ) answer(selectQ, v);
           setPicking(null);
         }}
       />

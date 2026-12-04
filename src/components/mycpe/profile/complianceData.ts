@@ -18,11 +18,7 @@ export interface ComplianceReport {
   earned: number;
   required: number;
   status: ComplianceStatus;
-  /** Licence expiry (ISO); empty when not given */
-  expiration?: string;
-  /** Reciprocal exemption, when there is one */
-  reciprocal?: string;
-  /** Answers to the qualification's extra questions (QUESTIONS key → answer) */
+  /** Answers to the qualification's questions (QUESTIONS key → answer), reciprocal exemption included */
   answers?: Record<string, string>;
 }
 
@@ -93,7 +89,6 @@ const fromLicense = (state: string, qualification: string, i: number): Complianc
     cycleEnd: '2026-12-31',
     earned: [57, 35][i] ?? 0,
     required: [80, 40][i] ?? 40,
-    expiration: ['2027-06-30', '2026-12-31'][i] ?? '',
     status: (['not-completed', 'in-progress'] as const)[i] ?? 'not-completed',
   };
 };
@@ -112,8 +107,7 @@ export const complianceSeed = (): ComplianceReport[] => [
     earned: 40,
     required: 40,
     status: 'compliant',
-    expiration: '2027-12-31',
-    reciprocal: 'Texas, Oklahoma',
+    answers: { reciprocal: 'Yes' },
   },
   {
     id: 'ea',
@@ -127,7 +121,6 @@ export const complianceSeed = (): ComplianceReport[] => [
     earned: 18,
     required: 72,
     status: 'not-completed',
-    expiration: '2026-03-31',
   },
   {
     id: 'afsp',
@@ -137,7 +130,6 @@ export const complianceSeed = (): ComplianceReport[] => [
     originalDate: '2025-01-01',
     cycleStart: '2025-01-01',
     cycleEnd: '2026-12-31',
-    expiration: '2025-12-31',
     earned: 12,
     required: 18,
     status: 'in-progress',
@@ -150,7 +142,6 @@ export const complianceSeed = (): ComplianceReport[] => [
     originalDate: '2024-06-03',
     cycleStart: '2024-07-01',
     cycleEnd: '2027-06-30',
-    expiration: '2027-06-30',
     earned: 22,
     required: 45,
     status: 'in-progress',
@@ -257,6 +248,16 @@ export const QUALIFICATION_RULES: QualificationRule[] = [
 
 export const ruleFor = (code: string) => QUALIFICATION_RULES.find((r) => r.code === code);
 
+/** What each qualification asks, the same in onboarding and Add/Edit Qualification: the reciprocal exemption, plus its own question (AFTR role, Canadian CPD) */
+export const questionsOf = (code: string): QuestionKey[] =>
+  code ? ['reciprocal', ...(ruleFor(code)?.questions ?? []).filter((q) => q !== 'stateExempt')] : [];
+
+/** What the regulator calls the number */
+export const licenseNumberLabel = (code: string) => {
+  const p = ruleFor(code)?.prefix;
+  return p === 'P' ? 'PTIN' : p === 'A' ? 'CTEC ID' : 'License Number';
+};
+
 /** "Alaska - CPA (US)" → { code: "CPA (US)", state: "Alaska" }; "EA" → { code: "EA", state: "" } */
 export const splitTitle = (title: string) => {
   const m = title.match(/^(.+) - (CPA \(US\)|CPA Canada)$/);
@@ -288,7 +289,6 @@ export const fromSetup = (qualifications: string[], regions: Record<string, stri
   setupLicenseTitles(qualifications, regions).map(({ title, code }) => {
     const l = licenses[title];
     const rule = ruleFor(code);
-    const { reciprocal, ...answers } = l?.answers ?? {};
     return {
       id: `setup-${title}`,
       title,
@@ -297,8 +297,7 @@ export const fromSetup = (qualifications: string[], regions: Record<string, stri
       originalDate: l?.originalDate ?? '',
       cycleStart: l?.cycleStart ?? '',
       cycleEnd: l?.cycleEnd ?? '',
-      reciprocal: reciprocal === 'Yes' ? 'Yes' : '',
-      answers: answers as Record<string, string>,
+      answers: (l?.answers ?? {}) as Record<string, string>,
       earned: 0,
       required: 40,
       status: 'not-completed',

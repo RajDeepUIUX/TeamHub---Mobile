@@ -308,17 +308,12 @@ export const McQualifications: React.FC<{
                     </div>
                   ) : (
                   <dl className="px-4 py-3.5 grid grid-cols-2 gap-x-4 gap-y-3.5">
-                    <Field
-                      label="Expiration Date"
-                      value={usDate(r.expiration)}
-                    />
-                    <Field label="Cycle End Date" value={usDate(r.cycleEnd)} />
                     <Field label="License Number" value={r.license || "–"} />
                     <Field label="Issue Date" value={usDate(r.originalDate)} />
+                    <Field label="Cycle End Date" value={usDate(r.cycleEnd)} />
                     <Field
                       label="Reciprocal Exemption"
-                      value={r.reciprocal || "Not available"}
-                      wide
+                      value={r.answers?.reciprocal ?? "No"}
                     />
                   </dl>
                   )}
@@ -360,6 +355,8 @@ export const McQualifications: React.FC<{
                       Edit
                     </button>
                     )}
+                    {/* A qualification is required (signup asks for one), so the last one stays */}
+                    {reports.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setDeleting(r)}
@@ -369,6 +366,7 @@ export const McQualifications: React.FC<{
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                       Delete
                     </button>
+                    )}
                   </div>
                 </li>
               );

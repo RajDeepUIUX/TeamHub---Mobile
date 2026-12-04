@@ -577,20 +577,19 @@ export const McLibrary: React.FC<{
               <div className="pt-6">
                 <McEmptyState
                   icon={Bookmark}
-                  title="Nothing saved yet"
-                  text="Tap the bookmark on any course to keep it here for later."
+                  title="Your shortlist starts here"
+                  text="Spot a course you love? Tap its bookmark and it'll be waiting here whenever you're ready."
                   points={['Save courses to take later', 'Build your own shortlist', 'Remove them anytime']}
                   action={{ label: 'Browse Library', icon: Search, onClick: () => onBrowse?.() }}
                 />
               </div>
             ) : mine && !source.length ? (
-              // A new learner: nothing enrolled yet, so the way in is the Library
-              <div className="pt-6">
+              // A new learner: nothing enrolled yet, so the way in is the Library. Kept short so it fits without scrolling
+              <div className="pt-2">
                 <McEmptyState
                   icon={PlayCircle}
-                  title="No courses yet"
-                  text="Courses you start or register for show up here, with where you are in each one."
-                  points={['Webinars, on-demand courses, e-books and podcasts', 'Filter by your qualification and the credits you need', 'Your progress is saved as you go']}
+                  title="Your learning journey starts here"
+                  text="Pick your first course and we'll keep track of your progress and credits as you go."
                   action={{ label: 'Browse Library', icon: Search, onClick: () => onBrowse?.() }}
                 />
               </div>
