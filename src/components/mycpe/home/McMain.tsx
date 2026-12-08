@@ -23,7 +23,7 @@ import { McInsights } from '../insights/McInsights';
 import { InsightPage } from '../insights/InsightViewers';
 import { FullArticle, InsightReader } from '../insights/InsightReader';
 import { InsightReels } from '../insights/InsightReels';
-import { Insight, isArticle, SEED_SAVED } from '../insights/insightsData';
+import { Insight, isArticle, SEED_SAVED, setInsightsOnScreen } from '../insights/insightsData';
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
 import { McLibraryCourses, McMyCourses } from './McMyCourses';
@@ -201,6 +201,11 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     onViewChange?.({ tab, pages });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, pages]);
+  // Studio's Insights picker shows only on an Insights screen: the tab, or an article / reel opened from anywhere
+  const top = pages[pages.length - 1];
+  const onInsights = top ? top.kind.startsWith('insight') : tab === 'Insights';
+  useEffect(() => setInsightsOnScreen(onInsights), [onInsights]);
+  useEffect(() => () => setInsightsOnScreen(false), []);
 
   const push = (p: McPageId) => setPages((prev) => [...prev, p]);
   const back = () => setPages((prev) => prev.slice(0, -1));

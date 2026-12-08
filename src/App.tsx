@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   ChevronRight,
@@ -138,7 +138,7 @@ import { SegmentedTabs } from './design-system/components/SegmentedTabs';
 import type { AttendanceDecision } from './components/attendance/AttendanceReviewSheet';
 import { FilterIconButton } from './components/common/TeamFilterSheet';
 import { clearSession, readSession, writeSession } from './utils/studioSession';
-import { INSIGHTS_DEMOS, InsightsDemo, setInsightsDemo } from './components/mycpe/insights/insightsData';
+import { getInsightsOnScreen, INSIGHTS_DEMOS, InsightsDemo, onInsightsOnScreen, setInsightsDemo } from './components/mycpe/insights/insightsData';
 import {
   TEAM_ATTENDANCE_REQUESTS_SEED,
   TEAM_DAILY_ATTENDANCE_SEED,
@@ -223,6 +223,8 @@ export default function App() {
   useEffect(() => writeSession('keyboard', keyboard), [keyboard]);
   // MyCPE Insights demo: loading, error and empty states on demand
   const [insightsDemo, setInsightsDemoState] = useState<InsightsDemo>('normal');
+  // The Insights picker only while an Insights screen is showing
+  const insightsOnScreen = useSyncExternalStore(onInsightsOnScreen, getInsightsOnScreen);
   // Course sessions open in the UI-2 style (the UI-1 / UI-2 comparison switch was removed)
   const mycpeSessions: McSessionStyle = 'UI-2';
   // Quick Fill (studio toolbar, both products): says so briefly when the screen has no form
@@ -1433,8 +1435,8 @@ export default function App() {
             </label>
           )}
 
-          {/* MyCPE Insights: show its loading, error and empty states */}
-          {product === 'MyCPE' && (
+          {/* MyCPE Insights: show its loading, error and empty states (only while an Insights screen is showing) */}
+          {product === 'MyCPE' && insightsOnScreen && (
             <label className="h-7.5 pl-2.5 rounded-lg bg-slate-800 border border-slate-700 flex items-center gap-1.5 text-xs text-slate-400">
               Insights
               <select

@@ -381,6 +381,20 @@ export const onInsightsDemo = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
+/** Studio: whether an Insights screen is showing, so its demo-state picker only appears then */
+let onScreen = false;
+const screenListeners = new Set<() => void>();
+export const setInsightsOnScreen = (v: boolean) => {
+  if (v === onScreen) return;
+  onScreen = v;
+  screenListeners.forEach((l) => l());
+};
+export const getInsightsOnScreen = () => onScreen;
+export const onInsightsOnScreen = (l: () => void) => {
+  screenListeners.add(l);
+  return () => void screenListeners.delete(l);
+};
+
 export const isOffline = () => demo === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false);
 
 export const PAGE_SIZE = 8;
