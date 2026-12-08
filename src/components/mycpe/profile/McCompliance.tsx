@@ -21,7 +21,7 @@ const Progress: React.FC<{ earned: number; required: number; status: ComplianceS
     <div className="flex-1 h-2 rounded-full bg-[#EAECF0] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={required} aria-valuenow={earned}>
       <div className={`h-full rounded-full ${status === 'compliant' ? 'bg-[#17B26A]' : 'bg-mc-primary'}`} style={{ width: `${percent({ earned, required })}%` }} />
     </div>
-    <span className="text-[13px] font-semibold text-mc-ink-2 tabular-nums">
+    <span className="text-[12px] font-semibold text-mc-ink-2 tabular-nums">
       {earned}/{required}
     </span>
   </div>
@@ -68,8 +68,8 @@ export const McCompliance: React.FC<{
                     className="w-full text-left p-4 rounded-2xl bg-white border border-[#FEDF89] shadow-[0_1px_3px_rgba(16,24,40,0.06)] cursor-pointer active:scale-[0.99] active:bg-[#FFFAEB] transition-transform"
                   >
                     <h2 className="text-base leading-6 font-semibold text-mc-ink">{r.title}</h2>
-                    <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">Add your license details to track your compliance progress</p>
-                    <div className="mt-3 pt-3 border-t border-mc-line flex items-center justify-between text-[13px]">
+                    <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">Add your license details to track your compliance progress</p>
+                    <div className="mt-3 pt-3 border-t border-mc-line flex items-center justify-between text-[12px]">
                       <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full border border-[#FEDF89] bg-[#FFFAEB] text-xs font-semibold text-[#B54708]">
                         <span className={`w-1.5 h-1.5 rounded-full ${PENDING_DOT}`} aria-hidden="true" />
                         Details Pending
@@ -87,14 +87,14 @@ export const McCompliance: React.FC<{
                   className="w-full text-left p-4 rounded-2xl bg-white border border-[#EEEBFB] shadow-[0_1px_3px_rgba(16,24,40,0.06)] cursor-pointer active:scale-[0.99] active:bg-mc-primary-tint transition-transform"
                 >
                   <h2 className="text-base leading-6 font-semibold text-mc-ink">{r.title}</h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-[13px] text-mc-muted">
+                  <p className="mt-1 flex items-center gap-1.5 text-[12px] text-mc-muted">
                     <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
                     {isActive(r) || r.cycleEnd > todayIso() ? 'Upcoming Deadline' : 'Cycle Ended'} <span className="font-medium text-mc-ink-2">{formatDate(r.cycleEnd)}</span>
                   </p>
                   <div className="mt-3">
                     <Progress earned={r.earned} required={r.required} status={r.status} />
                   </div>
-                  <div className="mt-3 pt-3 border-t border-mc-line flex items-center justify-between text-[13px]">
+                  <div className="mt-3 pt-3 border-t border-mc-line flex items-center justify-between text-[12px]">
                     <StatusPill status={r.status} />
                     <span className="flex items-center gap-0.5 font-semibold text-mc-primary">
                       View Report
@@ -160,7 +160,7 @@ const Chips: React.FC<{ options: string[]; value: string; onChange: (v: string) 
         role="tab"
         aria-selected={o === value}
         onClick={() => onChange(o)}
-        className={`shrink-0 h-8 px-3.5 rounded-full border text-[13px] font-medium cursor-pointer ${
+        className={`shrink-0 h-8 px-3.5 rounded-full border text-[12px] font-medium cursor-pointer ${
           o === value ? 'bg-mc-primary-tint border-mc-primary text-mc-indigo' : 'bg-white border-mc-line-strong text-mc-ink-2 active:bg-mc-page'
         }`}
       >
@@ -235,8 +235,8 @@ const Gauge: React.FC<{ earned: number; required: number }> = ({ earned, require
         />
       </svg>
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-        <span className="text-[28px] leading-8 font-bold text-mc-ink tabular-nums">{Math.round(v)}</span>
-        <span className="text-[13px] text-mc-muted">Credits</span>
+        <span className="text-[26px] leading-8 font-bold text-mc-ink tabular-nums">{Math.round(v)}</span>
+        <span className="text-[12px] text-mc-muted">Credits</span>
       </div>
       <div className="mt-1 px-[14px] flex justify-between text-sm font-medium text-mc-ink-2 tabular-nums">
         <span className="w-9 text-center">0</span>
@@ -374,7 +374,7 @@ export const McComplianceDetails: React.FC<{ report: ComplianceReport; onBack: (
 
         <div className="mt-5 p-3.5 rounded-2xl bg-[#FFFAEB] border border-[#FEF0C7] flex items-start gap-2.5">
           <TriangleAlert className="w-[18px] h-[18px] mt-px shrink-0 text-[#DC6803]" aria-hidden="true" />
-          <p className="text-[13px] leading-5 text-[#7A2E0E]">
+          <p className="text-[12px] leading-5 text-[#7A2E0E]">
             Please Note: Any credits earned <span className="font-semibold">above the maximum limit for a delivery method</span> will not be counted toward compliance requirements. However, these extra
             credits demonstrate your commitment to continuous learning and can enhance your professional expertise.
           </p>

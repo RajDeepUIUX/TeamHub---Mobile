@@ -124,7 +124,7 @@ const SummaryCard: React.FC<{
             {item.title}
           </h1>
           {/* The gist; the rest is one tap away in the full article */}
-          <p className="mt-2.5 text-[15px] leading-6 text-mc-ink-2">
+          <p className="mt-2.5 text-[14px] leading-6 text-mc-ink-2">
             {summaryOf(item)}
           </p>
         </div>
@@ -135,7 +135,7 @@ const SummaryCard: React.FC<{
             <button
               type="button"
               onClick={onReadFull}
-              className="h-10 -ml-0.5 text-[15px] font-semibold text-mc-primary underline underline-offset-4 cursor-pointer active:opacity-70"
+              className="h-10 -ml-0.5 text-[14px] font-semibold text-mc-primary underline underline-offset-4 cursor-pointer active:opacity-70"
             >
               Read Full Article
             </button>
@@ -160,7 +160,7 @@ const SummaryCard: React.FC<{
           </div>
           <div className="mt-2.5 flex justify-center">
           {last ? (
-            <p className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[13px] text-mc-text">
+            <p className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[12px] text-mc-text">
               <CircleCheck
                 className="w-4 h-4 text-[#17B26A]"
                 aria-hidden="true"
@@ -171,7 +171,7 @@ const SummaryCard: React.FC<{
             <button
               type="button"
               onClick={onNext}
-              className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[13px] text-mc-text cursor-pointer active:bg-mc-line"
+              className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[12px] text-mc-text cursor-pointer active:bg-mc-line"
             >
               <ChevronsUp
                 className="w-4 h-4 text-mc-muted motion-safe:animate-bounce"
@@ -386,12 +386,12 @@ const RelatedCard: React.FC<{
         type={item.type}
         className="w-full aspect-[16/9] rounded-xl"
       />
-      <h3 className="mt-3 text-[15px] leading-[22px] font-semibold text-mc-ink">
+      <h3 className="mt-3 text-[14px] leading-[22px] font-semibold text-mc-ink">
         {item.title}
       </h3>
     </button>
     <div className="mt-1 flex items-center">
-      <p className="flex-1 text-[13px] text-mc-muted">
+      <p className="flex-1 text-[12px] text-mc-muted">
         {formatInsightDate(item.date)}
       </p>
       <div className="-mr-2 flex">
@@ -524,10 +524,10 @@ export const FullArticle: React.FC<
         className="flex-1 min-h-0 overflow-y-auto no-scrollbar"
       >
         <div className="px-4 pt-4 pb-4">
-          <h1 className="text-[22px] leading-[30px] font-bold text-mc-ink">
+          <h1 className="text-[20px] leading-[30px] font-bold text-mc-ink">
             {item.title}
           </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-mc-muted">
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-mc-muted">
             <span>{formatInsightDate(item.date)}</span>
             <span aria-hidden="true">•</span>
             <span>{viewsOf(item)} Views</span>
@@ -543,7 +543,7 @@ export const FullArticle: React.FC<
             className="w-full aspect-[16/9]"
           />
         )}
-        <article className="px-4 pt-5 pb-6 space-y-4 text-[15px] leading-[26px] text-mc-ink-2">
+        <article className="px-4 pt-5 pb-6 space-y-4 text-[14px] leading-[26px] text-mc-ink-2">
           {articleBlocks(item).map((b, i) =>
             b.kind === "h" ? (
               <h2
@@ -569,7 +569,7 @@ export const FullArticle: React.FC<
               </p>
             ),
           )}
-          <p className="pt-1 text-[13px] text-mc-muted">
+          <p className="pt-1 text-[12px] text-mc-muted">
             {formatInsightDate(item.date)}
           </p>
         </article>

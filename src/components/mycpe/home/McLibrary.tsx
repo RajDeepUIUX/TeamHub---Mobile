@@ -71,7 +71,7 @@ export const FilterSheet: React.FC<{ def: SheetDef | null; value: string[]; onCl
               <ArrowLeft className="w-5 h-5" />
             </button>
             <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">{def.label}</h2>
-            <button type="button" onClick={() => setPicked(resetOf(def))} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
+            <button type="button" onClick={() => setPicked(resetOf(def))} className="h-11 px-3 text-[14px] font-semibold text-mc-primary cursor-pointer">
               Reset
             </button>
           </div>
@@ -102,7 +102,7 @@ export const FilterSheet: React.FC<{ def: SheetDef | null; value: string[]; onCl
                   ) : (
                     <span className={`w-5 h-5 shrink-0 rounded-full border-2 ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-mc-line-strong'}`} aria-hidden="true" />
                   )}
-                  <span className={`flex-1 text-[15px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o}</span>
+                  <span className={`flex-1 text-[14px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o}</span>
                   {def.key === 'rating' && o !== 'All Rating' && <Star className="w-4 h-4 fill-[#FDB022] text-[#FDB022]" aria-hidden="true" />}
                 </button>
               );
@@ -156,7 +156,7 @@ export const CourseCard: React.FC<{
         )}
       </div>
       <div className="flex-1 px-2.5 pt-2 pb-3 flex flex-col">
-        <button type="button" onClick={onOpen} className="text-left text-[13px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
+        <button type="button" onClick={onOpen} className="text-left text-[12px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
           {c.title}
         </button>
         <div className="mt-auto pt-2">
@@ -186,7 +186,7 @@ export const CourseRow: React.FC<{ c: McCourse & { creditsNum: number; ratingNum
     <div className="flex-1 min-w-0 flex flex-col">
       {/* Row: the learning method sits above the title (the picture is too small for it) */}
       {tag && <div className="mb-1 flex">{tag}</div>}
-      <button type="button" onClick={onOpen} className="pr-8 text-left text-[13px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
+      <button type="button" onClick={onOpen} className="pr-8 text-left text-[12px] leading-[18px] font-semibold text-mc-ink line-clamp-2 cursor-pointer">
         {c.title}
       </button>
       <div className="mt-auto pt-1.5">
@@ -236,8 +236,8 @@ export const StatusFooter: React.FC<{ c: { status?: string; progress?: number; c
     );
   return (
     <div className="flex items-center justify-between gap-1.5">
-      {c.status && <span className={`h-[22px] px-2 rounded-full flex items-center text-[11px] font-semibold whitespace-nowrap ${STATUS_TONE[c.status]}`}>{c.status}</span>}
-      <span className="text-[11px] text-mc-muted whitespace-nowrap">{credits}</span>
+      {c.status && <span className={`h-[22px] px-2 rounded-full flex items-center text-[10.5px] font-semibold whitespace-nowrap ${STATUS_TONE[c.status]}`}>{c.status}</span>}
+      <span className="text-[10.5px] text-mc-muted whitespace-nowrap">{credits}</span>
     </div>
   );
 };

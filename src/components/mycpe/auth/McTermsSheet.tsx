@@ -74,16 +74,16 @@ export const McTermsSheet: React.FC<{ isOpen: boolean; onClose: () => void; onAc
               {b.text}
             </h3>
           ) : b.kind === 'sub' ? (
-            <h4 key={i} className="mt-4 text-[15px] leading-6 font-semibold text-mc-ink-2">
+            <h4 key={i} className="mt-4 text-[14px] leading-6 font-semibold text-mc-ink-2">
               {b.text}
             </h4>
           ) : b.kind === 'li' ? (
-            <p key={i} className="mt-2 pl-4 relative text-[14.5px] leading-6 text-mc-ink-2 select-text">
+            <p key={i} className="mt-2 pl-4 relative text-[13.5px] leading-6 text-mc-ink-2 select-text">
               {!/^(\d+\.|[a-z]\)|→)/.test(b.text) && <span className="absolute left-0 top-[11px] w-1.5 h-1.5 rounded-full bg-mc-muted" aria-hidden="true" />}
               {linked(b.text)}
             </p>
           ) : (
-            <p key={i} className="mt-3.5 text-[14.5px] leading-6 text-mc-ink-2 select-text">
+            <p key={i} className="mt-3.5 text-[13.5px] leading-6 text-mc-ink-2 select-text">
               {linked(b.text)}
             </p>
           ),

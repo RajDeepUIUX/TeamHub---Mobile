@@ -19,7 +19,7 @@ export const ActionSheet: React.FC<{ open: boolean; eyebrow: string; title: stri
     <McSheetHandle />
     <div className="px-4 pt-3 pb-2 border-b border-mc-line">
       <p className="text-xs leading-4 font-medium text-mc-muted">{eyebrow}</p>
-      <p className="mt-0.5 text-[15px] leading-5 font-semibold text-mc-ink-2 line-clamp-2 [overflow-wrap:anywhere]">{title}</p>
+      <p className="mt-0.5 text-[14px] leading-5 font-semibold text-mc-ink-2 line-clamp-2 [overflow-wrap:anywhere]">{title}</p>
     </div>
     <ul className="px-2 pt-1" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
       {actions.map(({ label, icon: Icon, danger, onSelect }) => (
@@ -27,7 +27,7 @@ export const ActionSheet: React.FC<{ open: boolean; eyebrow: string; title: stri
           <button
             type="button"
             onClick={onSelect}
-            className={`w-full h-13 px-2 rounded-xl flex items-center gap-3 text-[15px] font-medium cursor-pointer ${danger ? 'text-mc-error active:bg-[#FEF3F2]' : 'text-mc-ink-2 active:bg-mc-page'}`}
+            className={`w-full h-13 px-2 rounded-xl flex items-center gap-3 text-[14px] font-medium cursor-pointer ${danger ? 'text-mc-error active:bg-[#FEF3F2]' : 'text-mc-ink-2 active:bg-mc-page'}`}
           >
             <span className={`w-9 h-9 rounded-full flex items-center justify-center ${danger ? 'bg-[#FEF3F2]' : 'bg-mc-primary-tint text-mc-primary'}`}>
               <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -54,7 +54,7 @@ export const DownloadSheet: React.FC<{ open: boolean; title: string; qualificati
   <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[80%]" className="font-mc text-mc-ink">
     <McSheetHandle />
     <McSheetHeader title="Download Certificate" onClose={onClose} />
-    <p className="px-4 -mt-1 pb-3 text-[13px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
+    <p className="px-4 -mt-1 pb-3 text-[12px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
     <ul className="min-h-0 overflow-y-auto no-scrollbar px-4 space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
       {qualifications.map((q) => (
         <li key={q}>
@@ -65,8 +65,8 @@ export const DownloadSheet: React.FC<{ open: boolean; title: string; qualificati
             aria-busy={busy === q}
             className="w-full min-h-13 px-3.5 py-2 rounded-xl border border-mc-line-strong bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-primary-tint disabled:cursor-default"
           >
-            <span className="flex-1 min-w-0 text-[15px] leading-5 font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{q}</span>
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-mc-primary">
+            <span className="flex-1 min-w-0 text-[14px] leading-5 font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{q}</span>
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-mc-primary">
               {busy === q ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
               {busy === q ? 'Downloading' : 'Download'}
             </span>
@@ -94,7 +94,7 @@ const Field: React.FC<{ label: string; error?: string; children: (ids: { id: str
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="block mb-1 text-[13px] leading-5 font-medium text-mc-ink-2">
+      <label htmlFor={id} className="block mb-1 text-[12px] leading-5 font-medium text-mc-ink-2">
         {label}
         <span className="text-mc-error" aria-label="required">
           {' *'}
@@ -206,14 +206,14 @@ export const IrsFixSheet: React.FC<{
           </Field>
         </div>
         {failure && (
-          <p role="alert" className="mt-4 p-3 rounded-xl bg-[#FEF3F2] flex items-start gap-2 text-[13px] leading-[18px] font-medium text-mc-error">
+          <p role="alert" className="mt-4 p-3 rounded-xl bg-[#FEF3F2] flex items-start gap-2 text-[12px] leading-[18px] font-medium text-mc-error">
             <CircleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
             {failure}
           </p>
         )}
       </div>
       <div data-toast-dock className="shrink-0 px-4 pt-3 grid grid-cols-2 gap-3 border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <button type="button" onClick={onClose} disabled={busy} className="h-12 rounded-xl border border-mc-line-strong text-[15px] font-semibold text-mc-text cursor-pointer active:bg-mc-page disabled:opacity-60">
+        <button type="button" onClick={onClose} disabled={busy} className="h-12 rounded-xl border border-mc-line-strong text-[14px] font-semibold text-mc-text cursor-pointer active:bg-mc-page disabled:opacity-60">
           Cancel
         </button>
         <button
@@ -221,7 +221,7 @@ export const IrsFixSheet: React.FC<{
           onClick={submit}
           disabled={busy}
           aria-busy={busy}
-          className="h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:opacity-80 disabled:cursor-default"
+          className="h-12 rounded-xl bg-mc-primary text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:opacity-80 disabled:cursor-default"
         >
           {busy && <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {busy ? 'Submitting' : 'Submit'}
@@ -332,7 +332,7 @@ export const McToast: React.FC<{ toast: McToastData | null; onDone: () => void; 
         <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${tint}`} aria-hidden="true">
           <Icon className={`w-4 h-4 ${shown.tone === 'progress' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
         </span>
-        <p className={`py-1 text-[13px] leading-[18px] font-medium text-mc-ink-2 ${shown.action ? '' : 'pr-2.5'}`}>{shown.text}</p>
+        <p className={`py-1 text-[12px] leading-[18px] font-medium text-mc-ink-2 ${shown.action ? '' : 'pr-2.5'}`}>{shown.text}</p>
         {shown.action && (
           <>
             <span className="w-px h-4 bg-mc-line" aria-hidden="true" />
@@ -343,7 +343,7 @@ export const McToast: React.FC<{ toast: McToastData | null; onDone: () => void; 
                 shown.action!.onClick();
                 onDone();
               }}
-              className="h-8 px-2.5 shrink-0 rounded-full text-[13px] font-semibold text-mc-primary flex items-center gap-1 cursor-pointer active:bg-mc-primary-tint"
+              className="h-8 px-2.5 shrink-0 rounded-full text-[12px] font-semibold text-mc-primary flex items-center gap-1 cursor-pointer active:bg-mc-primary-tint"
             >
               {shown.action.label === 'Retry' && <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />}
               {shown.action.label}

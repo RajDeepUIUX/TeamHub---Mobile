@@ -76,7 +76,7 @@ export const McOnboarding: React.FC<{ onGetStarted: () => void; onHaveAccount: (
     <McGrid height={570} mask="linear-gradient(to bottom, #000 120px, #000 480px, transparent 570px)" />
     <div className="relative flex-1 min-h-0 overflow-y-auto no-scrollbar" style={{ paddingTop: 'calc(var(--safe-top) + 12px)', maskImage: EDGE, WebkitMaskImage: EDGE }}>
       <p className="text-center text-sm leading-5 font-semibold text-mc-primary">{ONBOARDING_SLIDE.eyebrow}</p>
-      <h1 className="mt-2 mx-auto max-w-[330px] text-center text-[30px] leading-[38px] font-semibold text-mc-ink">
+      <h1 className="mt-2 mx-auto max-w-[330px] text-center text-[28px] leading-[38px] font-semibold text-mc-ink">
         <span className="text-mc-deep">{ONBOARDING_SLIDE.highlight}</span>
         {ONBOARDING_SLIDE.title}
       </h1>

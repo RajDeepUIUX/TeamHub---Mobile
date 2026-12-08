@@ -18,7 +18,7 @@ export const Breakdown: React.FC<{ groups: QualBreakdown[] }> = ({ groups }) => 
             {!named.length && <p className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{creditText(qualTotal(g))}</p>}
           </div>
           {named.map((x) => (
-            <div key={x.area} className="mt-1 flex justify-between gap-4 text-[13px] leading-[18px]">
+            <div key={x.area} className="mt-1 flex justify-between gap-4 text-[12px] leading-[18px]">
               <p className="min-w-0 text-mc-text [overflow-wrap:anywhere]">{x.area}</p>
               <p className="shrink-0 font-medium text-mc-ink-2 tabular-nums">{creditText(x.credits)}</p>
             </div>
@@ -106,8 +106,8 @@ export const CertificateDetails: React.FC<DetailsProps> = ({ certificate: c, foc
                       onClick={onPreview}
                       className="w-full min-h-11 px-3 py-2 rounded-lg border border-mc-line-strong flex items-center gap-2.5 text-left cursor-pointer active:bg-mc-page"
                     >
-                      <span className="flex-1 min-w-0 text-[13px] leading-[18px] font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{c.imported.file.name}</span>
-                      <span className="flex items-center gap-1 text-[13px] font-semibold text-mc-primary">
+                      <span className="flex-1 min-w-0 text-[12px] leading-[18px] font-medium text-mc-ink-2 [overflow-wrap:anywhere]">{c.imported.file.name}</span>
+                      <span className="flex items-center gap-1 text-[12px] font-semibold text-mc-primary">
                         <Eye className="w-4 h-4" aria-hidden="true" />
                         View
                       </span>
@@ -119,7 +119,7 @@ export const CertificateDetails: React.FC<DetailsProps> = ({ certificate: c, foc
 
             {c.sessions.length > 0 ? (
               <>
-                <h3 ref={sessionsRef} className="mt-5 scroll-mt-2 text-[15px] leading-5 font-semibold">
+                <h3 ref={sessionsRef} className="mt-5 scroll-mt-2 text-[14px] leading-5 font-semibold">
                   Course Sessions ({c.sessions.length})
                 </h3>
                 <ul className="mt-2 space-y-2.5">
@@ -167,7 +167,7 @@ export const CertificateDetails: React.FC<DetailsProps> = ({ certificate: c, foc
               </>
             ) : (
               <>
-                <h3 className="mt-5 text-[15px] leading-5 font-semibold">Credits</h3>
+                <h3 className="mt-5 text-[14px] leading-5 font-semibold">Credits</h3>
                 <div className="mt-2 px-3 rounded-xl border border-[#DAD5F9] bg-[#F8F7FE]">
                   <Breakdown groups={c.breakdown} />
                 </div>
@@ -181,13 +181,13 @@ export const CertificateDetails: React.FC<DetailsProps> = ({ certificate: c, foc
                 onClick={onDownload}
                 disabled={downloading}
                 aria-busy={downloading}
-                className="w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:opacity-70 disabled:cursor-default"
+                className="w-full h-12 rounded-xl bg-mc-primary text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:opacity-70 disabled:cursor-default"
               >
                 {downloading ? <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="w-5 h-5" aria-hidden="true" />}
                 {downloading ? 'Downloading' : 'Download Certificate'}
               </button>
             ) : (
-              <button type="button" onClick={onComplete} className="w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold cursor-pointer active:opacity-90">
+              <button type="button" onClick={onComplete} className="w-full h-12 rounded-xl bg-mc-primary text-white text-[14px] font-semibold cursor-pointer active:opacity-90">
                 Complete Now
               </button>
             )}

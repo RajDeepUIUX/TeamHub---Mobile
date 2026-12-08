@@ -80,7 +80,7 @@ const FeatureList: React.FC<{ features: string[] }> = ({ features }) => {
             <span className="w-[22px] h-[22px] rounded-full bg-mc-primary-soft text-mc-primary flex items-center justify-center shrink-0">
               <Check className="w-3 h-3 stroke-[2.5]" />
             </span>
-            <span className="pt-px text-[15px] leading-[22px] text-mc-text font-medium">{f}</span>
+            <span className="pt-px text-[14px] leading-[22px] text-mc-text font-medium">{f}</span>
           </li>
         ))}
       </ul>
@@ -111,7 +111,7 @@ export const McSubscribe: React.FC<{ initialPlan?: MyCpePlanId; onClose: () => v
       >
         <X className="w-4.5 h-4.5" />
       </button>
-      <h1 className="mt-5 text-center text-[30px] leading-[38px] font-semibold text-mc-ink shrink-0">
+      <h1 className="mt-5 text-center text-[28px] leading-[38px] font-semibold text-mc-ink shrink-0">
         Get Started with
         <br />
         Unlimited Learning

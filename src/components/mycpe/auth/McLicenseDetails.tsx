@@ -148,7 +148,7 @@ export const McLicenseDetails: React.FC<{
       <div className="mb-6 flex items-start gap-3">
         <div className="flex-1 min-w-0">
           {/* Title and its Optional tag on one line */}
-          <h1 className="flex items-center gap-2 text-[22px] leading-8 font-bold text-mc-ink whitespace-nowrap">
+          <h1 className="flex items-center gap-2 text-[20px] leading-8 font-bold text-mc-ink whitespace-nowrap">
             License details
             <span className="shrink-0 inline-flex h-6 px-2 rounded-full bg-mc-page border border-mc-line text-xs font-medium text-mc-muted items-center">Optional</span>
           </h1>
@@ -175,7 +175,7 @@ export const McLicenseDetails: React.FC<{
                 className={`w-full p-3.5 rounded-2xl bg-white border text-left cursor-pointer active:bg-mc-page transition-colors ${complete ? 'border-[#ABEFC6]' : 'border-[#E4E7EC]'}`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="flex-1 min-w-0 text-[15px] font-semibold text-mc-ink truncate">{e.name}</span>
+                  <span className="flex-1 min-w-0 text-[14px] font-semibold text-mc-ink truncate">{e.name}</span>
                   {complete ? (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#067647]">
                       <CircleCheck className="w-4 h-4" aria-hidden="true" />
@@ -200,7 +200,7 @@ export const McLicenseDetails: React.FC<{
 
       <div className="mt-5 p-3.5 rounded-xl bg-[#EEF4FF] border border-[#C7D7FE] flex items-start gap-2.5">
         <Info className="w-4 h-4 mt-0.5 shrink-0 text-[#3E4784]" aria-hidden="true" />
-        <p className="text-[13px] leading-[19px] text-[#3E4784]">
+        <p className="text-[12px] leading-[19px] text-[#3E4784]">
           <span className="font-semibold">By sharing this information,</span> you'll receive timely alerts for renewals, filing deadlines, compliance updates, and other important notifications to help you stay compliant year-round.
         </p>
       </div>

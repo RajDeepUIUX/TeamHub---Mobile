@@ -182,7 +182,7 @@ export const LicenseField: React.FC<{
         >
           {prefix && (
             <span
-              className="w-8 h-8 shrink-0 rounded-lg bg-mc-primary-tint text-mc-indigo text-[15px] font-bold flex items-center justify-center"
+              className="w-8 h-8 shrink-0 rounded-lg bg-mc-primary-tint text-mc-indigo text-[14px] font-bold flex items-center justify-center"
               aria-label={`Starts with ${prefix}`}
             >
               {prefix}
@@ -352,7 +352,7 @@ export const AddQualificationSheet: React.FC<{
                 className="w-4 h-4 mt-0.5 shrink-0 text-mc-primary"
                 aria-hidden="true"
               />
-              <p className="text-[13px] leading-[18px] text-mc-ink-2">
+              <p className="text-[12px] leading-[18px] text-mc-ink-2">
                 You're adding a new qualification here. To edit one you've
                 already added, open it from{" "}
                 <span className="font-semibold">
@@ -469,7 +469,7 @@ export const AddQualificationSheet: React.FC<{
         isOpen && (
           <div className="absolute inset-0 z-30 flex flex-col bg-white font-mc text-mc-ink mc-page-in">
             <McPageHeader title={title} onBack={onClose} />
-            <p className="shrink-0 px-4 pt-1 pb-3 text-[13px] leading-[18px] text-mc-muted border-b border-mc-line">
+            <p className="shrink-0 px-4 pt-1 pb-3 text-[12px] leading-[18px] text-mc-muted border-b border-mc-line">
               {editing
                 ? "Update your license and CPE cycle details."
                 : "Enter one or multiple qualifications to enable CPE cycle tracking."}
@@ -497,7 +497,7 @@ export const AddQualificationSheet: React.FC<{
             <h2 className="text-lg leading-6 font-semibold text-mc-ink">
               {title}
             </h2>
-            <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">
+            <p className="mt-0.5 text-[12px] leading-[18px] text-mc-muted">
               {editing
                 ? "Update your license and CPE cycle details."
                 : "Enter one or multiple qualifications to enable CPE cycle tracking."}

@@ -104,3 +104,24 @@
 @media (prefers-reduced-motion: reduce) {
   .mc-badge-pop, .mc-tick-draw, .mc-burst { animation-duration: 0.01s; animation-delay: 0s; }
 }
+
+/*
+ * MyCPE type scale, a step smaller than Tailwind's (phone-sized): applies to everything under .font-mc
+ * (the app root and every sheet), so HRMS keeps the default sizes.
+ */
+.font-mc {
+  --text-xs: 0.6875rem;   /* 11px (was 12) */
+  --text-sm: 0.8125rem;   /* 13px (was 14) */
+  --text-base: 0.9375rem; /* 15px (was 16) */
+  --text-lg: 1.0625rem;   /* 17px (was 18) */
+  --text-xl: 1.1875rem;   /* 19px (was 20) */
+  --text-2xl: 1.375rem;   /* 22px (was 24) */
+}
+
+/* iPhone zooms the page into any field under 16px when it's tapped: fields stay 16px on touch phones */
+@media (pointer: coarse) {
+  .font-mc input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  .font-mc textarea {
+    font-size: 16px;
+  }
+}

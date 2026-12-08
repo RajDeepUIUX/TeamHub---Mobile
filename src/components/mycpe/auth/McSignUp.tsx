@@ -82,7 +82,7 @@ export const McSignUp: React.FC<{ onCreated: (account: McAccount, qualifications
                       type="button"
                       onClick={() => setQualifications((p) => p.filter((x) => x !== q))}
                       aria-label={`Remove ${q}`}
-                      className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[13px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
+                      className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[12px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
                     >
                       {qualificationShort(q)}
                       <X className="w-3.5 h-3.5" aria-hidden="true" />

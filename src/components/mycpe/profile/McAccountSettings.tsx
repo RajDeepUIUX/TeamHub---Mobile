@@ -90,7 +90,7 @@ export const McAccountSettings: React.FC<{
               <span className="w-9 h-9 rounded-xl bg-mc-primary-tint text-mc-primary flex items-center justify-center" aria-hidden="true">
                 <Icon className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 text-[15px] font-medium text-mc-ink-2">{label}</span>
+              <span className="flex-1 text-[14px] font-medium text-mc-ink-2">{label}</span>
               <ChevronRight className="w-5 h-5 text-mc-muted" aria-hidden="true" />
             </button>
           ))}
@@ -99,8 +99,8 @@ export const McAccountSettings: React.FC<{
               <Fingerprint className="w-[18px] h-[18px]" />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[15px] font-medium text-mc-ink-2">Biometric Login</span>
-              <span className="block text-[13px] leading-[18px] text-mc-muted">Use Face ID / fingerprint to log in without your password.</span>
+              <span className="block text-[14px] font-medium text-mc-ink-2">Biometric Login</span>
+              <span className="block text-[12px] leading-[18px] text-mc-muted">Use Face ID / fingerprint to log in without your password.</span>
             </span>
             <Switch
               size="lg"
@@ -119,8 +119,8 @@ export const McAccountSettings: React.FC<{
             <Sparkles className="w-[18px] h-[18px]" />
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-[15px] font-semibold text-mc-ink">Personalized Feed</span>
-            <span className="block text-[13px] leading-[18px] text-mc-text">Show learning recommendations based on your qualifications or Topic of interest.</span>
+            <span className="block text-[14px] font-semibold text-mc-ink">Personalized Feed</span>
+            <span className="block text-[12px] leading-[18px] text-mc-text">Show learning recommendations based on your qualifications or Topic of interest.</span>
           </span>
           <Switch
             size="lg"
@@ -133,7 +133,7 @@ export const McAccountSettings: React.FC<{
           />
         </section>
 
-        <button type="button" onClick={() => setConfirmDelete(true)} className="w-full h-14 px-4 rounded-2xl flex items-center gap-3 text-left text-[15px] font-semibold text-[#D92D20] cursor-pointer active:bg-[#FEF3F2]">
+        <button type="button" onClick={() => setConfirmDelete(true)} className="w-full h-14 px-4 rounded-2xl flex items-center gap-3 text-left text-[14px] font-semibold text-[#D92D20] cursor-pointer active:bg-[#FEF3F2]">
           <Trash2 className="w-5 h-5" aria-hidden="true" />
           Delete Account
         </button>
@@ -147,7 +147,7 @@ export const McAccountSettings: React.FC<{
           </span>
           <h2 className="mt-3 text-lg leading-7 font-semibold text-mc-ink">Delete your account?</h2>
           <p className="mt-1 text-sm leading-[22px] text-mc-text">Your courses, certificates, credits and compliance history will be permanently deleted. This can't be undone.</p>
-          <label className="mt-4 block text-[13px] font-medium text-mc-ink-2">
+          <label className="mt-4 block text-[12px] font-medium text-mc-ink-2">
             Type <span className="font-bold">DELETE</span> to confirm
             <input
               value={typed}
@@ -203,7 +203,7 @@ const PasswordField: React.FC<{
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <label className="mb-1 block text-[13px] leading-5 font-medium text-mc-ink-2">
+      <label className="mb-1 block text-[12px] leading-5 font-medium text-mc-ink-2">
         {label}
         <span className="text-mc-error"> *</span>
       </label>
@@ -372,7 +372,7 @@ export const McNotificationPrefs: React.FC<{ saved: NotifPrefs; onBack: () => vo
             </span>
             <div className="flex-1 min-w-0">
               <h2 className="text-base font-semibold text-mc-ink">Pause all optional notifications</h2>
-              <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">Stops every email or app notification below until you turn this off. Your selections are kept.</p>
+              <p className="mt-0.5 text-[12px] leading-[18px] text-mc-muted">Stops every email or app notification below until you turn this off. Your selections are kept.</p>
               <div className="mt-3 flex items-center gap-5">
                 {(['email', 'app'] as Channel[]).map((c) => (
                   <span key={c} className="flex items-center gap-2 text-sm font-medium text-mc-ink-2">
@@ -386,7 +386,7 @@ export const McNotificationPrefs: React.FC<{ saved: NotifPrefs; onBack: () => vo
           {(['email', 'app'] as Channel[])
             .filter((c) => p.paused[c])
             .map((c) => (
-              <p key={c} className="mt-3 px-3 py-2.5 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] text-[13px] leading-[18px] text-[#93370D] animate-in fade-in duration-150" role="status">
+              <p key={c} className="mt-3 px-3 py-2.5 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] text-[12px] leading-[18px] text-[#93370D] animate-in fade-in duration-150" role="status">
                 {c === 'email' ? 'Optional emails are paused. You will not receive any of the emails below until you resume.' : 'App notifications are paused. You will not receive any of the app notifications below until you resume.'}
               </p>
             ))}
@@ -406,7 +406,7 @@ export const McNotificationPrefs: React.FC<{ saved: NotifPrefs; onBack: () => vo
                 </span>
                 <button type="button" onClick={() => setOpen(expanded ? null : g.id)} aria-expanded={expanded} className="flex-1 min-w-0 text-left cursor-pointer">
                   <span className="text-base leading-6 font-semibold text-mc-ink">{g.title}</span>{' '}
-                  <span className="text-[13px] text-mc-muted whitespace-nowrap">{g.locked ? '(Can’t be turned off)' : `(${enabled(g)}/${g.rows.length} Enabled)`}</span>
+                  <span className="text-[12px] text-mc-muted whitespace-nowrap">{g.locked ? '(Can’t be turned off)' : `(${enabled(g)}/${g.rows.length} Enabled)`}</span>
                 </button>
                 <button type="button" onClick={() => setOpen(expanded ? null : g.id)} className="-mr-1.5 w-9 h-9 shrink-0 flex items-center justify-center text-mc-muted cursor-pointer" aria-label={expanded ? `Collapse ${g.title}` : `Expand ${g.title}`}>
                   <ChevronDown className={`w-5 h-5 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />

@@ -22,8 +22,8 @@ export const FinalCheck: React.FC<{ certificates: Certificate[]; warningsOf: (c:
                 <StatusText status="Reviewed" />
               </span>
               <span className="mt-1 block text-base leading-[22px] font-semibold text-mc-ink break-words">{c.title.trim()}</span>
-              <span className="mt-0.5 block text-[13px] leading-[18px] text-mc-text">{c.provider}</span>
-              <span className="block text-[13px] leading-[18px] text-mc-muted">
+              <span className="mt-0.5 block text-[12px] leading-[18px] text-mc-text">{c.provider}</span>
+              <span className="block text-[12px] leading-[18px] text-mc-muted">
                 {[c.delivery, learningMethodsFor(c.delivery).length ? c.learning : null, isSessionMode(c) ? plural(c.sessions.length, 'Session') : formatDate(c.date)].filter(Boolean).join(' · ')}
               </span>
             </span>
@@ -34,7 +34,7 @@ export const FinalCheck: React.FC<{ certificates: Certificate[]; warningsOf: (c:
             <span className="block mx-3.5 pt-2.5 pb-3 border-t border-mc-line space-y-2">
               {c.sessions.map((s, n) => (
                 <span key={s.id} className="block px-3 py-2.5 rounded-lg border border-[#DAD5F9] bg-[#F8F7FE]">
-                  <span className="block text-[13px] leading-5 font-semibold text-mc-ink-2 truncate">
+                  <span className="block text-[12px] leading-5 font-semibold text-mc-ink-2 truncate">
                     Session {n + 1}
                     {s.name.trim() && ` – ${s.name.trim()}`}
                   </span>
@@ -66,7 +66,7 @@ export const FinalCheck: React.FC<{ certificates: Certificate[]; warningsOf: (c:
 );
 
 const Line: React.FC<{ name: string; credits: number }> = ({ name, credits }) => (
-  <span className="flex justify-between gap-3 text-[13px] leading-5">
+  <span className="flex justify-between gap-3 text-[12px] leading-5">
     <span className="min-w-0 text-mc-text break-words">{name}</span>
     <span className="shrink-0 font-semibold text-mc-ink-2 tabular-nums">{formatCredits(credits)}</span>
   </span>

@@ -76,7 +76,7 @@ export const CertificateTabs: React.FC<{ tabs: CertificateTab[]; activeId: strin
               on ? 'bg-linear-to-t from-mc-primary-tint to-white' : 'active:bg-mc-page'
             }`}
           >
-            <span className={`text-[15px] leading-[22px] whitespace-nowrap ${on ? 'font-semibold text-mc-primary' : 'font-medium text-mc-text'}`}>Certificate {i + 1}</span>
+            <span className={`text-[14px] leading-[22px] whitespace-nowrap ${on ? 'font-semibold text-mc-primary' : 'font-medium text-mc-text'}`}>Certificate {i + 1}</span>
             <StatusText status={t.status} />
             {on && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-mc-primary" aria-hidden="true" />}
           </button>
@@ -94,8 +94,8 @@ export const CourseHeader: React.FC<{
 }> = ({ title, meta, onView }) => (
   <div className="shrink-0 pl-4 pr-2 py-2 flex items-center gap-1 bg-mc-primary-tint border-b border-[#DAD5F9]">
     <div className="flex-1 min-w-0">
-      <h2 className="text-[15px] leading-5 font-semibold text-mc-ink line-clamp-2 [overflow-wrap:anywhere]">{title}</h2>
-      {meta && <p className="text-[13px] leading-[18px] text-mc-text">{meta}</p>}
+      <h2 className="text-[14px] leading-5 font-semibold text-mc-ink line-clamp-2 [overflow-wrap:anywhere]">{title}</h2>
+      {meta && <p className="text-[12px] leading-[18px] text-mc-text">{meta}</p>}
     </div>
     <button type="button" onClick={onView} className="shrink-0 w-12 h-12 flex items-center justify-center text-mc-primary cursor-pointer" aria-label="View Certificate">
       <Eye className="w-[22px] h-[22px] stroke-[1.7]" />

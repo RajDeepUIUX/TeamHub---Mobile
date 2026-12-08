@@ -28,7 +28,7 @@ export const ManualFileField: React.FC<{
 
   return (
     <section data-error-key="file" aria-label="Certificate">
-      <h3 className="mb-2 text-[15px] leading-5 font-semibold text-mc-ink">
+      <h3 className="mb-2 text-[14px] leading-5 font-semibold text-mc-ink">
         Certificate <span className="text-mc-error">*</span>
       </h3>
 
@@ -44,7 +44,7 @@ export const ManualFileField: React.FC<{
           <span className="w-11 h-11 rounded-full bg-white text-mc-primary flex items-center justify-center shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
             <UploadCloud className="w-5 h-5 stroke-[1.8]" aria-hidden="true" />
           </span>
-          <span className="mt-2.5 text-[15px] leading-5 font-semibold text-mc-ink-2">Upload your certificate</span>
+          <span className="mt-2.5 text-[14px] leading-5 font-semibold text-mc-ink-2">Upload your certificate</span>
           <span className="mt-0.5 text-xs leading-4 text-mc-muted">PDF, JPG or PNG · Max 20 MB</span>
           <span className="mt-3 h-9 px-4 rounded-lg border border-mc-primary bg-white text-sm font-semibold text-mc-primary flex items-center">Add Certificate</span>
         </button>
@@ -114,7 +114,7 @@ export const FileSourceSheet: React.FC<{ open: boolean; title: string; onClose: 
       <BottomSheet isOpen={open} onClose={onClose} maxHeight="max-h-[70%]" className="font-mc text-mc-ink">
         <McSheetHandle />
         <h2 className="px-4 pt-3 text-lg leading-7 font-semibold">{title}</h2>
-        <p className="px-4 text-[13px] leading-5 text-mc-muted">PDF, JPG or PNG · Max 20 MB</p>
+        <p className="px-4 text-[12px] leading-5 text-mc-muted">PDF, JPG or PNG · Max 20 MB</p>
         <ul className="px-4 pt-3 space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
           {SOURCES.map(([id, label, Icon]) => (
             <li key={id}>

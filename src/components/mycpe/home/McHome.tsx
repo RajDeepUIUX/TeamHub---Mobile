@@ -73,7 +73,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#F9FAFB]">
         {asking ? (
           <section className="px-4 pt-4 pb-4 bg-linear-to-b from-white to-[#D8D2F5]">
-            <h1 className="text-[28px] leading-10 font-semibold text-mc-ink-2">
+            <h1 className="text-[26px] leading-10 font-semibold text-mc-ink-2">
               Hey {firstName}, welcome
               <br />
               to MYCPE ONE

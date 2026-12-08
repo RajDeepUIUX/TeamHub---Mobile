@@ -115,7 +115,7 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
           />
           <div className="relative p-5">
             <div className="flex items-start gap-3">
-              <span className="h-6 px-2 rounded-full bg-mc-primary-tint text-[11px] font-bold text-mc-primary flex items-center tabular-nums">
+              <span className="h-6 px-2 rounded-full bg-mc-primary-tint text-[10.5px] font-bold text-mc-primary flex items-center tabular-nums">
                 {i + 1} of {steps.length}
               </span>
               <span className="flex-1" />
@@ -126,7 +126,7 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
             <h2 id="tour-title" className="mt-2 text-xl leading-7 font-bold text-mc-ink">
               {step.title}
             </h2>
-            <p className="mt-1.5 text-[15px] leading-[23px] text-mc-text">{step.text}</p>
+            <p className="mt-1.5 text-[14px] leading-[23px] text-mc-text">{step.text}</p>
 
             {/* Progress */}
             <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
@@ -141,7 +141,7 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
                   <ArrowLeft className="w-5 h-5" />
                 </button>
               ) : (
-                <button type="button" onClick={() => onDone(false)} className="h-11 px-1 text-[15px] font-semibold text-mc-text cursor-pointer active:opacity-70">
+                <button type="button" onClick={() => onDone(false)} className="h-11 px-1 text-[14px] font-semibold text-mc-text cursor-pointer active:opacity-70">
                   Skip Tour
                 </button>
               )}
@@ -149,7 +149,7 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
               <button
                 type="button"
                 onClick={next}
-                className="h-11 pl-5 pr-4 rounded-full bg-linear-to-r from-[#8B7CF6] via-mc-primary to-[#5B3FD0] text-white text-[15px] font-semibold flex items-center gap-2 shadow-[0_8px_18px_-8px_rgba(113,98,234,0.8)] cursor-pointer active:scale-[0.97] transition-transform"
+                className="h-11 pl-5 pr-4 rounded-full bg-linear-to-r from-[#8B7CF6] via-mc-primary to-[#5B3FD0] text-white text-[14px] font-semibold flex items-center gap-2 shadow-[0_8px_18px_-8px_rgba(113,98,234,0.8)] cursor-pointer active:scale-[0.97] transition-transform"
               >
                 {last ? 'Get Started' : 'Next'}
                 {last ? <Check className="w-[18px] h-[18px]" aria-hidden="true" /> : <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />}

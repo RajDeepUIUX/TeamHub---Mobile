@@ -51,7 +51,7 @@ const RailButton: React.FC<{ label: string; caption: string; pressed?: boolean; 
     className="flex flex-col items-center gap-1 cursor-pointer group"
   >
     <span className="w-12 h-12 rounded-full bg-black/35 backdrop-blur-sm flex items-center justify-center text-white transition-transform group-active:scale-90">{children}</span>
-    <span className="text-[11px] font-semibold text-white drop-shadow">{caption}</span>
+    <span className="text-[10.5px] font-semibold text-white drop-shadow">{caption}</span>
   </button>
 );
 
@@ -394,7 +394,7 @@ export const InsightReels: React.FC<{
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <p className="text-[15px] leading-5 font-semibold line-clamp-2">{item.title}</p>
+              <p className="text-[14px] leading-5 font-semibold line-clamp-2">{item.title}</p>
               <p className="text-xs text-white/70">
                 {item.format === 'short' ? 'Short' : 'Video'} · {formatInsightDate(item.date)}
               </p>
@@ -439,7 +439,7 @@ export const InsightReels: React.FC<{
             Swipe up for next
           </p>
         )}
-        <div className={`flex items-center gap-2 text-[11px] tabular-nums transition-opacity ${chrome || scrubTime !== null ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`flex items-center gap-2 text-[10.5px] tabular-nums transition-opacity ${chrome || scrubTime !== null ? 'opacity-100' : 'opacity-0'}`}>
           <span>{clock(scrubTime ?? time)}</span>
           <span className="flex-1" />
           <span className="text-white/70">{item.duration}</span>

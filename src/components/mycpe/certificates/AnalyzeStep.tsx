@@ -94,7 +94,7 @@ export const AnalyzeStep: React.FC<AnalyzeStepProps> = ({ files, analysis, onRet
               <li
                 key={s}
                 aria-current={i === stage ? 'step' : undefined}
-                className={`flex items-center gap-2.5 text-[13px] leading-5 ${i === stage ? 'font-semibold text-mc-ink' : i < stage ? 'text-mc-text' : 'text-mc-muted'}`}
+                className={`flex items-center gap-2.5 text-[12px] leading-5 ${i === stage ? 'font-semibold text-mc-ink' : i < stage ? 'text-mc-text' : 'text-mc-muted'}`}
               >
                 {i < stage ? (
                   <CircleCheck className="w-4 h-4 text-[#067647] shrink-0" aria-label="Done" />
@@ -111,7 +111,7 @@ export const AnalyzeStep: React.FC<AnalyzeStepProps> = ({ files, analysis, onRet
 
         {running ? (
           <section aria-label={plural(batch.length, 'certificate')} className="mt-5">
-            <h3 className="text-[13px] leading-5 font-semibold text-mc-ink-2">{plural(batch.length, 'certificate')}</h3>
+            <h3 className="text-[12px] leading-5 font-semibold text-mc-ink-2">{plural(batch.length, 'certificate')}</h3>
             <ul className="mt-2 rounded-xl border border-mc-line bg-white divide-y divide-mc-line">
               {batch.map((f) => (
                 <li key={f.id} className="px-3 py-2.5 flex items-center gap-3">
@@ -172,7 +172,7 @@ export const AnalyzeStep: React.FC<AnalyzeStepProps> = ({ files, analysis, onRet
         )}
 
         {!running && files.some((f) => of(f).state === 'done') && (
-          <p className="mt-4 px-3.5 py-3 rounded-xl bg-mc-primary-tint text-[13px] leading-5 text-mc-text">
+          <p className="mt-4 px-3.5 py-3 rounded-xl bg-mc-primary-tint text-[12px] leading-5 text-mc-text">
             <span className="font-semibold text-mc-ink-2">Note:</span> Fields where AI has successfully fetched the data show an{' '}
             <span className="px-0.5 rounded-full bg-white inline-flex align-middle">
               <AiTag prominent />

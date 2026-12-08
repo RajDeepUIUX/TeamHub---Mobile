@@ -117,7 +117,7 @@ const MethodTag: React.FC<{ learning?: string }> = ({ learning }) => {
   if (!m) return null;
   const Icon = m.icon;
   return (
-    <span className="h-6 pl-1.5 pr-2 rounded-full bg-white/95 shadow-[0_2px_6px_rgba(16,24,40,0.18)] flex items-center gap-1 text-[11px] font-semibold text-mc-indigo whitespace-nowrap">
+    <span className="h-6 pl-1.5 pr-2 rounded-full bg-white/95 shadow-[0_2px_6px_rgba(16,24,40,0.18)] flex items-center gap-1 text-[10.5px] font-semibold text-mc-indigo whitespace-nowrap">
       <Icon className="w-3.5 h-3.5 text-mc-primary" aria-hidden="true" />
       {m.label}
     </span>
@@ -220,10 +220,10 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
         // pb-1 + the bar's pt-3: the same gap as before, and the stuck bar keeps Library's 12px above search
         <div className="px-4 pt-4 pb-1 bg-white flex items-start gap-3">
           <div className="flex-1 min-w-0">
-            <h1 className="text-[22px] leading-7 font-bold text-mc-ink tracking-[-0.01em]">
+            <h1 className="text-[20px] leading-7 font-bold text-mc-ink tracking-[-0.01em]">
               {savedMode ? 'Saved' : 'My'} <span className="text-mc-primary">Courses</span>
             </h1>
-            <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">{savedMode ? 'Courses you bookmarked to take later' : 'Pick up where you left off and track every course'}</p>
+            <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">{savedMode ? 'Courses you bookmarked to take later' : 'Pick up where you left off and track every course'}</p>
           </div>
           <div className="shrink-0 h-11 p-1 rounded-full bg-white border border-mc-line shadow-[0_1px_3px_rgba(16,24,40,0.06)] flex items-center">
             <button
@@ -288,7 +288,7 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
               aria-label={count ? `Filter, ${count} applied` : 'Filter'}
             >
               <SlidersHorizontal className="w-5 h-5" />
-              {count > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-mc-primary text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white">{count}</span>}
+              {count > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-mc-primary text-white text-[10.5px] font-bold flex items-center justify-center ring-2 ring-white">{count}</span>}
             </button>
           </div>
           <McTabBar
@@ -375,7 +375,7 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">Filter</h2>
-          <button type="button" onClick={() => setDraft(defaultMyFilters(mapped, mode, draft.delivery?.[0]))} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
+          <button type="button" onClick={() => setDraft(defaultMyFilters(mapped, mode, draft.delivery?.[0]))} className="h-11 px-3 text-[14px] font-semibold text-mc-primary cursor-pointer">
             Reset
           </button>
         </div>
@@ -390,7 +390,7 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
                 className={`w-full min-h-[64px] py-3 px-4 rounded-2xl border bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page transition-colors animate-in fade-in duration-200 ${shown.length ? 'border-[#C4BBFB]' : 'border-[#E4E7EC]'}`}
               >
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold text-mc-ink-2">{d.label}</span>
+                  <span className="block text-[14px] font-semibold text-mc-ink-2">{d.label}</span>
                   {shown.length > 0 && <span className="mt-0.5 block text-sm leading-5 font-medium text-mc-primary">{shown.join(', ')}</span>}
                 </span>
                 {shown.length > 1 && <span className="h-6 min-w-6 px-1.5 rounded-full bg-mc-primary-tint text-xs font-bold text-mc-primary flex items-center justify-center">{shown.length}</span>}

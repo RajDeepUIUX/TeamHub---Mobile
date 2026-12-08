@@ -61,7 +61,7 @@ const EMPTY_ADDRESS: Address = { address1: '', address2: '', country: '', state:
 /** A step's heading, its line under it, and an Optional tag */
 const StepTitle: React.FC<{ title: string; text?: string; optional?: boolean }> = ({ title, text, optional }) => (
   <div className="mb-6">
-    <h1 className="text-[22px] leading-8 font-bold text-mc-ink">
+    <h1 className="text-[20px] leading-8 font-bold text-mc-ink">
       {title}
       {optional && <span className="ml-2 align-middle inline-flex h-6 px-2 rounded-full bg-mc-page border border-mc-line text-xs font-medium text-mc-muted items-center">Optional</span>}
     </h1>
@@ -75,7 +75,7 @@ const Chip: React.FC<{ label: string; onRemove: () => void }> = ({ label, onRemo
     type="button"
     onClick={onRemove}
     aria-label={`Remove ${label}`}
-    className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[13px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
+    className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[12px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
   >
     {label}
     <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -91,7 +91,7 @@ const ReviewCard: React.FC<{ n: number; title: string; optional?: boolean; onEdi
       <span className="w-6 h-6 shrink-0 rounded-full bg-mc-primary text-white text-xs font-bold flex items-center justify-center tabular-nums" aria-hidden="true">
         {n}
       </span>
-      <h2 className="flex-1 min-w-0 text-[15px] leading-[22px] font-semibold text-mc-ink">
+      <h2 className="flex-1 min-w-0 text-[14px] leading-[22px] font-semibold text-mc-ink">
         {title}
         {optional && <span className="ml-1.5 text-xs font-medium text-mc-muted">Optional</span>}
       </h2>
@@ -99,7 +99,7 @@ const ReviewCard: React.FC<{ n: number; title: string; optional?: boolean; onEdi
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${title}`}
-        className="-my-1 h-8 px-2.5 rounded-lg bg-white border border-[#D9D3FD] flex items-center gap-1 text-[13px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-soft"
+        className="-my-1 h-8 px-2.5 rounded-lg bg-white border border-[#D9D3FD] flex items-center gap-1 text-[12px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-soft"
       >
         <PencilLine className="w-3.5 h-3.5" aria-hidden="true" />
         Edit
@@ -116,7 +116,7 @@ const NotAdded: React.FC = () => <p className="text-mc-muted">Not added</p>;
 const Tags: React.FC<{ items: string[] }> = ({ items }) => (
   <div className="flex flex-wrap gap-1.5">
     {items.map((t) => (
-      <span key={t} className="h-7 px-2.5 rounded-full bg-white border border-[#D9D3FD] flex items-center text-[13px] font-medium text-mc-indigo">
+      <span key={t} className="h-7 px-2.5 rounded-full bg-white border border-[#D9D3FD] flex items-center text-[12px] font-medium text-mc-indigo">
         {t}
       </span>
     ))}
@@ -485,7 +485,7 @@ export const McProfileSetup: React.FC<{
                   role="checkbox"
                   aria-checked={on}
                   onClick={() => setFormats((p) => (on ? p.filter((x) => x !== f) : [...p, f]))}
-                  className={`h-10 px-3.5 rounded-full border flex items-center gap-1.5 text-[13px] cursor-pointer transition-colors ${
+                  className={`h-10 px-3.5 rounded-full border flex items-center gap-1.5 text-[12px] cursor-pointer transition-colors ${
                     on ? 'bg-mc-primary-tint border-mc-primary text-mc-indigo font-semibold' : 'bg-white border-mc-line-strong text-mc-ink-2 font-medium'
                   }`}
                 >
@@ -498,11 +498,11 @@ export const McProfileSetup: React.FC<{
           {formats.length > 0 && (
             // Same count-and-clear row as Topics; below the options so they don't jump
             <div className="mt-4 flex items-center justify-between animate-in fade-in duration-200">
-              <p className="text-[13px] font-medium text-mc-text">
+              <p className="text-[12px] font-medium text-mc-text">
                 Selected formats
-                <span className="ml-1.5 inline-flex min-w-5 h-5 px-1.5 rounded-full bg-mc-primary text-white text-[11px] font-bold items-center justify-center tabular-nums align-middle">{formats.length}</span>
+                <span className="ml-1.5 inline-flex min-w-5 h-5 px-1.5 rounded-full bg-mc-primary text-white text-[10.5px] font-bold items-center justify-center tabular-nums align-middle">{formats.length}</span>
               </p>
-              <button type="button" onClick={() => setFormats([])} className="-my-2 h-9 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer active:opacity-60">
+              <button type="button" onClick={() => setFormats([])} className="-my-2 h-9 px-1 text-[12px] font-semibold text-mc-primary cursor-pointer active:opacity-60">
                 Clear all
               </button>
             </div>
@@ -529,11 +529,11 @@ export const McProfileSetup: React.FC<{
           {topics.length > 0 && (
             <div className="mt-4 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium text-mc-text">
+                <p className="text-[12px] font-medium text-mc-text">
                   Selected topics
-                  <span className="ml-1.5 inline-flex min-w-5 h-5 px-1.5 rounded-full bg-mc-primary text-white text-[11px] font-bold items-center justify-center tabular-nums align-middle">{topics.length}</span>
+                  <span className="ml-1.5 inline-flex min-w-5 h-5 px-1.5 rounded-full bg-mc-primary text-white text-[10.5px] font-bold items-center justify-center tabular-nums align-middle">{topics.length}</span>
                 </p>
-                <button type="button" onClick={() => setTopics([])} className="-my-2 h-9 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer active:opacity-60">
+                <button type="button" onClick={() => setTopics([])} className="-my-2 h-9 px-1 text-[12px] font-semibold text-mc-primary cursor-pointer active:opacity-60">
                   Clear all
                 </button>
               </div>
@@ -544,14 +544,14 @@ export const McProfileSetup: React.FC<{
               </div>
             </div>
           )}
-          <p className="mt-5 text-[13px] font-medium text-mc-text">Quick add</p>
+          <p className="mt-5 text-[12px] font-medium text-mc-text">Quick add</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {QUICK_TOPICS.filter((t) => !topics.includes(t)).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => addTopic(t)}
-                className="h-8 pl-2 pr-3 rounded-lg border border-mc-line-strong bg-white flex items-center gap-1 text-[13px] text-mc-ink-2 cursor-pointer active:bg-mc-primary-tint"
+                className="h-8 pl-2 pr-3 rounded-lg border border-mc-line-strong bg-white flex items-center gap-1 text-[12px] text-mc-ink-2 cursor-pointer active:bg-mc-primary-tint"
               >
                 <Plus className="w-3.5 h-3.5 text-mc-muted" aria-hidden="true" />
                 {t}
@@ -623,7 +623,7 @@ export const McProfileSetup: React.FC<{
             })}
           </div>
           <div className="mt-1">
-            <p className="min-w-0 truncate text-[13px] leading-5">
+            <p className="min-w-0 truncate text-[12px] leading-5">
               <span className="font-semibold text-mc-primary tabular-nums">
                 Step {step + 1} of {STEPS.length}
               </span>

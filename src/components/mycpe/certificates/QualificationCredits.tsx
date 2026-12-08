@@ -26,7 +26,7 @@ export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allo
 
   if (!allocations.length)
     return (
-      <p className="px-3 py-3 rounded-xl border border-dashed border-mc-line-strong bg-white flex items-start gap-2 text-[13px] leading-5 text-mc-muted">
+      <p className="px-3 py-3 rounded-xl border border-dashed border-mc-line-strong bg-white flex items-start gap-2 text-[12px] leading-5 text-mc-muted">
         <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         Select one or more qualifications to allocate credits.
       </p>
@@ -51,7 +51,7 @@ export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allo
         return (
           <section key={a.id} aria-label={a.qualification} className="@container rounded-xl border border-[#DAD5F9] bg-[#F8F7FE] overflow-clip">
             <header className="pl-3 min-h-12 flex items-center gap-2 bg-mc-primary-soft/70 border-b border-[#D3CDF8]">
-              <h4 className="flex-1 min-w-0 py-2 text-[15px] leading-5 font-semibold text-mc-ink-2">
+              <h4 className="flex-1 min-w-0 py-2 text-[14px] leading-5 font-semibold text-mc-ink-2">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {a.qualification}
                   {a.ai && (
@@ -62,7 +62,7 @@ export const QualificationCredits: React.FC<QualificationCreditsProps> = ({ allo
                 </span>
                 {/* A total says something new only when there's more than one field of study */}
                 {rows.length > 1 && (
-                  <span className="block text-[13px] font-normal text-mc-text" aria-live="polite">
+                  <span className="block text-[12px] font-normal text-mc-text" aria-live="polite">
                     {rows.length} Fields of Study · {formatCredits(totalCredits(a))}
                   </span>
                 )}
@@ -137,7 +137,7 @@ const FieldCredits: React.FC<{
   const fieldKey = rowKey(a.id, row.id, 'field');
   const creditsKey = rowKey(a.id, row.id, 'credits');
   // Labels sit above the first row; on narrow cards every row carries its own
-  const label = `mb-1 block text-[13px] leading-5 font-medium text-mc-ink-2 ${first ? '' : '@min-[19.5rem]:hidden'}`;
+  const label = `mb-1 block text-[12px] leading-5 font-medium text-mc-ink-2 ${first ? '' : '@min-[19.5rem]:hidden'}`;
   const above = (text: string) =>
     !floating && (
       <span className={label}>

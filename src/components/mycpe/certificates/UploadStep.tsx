@@ -100,7 +100,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
           type="button"
           aria-haspopup="dialog"
           onClick={() => setSheet('how')}
-          className="w-full min-h-12 px-3 rounded-xl bg-mc-primary-tint flex items-center gap-2.5 text-left text-[15px] font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
+          className="w-full min-h-12 px-3 rounded-xl bg-mc-primary-tint flex items-center gap-2.5 text-left text-[14px] font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
         >
           <CircleHelp className="w-5 h-5 shrink-0 stroke-[1.8] text-mc-primary" aria-hidden="true" />
           <span className="flex-1">How to use</span>
@@ -114,8 +114,8 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
             <span className={`w-12 h-12 rounded-full bg-white border border-mc-line flex items-center justify-center ${full ? 'text-[#98A2B3]' : 'text-mc-primary'}`}>
               <UploadCloud className="w-6 h-6 stroke-[1.6]" aria-hidden="true" />
             </span>
-            <p className={`mt-3 text-[15px] font-semibold ${full ? 'text-mc-muted' : 'text-mc-ink-2'}`}>Upload up to {MAX_FILES} certificates</p>
-            <p className="mt-1 text-[13px] leading-5 text-mc-muted">
+            <p className={`mt-3 text-[14px] font-semibold ${full ? 'text-mc-muted' : 'text-mc-ink-2'}`}>Upload up to {MAX_FILES} certificates</p>
+            <p className="mt-1 text-[12px] leading-5 text-mc-muted">
               Supported formats: PDF, JPG, PNG
               <br />
               Maximum file size: 20 MB per certificate
@@ -124,14 +124,14 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
               type="button"
               disabled={full}
               onClick={() => choose()}
-              className="mt-4 h-12 px-5 rounded-xl border border-mc-primary bg-white text-[15px] font-semibold text-mc-primary flex items-center gap-2 active:bg-mc-primary-tint cursor-pointer disabled:border-mc-line-strong disabled:bg-mc-line disabled:text-[#98A2B3] disabled:cursor-not-allowed"
+              className="mt-4 h-12 px-5 rounded-xl border border-mc-primary bg-white text-[14px] font-semibold text-mc-primary flex items-center gap-2 active:bg-mc-primary-tint cursor-pointer disabled:border-mc-line-strong disabled:bg-mc-line disabled:text-[#98A2B3] disabled:cursor-not-allowed"
             >
               <Plus className="w-5 h-5" aria-hidden="true" />
               Add Certificates
             </button>
           </div>
           {(full || overLimit) && (
-            <p role="status" className={`mt-2 flex items-start gap-1 text-[13px] leading-5 ${overLimit ? 'font-medium text-mc-error' : 'text-mc-muted'}`}>
+            <p role="status" className={`mt-2 flex items-start gap-1 text-[12px] leading-5 ${overLimit ? 'font-medium text-mc-error' : 'text-mc-muted'}`}>
               <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               {LIMIT_TEXT}
             </p>
@@ -140,7 +140,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
           {/* Problems first, each with what to do about it */}
           {errors.length > 0 && (
             <section role="alert" aria-label="Needs attention" className="mt-5">
-              <h3 className="flex items-center gap-1.5 text-[13px] leading-5 font-semibold text-[#B42318]">
+              <h3 className="flex items-center gap-1.5 text-[12px] leading-5 font-semibold text-[#B42318]">
                 <CircleAlert className="w-4 h-4" aria-hidden="true" />
                 Needs attention ({errors.length})
               </h3>
@@ -149,7 +149,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
                   <li key={f.id} className="rounded-xl border border-[#FDA29B] bg-[#FFFBFA] overflow-clip">
                     <FileRow file={f} onPreview={f.error === 'content' ? onPreview : undefined} onRemove={onRemoveFile} />
                     <div className="pl-3 pr-1.5 py-1 min-h-11 flex items-center gap-2 bg-[#FEF3F2] border-t border-[#FECDCA]">
-                      <p className="flex-1 py-1 text-[13px] leading-[18px] font-medium text-[#B42318]">{UPLOAD_ERROR_TEXT[f.error ?? 'upload']}</p>
+                      <p className="flex-1 py-1 text-[12px] leading-[18px] font-medium text-[#B42318]">{UPLOAD_ERROR_TEXT[f.error ?? 'upload']}</p>
                       {/* No room for another once the limit is reached */}
                       {!full && (
                         <button
@@ -170,7 +170,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
 
           {good.length > 0 && (
             <section aria-label="Certificates added" className="mt-5">
-              <p className="text-[13px] leading-5 font-semibold text-mc-ink-2" aria-live="polite">
+              <p className="text-[12px] leading-5 font-semibold text-mc-ink-2" aria-live="polite">
                 {added} of {MAX_FILES} certificates added
               </p>
               <ul className="mt-2 space-y-2">
@@ -187,7 +187,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
 
       <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         {ready && errors.length > 0 && (
-          <p className="mb-2 text-center text-[13px] leading-[18px] text-mc-text">
+          <p className="mb-2 text-center text-[12px] leading-[18px] text-mc-text">
             {errors.length === 1 ? "1 file with an error won't be analyzed." : `${errors.length} files with errors won't be analyzed.`}
           </p>
         )}
@@ -206,7 +206,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
       <BottomSheet isOpen={sheet === 'source'} onClose={() => setSheet(null)} maxHeight="max-h-[70%]" className="font-mc text-mc-ink">
         <McSheetHandle />
         <h2 className="px-4 pt-3 text-lg leading-7 font-semibold">Add Certificates</h2>
-        <p className="px-4 text-[13px] leading-5 text-mc-muted">PDF, JPG or PNG · Max 20 MB</p>
+        <p className="px-4 text-[12px] leading-5 text-mc-muted">PDF, JPG or PNG · Max 20 MB</p>
         <ul className="px-4 pt-3 pb-8 space-y-2">
           {(
             [
@@ -239,7 +239,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ files, allAnalyzed, over
             <li key={title} className="relative flex gap-3.5 pb-7 last:pb-0">
               {/* Line to the next step */}
               {i < STEPS.length - 1 && <span className="absolute left-[17px] top-9 bottom-0 w-0.5 bg-mc-primary-soft" aria-hidden="true" />}
-              <span className="relative w-9 h-9 rounded-full bg-mc-primary text-[15px] font-semibold text-white flex items-center justify-center shrink-0">{i + 1}</span>
+              <span className="relative w-9 h-9 rounded-full bg-mc-primary text-[14px] font-semibold text-white flex items-center justify-center shrink-0">{i + 1}</span>
               <div className="flex-1 min-w-0 pt-1.5">
                 <p className="text-base leading-6 font-semibold text-mc-ink">{title}</p>
                 <p className="mt-0.5 text-sm leading-5 text-mc-text">{text}</p>

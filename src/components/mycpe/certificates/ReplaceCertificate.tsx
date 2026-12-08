@@ -37,7 +37,7 @@ export const ReplaceProgress: React.FC<{ fileName: string; stage: number; error:
         <>
           <ol className="mt-4 p-3 rounded-xl bg-[#F8F7FE] space-y-2.5 text-left" aria-live="polite">
             {REPLACE_STAGES.map((label, i) => (
-              <li key={label} className={`flex items-center gap-2.5 text-[13px] leading-[18px] ${i === stage ? 'font-semibold text-mc-ink-2' : i < stage ? 'text-mc-text' : 'text-mc-muted'}`}>
+              <li key={label} className={`flex items-center gap-2.5 text-[12px] leading-[18px] ${i === stage ? 'font-semibold text-mc-ink-2' : i < stage ? 'text-mc-text' : 'text-mc-muted'}`}>
                 {i < stage ? (
                   <CircleCheck className="w-[18px] h-[18px] shrink-0 text-white fill-[#17B26A]" aria-hidden="true" />
                 ) : i === stage ? (
@@ -56,10 +56,10 @@ export const ReplaceProgress: React.FC<{ fileName: string; stage: number; error:
       )}
       {error && (
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <button type="button" onClick={onClose} className="h-12 rounded-xl border border-mc-line-strong text-[15px] font-semibold text-mc-text cursor-pointer active:bg-mc-page">
+          <button type="button" onClick={onClose} className="h-12 rounded-xl border border-mc-line-strong text-[14px] font-semibold text-mc-text cursor-pointer active:bg-mc-page">
             Close
           </button>
-          <button type="button" onClick={onRetry} className="h-12 rounded-xl bg-mc-primary text-[15px] font-semibold text-white cursor-pointer active:opacity-90">
+          <button type="button" onClick={onRetry} className="h-12 rounded-xl bg-mc-primary text-[14px] font-semibold text-white cursor-pointer active:opacity-90">
             Try Another File
           </button>
         </div>
@@ -91,19 +91,19 @@ export const CompareSheet: React.FC<{
       <ul className="mt-4 space-y-3">
         {changes.map((c) => (
           <li key={c.key} className="p-3 rounded-xl bg-[#F9FAFB] border border-mc-line">
-            <p className="text-[11px] leading-4 font-semibold tracking-[0.06em] uppercase text-mc-muted">{c.label}</p>
+            <p className="text-[10.5px] leading-4 font-semibold tracking-[0.06em] uppercase text-mc-muted">{c.label}</p>
             <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
               <div className="p-2.5 rounded-lg bg-white border border-mc-line min-w-0">
-                <p className="text-[11px] leading-4 text-mc-muted">Current</p>
-                <p className="mt-0.5 text-[13px] leading-[18px] text-mc-ink-2 [overflow-wrap:anywhere]">{c.current || '—'}</p>
+                <p className="text-[10.5px] leading-4 text-mc-muted">Current</p>
+                <p className="mt-0.5 text-[12px] leading-[18px] text-mc-ink-2 [overflow-wrap:anywhere]">{c.current || '—'}</p>
               </div>
               <ArrowRight className="w-4 h-4 self-center text-mc-muted" aria-label="changes to" />
               <div className="p-2.5 rounded-lg bg-mc-primary-tint border border-[#DAD5F9] min-w-0">
-                <p className="flex items-center gap-1 text-[11px] leading-4 text-mc-primary">
+                <p className="flex items-center gap-1 text-[10.5px] leading-4 text-mc-primary">
                   <Sparkles className="w-3 h-3" aria-hidden="true" />
                   New certificate
                 </p>
-                <p className="mt-0.5 text-[13px] leading-[18px] font-medium text-mc-indigo [overflow-wrap:anywhere]">{c.next}</p>
+                <p className="mt-0.5 text-[12px] leading-[18px] font-medium text-mc-indigo [overflow-wrap:anywhere]">{c.next}</p>
               </div>
             </div>
           </li>
@@ -115,14 +115,14 @@ export const CompareSheet: React.FC<{
       </p>
     </div>
     <div className="shrink-0 px-4 pt-4 space-y-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 20px)' }}>
-      <button type="button" onClick={onUseNew} className="w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:opacity-90">
+      <button type="button" onClick={onUseNew} className="w-full h-12 rounded-xl bg-mc-primary text-white text-[14px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer active:opacity-90">
         <Sparkles className="w-4 h-4" aria-hidden="true" />
         Use New Details
       </button>
-      <button type="button" onClick={onKeep} className="w-full h-12 rounded-xl border border-mc-primary text-mc-primary text-[15px] font-semibold cursor-pointer active:bg-mc-primary-tint">
+      <button type="button" onClick={onKeep} className="w-full h-12 rounded-xl border border-mc-primary text-mc-primary text-[14px] font-semibold cursor-pointer active:bg-mc-primary-tint">
         Keep Current Details
       </button>
-      <button type="button" onClick={onCancel} className="w-full h-11 text-[15px] font-semibold text-mc-text cursor-pointer">
+      <button type="button" onClick={onCancel} className="w-full h-11 text-[14px] font-semibold text-mc-text cursor-pointer">
         Cancel
       </button>
     </div>

@@ -28,7 +28,7 @@ export const McButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & 
 const FieldError: React.FC<{ message?: string }> = ({ message }) => {
   const floating = useMcFieldStyle() === 'floating';
   if (!message) return null;
-  return <p className={floating ? 'mt-1 px-1 text-xs text-mc-error' : 'mt-1.5 px-1 text-[11px] font-medium text-rose-500'}>{message}</p>;
+  return <p className={floating ? 'mt-1 px-1 text-xs text-mc-error' : 'mt-1.5 px-1 text-[10.5px] font-medium text-rose-500'}>{message}</p>;
 };
 
 /** 'floating': square box from the MyCPE designs; the label moves onto the top border once focused or filled */

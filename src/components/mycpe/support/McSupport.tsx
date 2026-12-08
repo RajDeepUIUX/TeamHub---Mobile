@@ -66,7 +66,7 @@ export const McSupportHome: React.FC<{ tickets: Ticket[]; onBack: () => void; on
           <span className="w-12 h-12 rounded-2xl bg-linear-to-br from-[#9D90F7] via-mc-primary to-[#4B3CC4] text-white flex items-center justify-center shadow-[0_8px_18px_-8px_rgba(113,98,234,0.8)]" aria-hidden="true">
             <Headset className="w-6 h-6" />
           </span>
-          <h1 className="mt-3 text-[22px] leading-7 font-bold text-mc-ink">How can we help you today?</h1>
+          <h1 className="mt-3 text-[20px] leading-7 font-bold text-mc-ink">How can we help you today?</h1>
           <p className="mt-1 text-sm leading-5 text-mc-muted">Explore our FAQs or reach out to us directly by creating a support ticket.</p>
         </div>
 
@@ -74,8 +74,8 @@ export const McSupportHome: React.FC<{ tickets: Ticket[]; onBack: () => void; on
           {/* Ticket */}
           <section className="p-4 rounded-2xl bg-white border border-[#E4E7EC] shadow-[0_2px_6px_-2px_rgba(16,24,40,0.08)]">
             <h2 className="text-base font-semibold text-mc-ink">Create a Support Ticket</h2>
-            <p className="mt-1 text-[13px] leading-[19px] text-mc-muted">Can't find what you're looking for? Submit your question and our team will get back to you shortly.</p>
-            <button type="button" onClick={onCreate} className="mt-3 w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:bg-mc-primary-pressed">
+            <p className="mt-1 text-[12px] leading-[19px] text-mc-muted">Can't find what you're looking for? Submit your question and our team will get back to you shortly.</p>
+            <button type="button" onClick={onCreate} className="mt-3 w-full h-12 rounded-xl bg-mc-primary text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:bg-mc-primary-pressed">
               <Plus className="w-5 h-5" aria-hidden="true" />
               Create Ticket
             </button>
@@ -100,7 +100,7 @@ export const McSupportHome: React.FC<{ tickets: Ticket[]; onBack: () => void; on
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-base font-semibold text-mc-ink">Browse Help Topics</span>
-              <span className="block text-[13px] leading-[18px] text-mc-muted">Find quick answers and guides by category.</span>
+              <span className="block text-[12px] leading-[18px] text-mc-muted">Find quick answers and guides by category.</span>
             </span>
             <span className="w-8 h-8 rounded-full bg-mc-primary-tint text-mc-primary flex items-center justify-center" aria-hidden="true">
               <ArrowRight className="w-4 h-4" />
@@ -110,7 +110,7 @@ export const McSupportHome: React.FC<{ tickets: Ticket[]; onBack: () => void; on
           {/* Contact */}
           <section className="p-4 rounded-2xl bg-white border border-[#E4E7EC]">
             <h2 className="text-base font-semibold text-mc-ink">Contact us</h2>
-            <p className="mt-1 text-[13px] leading-[19px] text-mc-muted">
+            <p className="mt-1 text-[12px] leading-[19px] text-mc-muted">
               We are available <span className="font-semibold text-mc-ink-2">{CONTACT.hours}</span> for strategic firm consultations.
             </p>
             <div className="mt-3 divide-y divide-mc-line">
@@ -120,7 +120,7 @@ export const McSupportHome: React.FC<{ tickets: Ticket[]; onBack: () => void; on
                     <Icon className="w-[18px] h-[18px]" />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-mc-muted">{label}</span>
+                    <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-mc-muted">{label}</span>
                     <span className="block text-sm font-semibold text-mc-ink-2 truncate">{value}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-mc-muted" aria-hidden="true" />
@@ -195,10 +195,10 @@ export const McTicketList: React.FC<{ tickets: Ticket[]; onBack: () => void; onC
                 role="radio"
                 aria-checked={on}
                 onClick={() => setStatus(s)}
-                className={`shrink-0 h-8 pl-3 pr-2 rounded-full flex items-center gap-1.5 text-[13px] whitespace-nowrap cursor-pointer ${on ? 'bg-mc-primary text-white font-semibold' : 'bg-[#F4F3FA] text-mc-text font-medium'}`}
+                className={`shrink-0 h-8 pl-3 pr-2 rounded-full flex items-center gap-1.5 text-[12px] whitespace-nowrap cursor-pointer ${on ? 'bg-mc-primary text-white font-semibold' : 'bg-[#F4F3FA] text-mc-text font-medium'}`}
               >
                 {s === 'all' ? 'All' : STATUS_LABEL[s]}
-                <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] font-semibold flex items-center justify-center ${on ? 'bg-white/25' : 'bg-white text-mc-muted'}`}>{count(s)}</span>
+                <span className={`min-w-5 h-5 px-1 rounded-full text-[10.5px] font-semibold flex items-center justify-center ${on ? 'bg-white/25' : 'bg-white text-mc-muted'}`}>{count(s)}</span>
               </button>
             );
           })}
@@ -207,7 +207,7 @@ export const McTicketList: React.FC<{ tickets: Ticket[]; onBack: () => void; onC
 
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-3 pb-8">
         {created && (
-          <div className="mb-3 flex items-center gap-2 text-[13px] text-mc-text">
+          <div className="mb-3 flex items-center gap-2 text-[12px] text-mc-text">
             Created on <span className="font-semibold text-mc-ink-2">{formatDate(created)}</span>
             <button type="button" onClick={() => setCreated('')} className="ml-auto text-sm font-semibold text-mc-primary cursor-pointer">
               Clear
@@ -332,11 +332,11 @@ export const McNewTicket: React.FC<{ onBack: () => void; onSubmit: (t: Ticket) =
     <div className="relative flex-1 min-h-0 flex flex-col bg-white">
       <McPageHeader title="Submit a Support Ticket" onBack={onBack} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-2 pb-6 space-y-4">
-        <p className="text-[13px] leading-[19px] text-mc-muted">Please provide as much detail as possible, including attachments if needed. This helps us resolve your ticket faster.</p>
+        <p className="text-[12px] leading-[19px] text-mc-muted">Please provide as much detail as possible, including attachments if needed. This helps us resolve your ticket faster.</p>
         <McPickField label="Category" required value={category} placeholder="Select Category" error={errors.category} onOpen={() => setPicking(true)} />
         <McTextField label="Subject" required value={subject} placeholder="A short summary of the issue" error={errors.subject} onChange={setSubject} />
         <div>
-          <label htmlFor="ticket-description" className="mb-1 block text-[13px] leading-5 font-medium text-mc-ink-2">
+          <label htmlFor="ticket-description" className="mb-1 block text-[12px] leading-5 font-medium text-mc-ink-2">
             Description<span className="text-mc-error"> *</span>
           </label>
           <textarea
@@ -356,7 +356,7 @@ export const McNewTicket: React.FC<{ onBack: () => void; onSubmit: (t: Ticket) =
 
         {/* Attachment */}
         <div>
-          <p className="mb-1 text-[13px] leading-5 font-medium text-mc-ink-2">Attachment</p>
+          <p className="mb-1 text-[12px] leading-5 font-medium text-mc-ink-2">Attachment</p>
           {file ? (
             <div className="p-3 rounded-xl border border-mc-line-strong flex items-center gap-3">
               <span className="w-10 h-10 shrink-0 rounded-lg bg-mc-primary-tint text-mc-primary flex items-center justify-center" aria-hidden="true">
@@ -506,7 +506,7 @@ export const McTicketThread: React.FC<{ ticket: Ticket; firstName: string; onBac
                 rows={1}
                 placeholder={`Reply to the team, ${firstName}…`}
                 aria-label="Reply"
-                className="w-full max-h-28 bg-transparent text-[15px] leading-6 text-mc-ink placeholder:text-[#98A2B3] resize-none outline-hidden [field-sizing:content] select-text"
+                className="w-full max-h-28 bg-transparent text-[14px] leading-6 text-mc-ink placeholder:text-[#98A2B3] resize-none outline-hidden [field-sizing:content] select-text"
               />
             </div>
             <button
@@ -535,7 +535,7 @@ const Answer: React.FC<{ paras: string[] }> = ({ paras }) => (
       const step = p.match(/^(\d+)\.\s+(.*)$/);
       return step ? (
         <p key={i} className="flex gap-2.5">
-          <span className="w-5 h-5 mt-px shrink-0 rounded-full bg-mc-primary-tint text-mc-primary text-[11px] font-bold flex items-center justify-center">{step[1]}</span>
+          <span className="w-5 h-5 mt-px shrink-0 rounded-full bg-mc-primary-tint text-mc-primary text-[10.5px] font-bold flex items-center justify-center">{step[1]}</span>
           <span>{step[2]}</span>
         </p>
       ) : (
@@ -596,7 +596,7 @@ export const McHelpTopics: React.FC<{ onBack: () => void; onCreate: () => void }
               return (
                 <li key={f.i} className={on ? 'bg-[#FCFBFF]' : ''}>
                   <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : f.i)} className="w-full px-4 py-3.5 flex items-start gap-3 text-left cursor-pointer active:bg-mc-page">
-                    <span className={`flex-1 text-[15px] leading-[22px] font-semibold transition-colors ${on ? 'text-mc-primary' : 'text-mc-ink'}`}>
+                    <span className={`flex-1 text-[14px] leading-[22px] font-semibold transition-colors ${on ? 'text-mc-primary' : 'text-mc-ink'}`}>
                       <Mark text={f.q} q={q} />
                     </span>
                     <span className={`mt-0.5 w-6 h-6 shrink-0 rounded-full flex items-center justify-center transition-colors ${on ? 'bg-mc-primary-tint text-mc-primary' : 'text-mc-ink-2'}`} aria-hidden="true">
@@ -618,7 +618,7 @@ export const McHelpTopics: React.FC<{ onBack: () => void; onCreate: () => void }
         )}
         <div className="p-4 rounded-2xl bg-mc-primary-tint border border-mc-primary-soft flex items-center gap-3">
           <MessageSquareText className="w-5 h-5 shrink-0 text-mc-primary" aria-hidden="true" />
-          <p className="flex-1 text-[13px] leading-[18px] text-mc-ink-2">Didn't find your answer?</p>
+          <p className="flex-1 text-[12px] leading-[18px] text-mc-ink-2">Didn't find your answer?</p>
           <button type="button" onClick={onCreate} className="h-9 px-3 rounded-lg bg-mc-primary text-white text-sm font-semibold cursor-pointer active:bg-mc-primary-pressed">
             Create Ticket
           </button>

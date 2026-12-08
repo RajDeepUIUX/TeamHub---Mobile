@@ -34,7 +34,7 @@ export const Warnings: React.FC<{ list: string[] }> = ({ list }) =>
   list.length ? (
     <ul className="p-3 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] space-y-1.5">
       {list.map((w) => (
-        <li key={w} className="flex items-start gap-2 text-[13px] leading-[18px] text-[#93370D]">
+        <li key={w} className="flex items-start gap-2 text-[12px] leading-[18px] text-[#93370D]">
           <TriangleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
           {w}
         </li>
@@ -69,7 +69,7 @@ export const FailedCertificate: React.FC<{ certificate: Certificate; retrying: b
       type="button"
       disabled={retrying}
       onClick={onManual}
-      className="w-full h-12 rounded-xl border border-mc-primary text-[15px] font-semibold text-mc-primary active:bg-mc-primary-tint disabled:opacity-60 cursor-pointer"
+      className="w-full h-12 rounded-xl border border-mc-primary text-[14px] font-semibold text-mc-primary active:bg-mc-primary-tint disabled:opacity-60 cursor-pointer"
     >
       Enter Details Manually
     </button>
@@ -165,7 +165,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       <Warnings list={warnings} />
       {manual && <ManualFileField file={file} error={errors.file} onPick={manual.onPick} onRetry={manual.onRetry} onView={onView} />}
       {unidentified.length > 0 && (
-        <p className="p-3 rounded-xl bg-white border border-mc-line-strong flex items-start gap-2 text-[13px] leading-[18px] text-mc-text">
+        <p className="p-3 rounded-xl bg-white border border-mc-line-strong flex items-start gap-2 text-[12px] leading-[18px] text-mc-text">
           <CircleAlert className="w-4 h-4 mt-px shrink-0 text-mc-muted" aria-hidden="true" />
           AI couldn't identify: {unidentified.join(', ')}. Please enter these details.
         </p>
@@ -256,7 +256,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         <CourseSessions sessions={c.sessions} errorIds={errorSessions} onOpen={onOpenSession} onAdd={onAddSession} />
       ) : (
         <section aria-label="Qualification & Credits">
-          <h3 className="mb-2 text-[15px] leading-5 font-semibold text-mc-ink">Qualification &amp; Credits</h3>
+          <h3 className="mb-2 text-[14px] leading-5 font-semibold text-mc-ink">Qualification &amp; Credits</h3>
           <QualificationCredits
             allocations={c.allocations}
             multipleFields={false}
@@ -276,7 +276,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       {!manual && (
       <section data-error-key="file" aria-label="Uploaded Certificate">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 className="text-[15px] leading-5 font-semibold text-mc-ink">Uploaded Certificate</h3>
+          <h3 className="text-[14px] leading-5 font-semibold text-mc-ink">Uploaded Certificate</h3>
           {onUploadNew && (
             <button type="button" onClick={onUploadNew} aria-haspopup="dialog" className="-my-2 h-9 px-1 flex items-center gap-1 text-sm font-semibold text-mc-primary cursor-pointer active:opacity-70">
               <UploadCloud className="w-4 h-4" aria-hidden="true" />

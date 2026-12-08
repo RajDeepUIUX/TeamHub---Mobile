@@ -86,7 +86,7 @@ const CourseCard: React.FC<{ course: AiCourse; h: BlockHandlers }> = ({ course: 
         <Meta icon={Star} tone="text-[#F79009] fill-[#F79009]">
           {c.rating.toFixed(1)}
         </Meta>
-        {c.access === 'free' && <span className="h-5 px-1.5 rounded-md bg-[#ECFDF3] text-[11px] font-semibold text-[#067647] flex items-center">Free</span>}
+        {c.access === 'free' && <span className="h-5 px-1.5 rounded-md bg-[#ECFDF3] text-[10.5px] font-semibold text-[#067647] flex items-center">Free</span>}
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-2">
         {enrolled ? <span className="text-xs font-medium text-[#067647]">Enrolled</span> : locked ? <span className="text-xs text-mc-muted">Included with a subscription</span> : <span />}
@@ -179,7 +179,7 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
                     </p>
                     <p className="text-xs leading-4 text-mc-muted">{c.cycle}</p>
                   </div>
-                  <span className={`shrink-0 h-6 px-2 rounded-full text-[11px] font-semibold flex items-center ${pending ? 'bg-[#FFFAEB] text-[#B54708]' : 'bg-[#ECFDF3] text-[#067647]'}`}>
+                  <span className={`shrink-0 h-6 px-2 rounded-full text-[10.5px] font-semibold flex items-center ${pending ? 'bg-[#FFFAEB] text-[#B54708]' : 'bg-[#ECFDF3] text-[#067647]'}`}>
                     {pending ? 'In Progress' : 'Compliant'}
                   </span>
                 </div>
@@ -217,8 +217,8 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
           <p className="px-3 py-2.5 text-sm font-semibold text-mc-ink-2 bg-[#F8F7FE] border-b border-[#E6E2FB]">{b.title}</p>
           {b.sections.map((s) => (
             <div key={s.heading} className="px-3 py-2.5 border-b last:border-b-0 border-mc-line">
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-mc-muted">{s.heading}</p>
-              <dl className="text-[13px] leading-5">
+              <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-mc-muted">{s.heading}</p>
+              <dl className="text-[12px] leading-5">
                 {s.rows.map(([k, v]) => (
                   <div key={k} className="py-0.5 flex justify-between gap-3">
                     <dt className="text-mc-text">{k}</dt>
@@ -237,7 +237,7 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
           {b.plans.map((p) => (
             <li key={p.id} className={`p-3 rounded-xl bg-white border ${b.current === p.id ? 'border-mc-primary' : 'border-[#E4E7EC]'}`}>
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[15px] font-semibold text-mc-ink-2">{p.id}</p>
+                <p className="text-[14px] font-semibold text-mc-ink-2">{p.id}</p>
                 <p className="text-sm text-mc-text">
                   <strong className="text-lg font-semibold text-mc-ink">{p.price}</strong>/year
                 </p>
@@ -254,7 +254,7 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
               <button
                 type="button"
                 onClick={() => h.onTarget({ kind: 'plans', plan: p.id })}
-                className="mt-3 w-full h-9 rounded-full bg-mc-primary-tint text-mc-primary text-[13px] font-semibold cursor-pointer active:bg-mc-primary-soft"
+                className="mt-3 w-full h-9 rounded-full bg-mc-primary-tint text-mc-primary text-[12px] font-semibold cursor-pointer active:bg-mc-primary-soft"
               >
                 {b.current === p.id ? 'View Plan' : 'Explore Plan'}
               </button>
@@ -270,7 +270,7 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
             <span className="w-9 h-9 rounded-full bg-[#ECFDF3] text-[#079455] flex items-center justify-center shrink-0">
               <CircleCheck className="w-5 h-5" aria-hidden="true" />
             </span>
-            <p className="text-[15px] font-semibold text-mc-ink">You're enrolled!</p>
+            <p className="text-[14px] font-semibold text-mc-ink">You're enrolled!</p>
           </div>
           <p className="mt-2 text-sm leading-5 text-mc-text">
             You have successfully enrolled in <strong className="font-semibold text-mc-ink-2">{b.course.title}</strong>.
@@ -289,7 +289,7 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
           <n.icon className={`w-[18px] h-[18px] mt-px shrink-0 ${n.ink}`} aria-hidden="true" />
           <div className="min-w-0">
             <p className={`text-sm leading-5 font-semibold ${n.ink}`}>{b.title}</p>
-            <p className="mt-0.5 text-[13px] leading-[18px] text-mc-text">{b.text}</p>
+            <p className="mt-0.5 text-[12px] leading-[18px] text-mc-text">{b.text}</p>
           </div>
         </div>
       );
@@ -321,14 +321,14 @@ export const BlockView: React.FC<{ block: Block; h: BlockHandlers; last: boolean
             <Icon className="w-[18px] h-[18px] mt-px shrink-0 text-[#B42318]" aria-hidden="true" />
             <div className="min-w-0">
               <p className="text-sm leading-5 font-semibold text-[#B42318]">{e.title}</p>
-              <p className="mt-0.5 text-[13px] leading-[18px] text-mc-text">{e.text}</p>
+              <p className="mt-0.5 text-[12px] leading-[18px] text-mc-text">{e.text}</p>
             </div>
           </div>
           {(e.retry || b.kind === 'session') && last && (
             <button
               type="button"
               onClick={() => h.onTarget(e.retry ? { kind: 'retry' } : { kind: 'signin' })}
-              className="mt-2.5 ml-7 h-9 px-3.5 rounded-full bg-white border border-[#FECDCA] text-[13px] font-semibold text-[#B42318] inline-flex items-center gap-1.5 cursor-pointer active:bg-[#FEE4E2]"
+              className="mt-2.5 ml-7 h-9 px-3.5 rounded-full bg-white border border-[#FECDCA] text-[12px] font-semibold text-[#B42318] inline-flex items-center gap-1.5 cursor-pointer active:bg-[#FEE4E2]"
             >
               {e.retry && <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />}
               {e.retry ? 'Retry' : 'Sign In Again'}
@@ -349,7 +349,7 @@ export const Suggestions: React.FC<{ prompts: string[]; onPick: (p: string) => v
         type="button"
         disabled={disabled}
         onClick={() => onPick(p)}
-        className="min-h-9 px-3.5 py-1.5 rounded-full border border-[#C9C2F7] bg-white text-[13px] leading-[18px] font-medium text-mc-primary text-left cursor-pointer active:bg-mc-primary-tint disabled:opacity-50 disabled:cursor-default"
+        className="min-h-9 px-3.5 py-1.5 rounded-full border border-[#C9C2F7] bg-white text-[12px] leading-[18px] font-medium text-mc-primary text-left cursor-pointer active:bg-mc-primary-tint disabled:opacity-50 disabled:cursor-default"
       >
         {p}
       </button>

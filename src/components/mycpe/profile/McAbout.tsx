@@ -28,7 +28,7 @@ export const McAbout: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         <img src="/brand/logo-horizontal.png" alt="MYCPE ONE" className="h-8 w-auto" draggable={false} />
       </div>
 
-      <div className="mt-5 space-y-4 text-[15px] leading-[25px] text-mc-ink-2">
+      <div className="mt-5 space-y-4 text-[14px] leading-[25px] text-mc-ink-2">
         {PARAGRAPHS.map((p, i) => (
           <p key={i} className={i === PARAGRAPHS.length - 1 ? 'font-semibold text-mc-ink' : ''}>
             {p}

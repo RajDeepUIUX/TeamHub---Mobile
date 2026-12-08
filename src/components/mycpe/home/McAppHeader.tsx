@@ -70,7 +70,7 @@ export const McAppHeader: React.FC<{
             type="button"
             data-tour="compliance"
             onClick={() => onOpen("Compliance")}
-            className="h-[30px] pr-3.5 rounded-full bg-mc-primary-tint flex items-center gap-2 text-[15px] font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
+            className="h-[30px] pr-3.5 rounded-full bg-mc-primary-tint flex items-center gap-2 text-[14px] font-semibold text-mc-ink-2 active:bg-mc-primary-soft cursor-pointer"
           >
             <ComplianceRing />
             Compliance

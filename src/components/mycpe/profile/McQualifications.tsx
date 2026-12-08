@@ -150,7 +150,7 @@ const ExplainBody: React.FC<{
           <h2 className="text-lg leading-6 font-semibold text-mc-ink">
             This qualification is inactive
           </h2>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">
+          <p className="mt-0.5 text-[12px] leading-[18px] text-mc-muted">
             {name}
             {code && <span className="whitespace-nowrap"> ({code})</span>}
           </p>
@@ -254,7 +254,7 @@ export const McQualifications: React.FC<{
         }
       />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-8">
-        <p className="pt-3 pb-3 text-[13px] leading-5 text-mc-muted">
+        <p className="pt-3 pb-3 text-[12px] leading-5 text-mc-muted">
           Enter your License details to ensure accurate compliance tracking.
         </p>
         {reports.length ? (
@@ -279,7 +279,7 @@ export const McQualifications: React.FC<{
                         <GraduationCap className="w-5 h-5" />
                       </span>
                       <div className="flex-1 min-w-0">
-                        <h2 className="text-[15px] leading-[22px] font-semibold text-mc-ink">
+                        <h2 className="text-[14px] leading-[22px] font-semibold text-mc-ink">
                           {name}
                           {code && (
                             <span className="font-semibold text-mc-primary whitespace-nowrap">
@@ -295,7 +295,7 @@ export const McQualifications: React.FC<{
                   {/* Details, or what's missing */}
                   {pending ? (
                     <div className="px-4 py-3.5">
-                      <p className="text-[13px] leading-[18px] text-mc-muted">
+                      <p className="text-[12px] leading-[18px] text-mc-muted">
                         Add your license details to track your compliance progress
                       </p>
                       <button

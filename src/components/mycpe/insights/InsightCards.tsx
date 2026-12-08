@@ -47,7 +47,7 @@ export const TypeLabel: React.FC<{ item: Insight; showType: boolean }> = ({ item
   const parts = [showType ? TYPE_LABEL[item.type] : null, detail].filter(Boolean);
   if (!parts.length) return null;
   return (
-    <p className="flex items-center gap-1 text-[11px] leading-4 font-semibold text-mc-indigo uppercase tracking-[0.02em] min-w-0">
+    <p className="flex items-center gap-1 text-[10.5px] leading-4 font-semibold text-mc-indigo uppercase tracking-[0.02em] min-w-0">
       <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span className="truncate">{parts.join(' · ')}</span>
     </p>
@@ -154,7 +154,7 @@ const ThumbCard: React.FC<CardProps> = ({ item, saved, showType, label, onOpen, 
       </button>
       <div className="pt-3">
         {label && <TypeLabel item={item} showType={showType} />}
-        <button type="button" onClick={() => onOpen(item)} className={`block text-left text-[15px] leading-[22px] font-semibold text-mc-ink cursor-pointer ${label ? 'mt-1' : ''}`}>
+        <button type="button" onClick={() => onOpen(item)} className={`block text-left text-[14px] leading-[22px] font-semibold text-mc-ink cursor-pointer ${label ? 'mt-1' : ''}`}>
           {item.title}
         </button>
       </div>
@@ -182,7 +182,7 @@ const ListCard: React.FC<CardProps> = ({ item, saved, showType, label, onOpen, o
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         {label && <TypeLabel item={item} showType={showType} />}
-        <span className={`text-[15px] leading-5 font-semibold text-mc-ink ${label ? 'line-clamp-2' : 'line-clamp-3'}`}>{item.title}</span>
+        <span className={`text-[14px] leading-5 font-semibold text-mc-ink ${label ? 'line-clamp-2' : 'line-clamp-3'}`}>{item.title}</span>
       </span>
     </button>
     <div className="pl-3 pr-1.5 pb-0.5 flex items-center gap-2">

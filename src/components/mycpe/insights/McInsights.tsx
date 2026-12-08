@@ -556,7 +556,7 @@ export const McInsights: React.FC<{
             className="mt-3 p-3 rounded-xl bg-white border border-mc-line flex items-center gap-3"
             role="alert"
           >
-            <p className="flex-1 text-[13px] leading-[18px] text-mc-text">
+            <p className="flex-1 text-[12px] leading-[18px] text-mc-text">
               Unable to load more content. Please try again.
             </p>
             <button
@@ -570,7 +570,7 @@ export const McInsights: React.FC<{
           </div>
         )}
         {feed.done && (
-          <p className="pt-5 pb-1 text-center text-[13px] text-mc-muted">
+          <p className="pt-5 pb-1 text-center text-[12px] text-mc-muted">
             You're all caught up.
           </p>
         )}
@@ -626,10 +626,10 @@ export const McInsights: React.FC<{
         <div ref={titleRef} className="px-4 pt-4 pb-1 bg-white">
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <h1 className="text-[22px] leading-7 font-bold text-mc-ink tracking-[-0.01em]">
+              <h1 className="text-[20px] leading-7 font-bold text-mc-ink tracking-[-0.01em]">
                 MYCPE ONE <span className="text-mc-primary">Insights</span>
               </h1>
-              <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">
+              <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">
                 Stay Ahead with the Latest News, Shorts &amp; Infographics
               </p>
             </div>
@@ -717,7 +717,7 @@ export const McInsights: React.FC<{
                   role="radio"
                   aria-checked={on}
                   onClick={pick}
-                  className={`shrink-0 h-8 px-3.5 rounded-full text-[13px] whitespace-nowrap cursor-pointer transition-all duration-200 ${
+                  className={`shrink-0 h-8 px-3.5 rounded-full text-[12px] whitespace-nowrap cursor-pointer transition-all duration-200 ${
                     on
                       ? "bg-mc-primary text-white font-semibold shadow-[0_4px_10px_-4px_rgba(113,98,234,0.6)]"
                       : "bg-[#F4F3FA] text-mc-text font-medium active:bg-mc-primary-tint"

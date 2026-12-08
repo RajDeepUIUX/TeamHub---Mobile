@@ -21,7 +21,7 @@ const INFO = {
 /** Locked value: grey, with an optional prefix tile (P for PTIN, A for CTEC) */
 const LockedField: React.FC<{ label: string; value: string; prefix?: string; required?: boolean; onInfo?: () => void }> = ({ label, value, prefix, required, onInfo }) => (
   <div>
-    <p className="mb-1 text-[13px] leading-5 font-medium text-mc-ink-2">
+    <p className="mb-1 text-[12px] leading-5 font-medium text-mc-ink-2">
       {label}
       {required && <span className="text-mc-error"> *</span>}
     </p>
@@ -42,7 +42,7 @@ const LockedField: React.FC<{ label: string; value: string; prefix?: string; req
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="p-4 rounded-2xl bg-white border border-[#E4E7EC] space-y-4">
-    <h2 className="text-[15px] leading-5 font-semibold text-mc-ink">{title}</h2>
+    <h2 className="text-[14px] leading-5 font-semibold text-mc-ink">{title}</h2>
     {children}
   </section>
 );

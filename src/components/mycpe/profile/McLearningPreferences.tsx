@@ -83,7 +83,7 @@ export const TopicSheet: React.FC<{ isOpen: boolean; selected: string[]; onClose
                 <span className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${on ? 'bg-mc-primary border-mc-primary' : 'border-mc-line-strong'}`} aria-hidden="true">
                   {on && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
                 </span>
-                <span className={`text-[15px] ${on ? 'font-semibold text-mc-ink' : 'text-mc-ink-2'}`}>{t}</span>
+                <span className={`text-[14px] ${on ? 'font-semibold text-mc-ink' : 'text-mc-ink-2'}`}>{t}</span>
               </button>
             </li>
           );
@@ -111,7 +111,7 @@ export const McLearningPreferences: React.FC<{ saved: string[]; onBack: () => vo
     <div className="relative flex-1 min-h-0 flex flex-col bg-white">
       <McPageHeader title="Learning Preferences" onBack={onBack} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-3 pb-6">
-        <p className="text-[13px] leading-[19px] text-mc-muted">Select your preferred topic areas to personalize your learning for compliance goals.</p>
+        <p className="text-[12px] leading-[19px] text-mc-muted">Select your preferred topic areas to personalize your learning for compliance goals.</p>
         <button
           type="button"
           onClick={() => setBrowsing(true)}
@@ -140,7 +140,7 @@ export const McLearningPreferences: React.FC<{ saved: string[]; onBack: () => vo
                 key={t}
                 type="button"
                 onClick={() => remove(t)}
-                className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[13px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
+                className="h-8 pl-3 pr-2 rounded-full bg-mc-primary-tint border border-[#C4BBFB] flex items-center gap-1 text-[12px] font-medium text-mc-indigo cursor-pointer animate-in fade-in zoom-in-95 duration-150"
                 aria-label={`Remove ${t}`}
               >
                 {t}
@@ -151,7 +151,7 @@ export const McLearningPreferences: React.FC<{ saved: string[]; onBack: () => vo
         ) : (
           <div className="mt-3 px-4 py-6 rounded-2xl bg-mc-primary-tint border border-[#E4DFFD] text-center">
             <p className="text-sm font-semibold text-mc-ink">No topics selected</p>
-            <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">Search above to pick the topics you want to learn about.</p>
+            <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">Search above to pick the topics you want to learn about.</p>
           </div>
         )}
       </div>

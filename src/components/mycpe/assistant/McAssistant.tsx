@@ -207,7 +207,7 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
                   {sep && (
                     <div className="flex items-center gap-3 py-1" role="separator">
                       <span className="flex-1 h-px bg-mc-line" />
-                      <span className="text-[11px] font-medium text-mc-muted">{d}</span>
+                      <span className="text-[10.5px] font-medium text-mc-muted">{d}</span>
                       <span className="flex-1 h-px bg-mc-line" />
                     </div>
                   )}
@@ -265,7 +265,7 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
         {voice.error && (
           <div role="alert" className="mb-2 px-3 py-2.5 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] flex items-start gap-2">
             <MicOff className="w-4 h-4 mt-px shrink-0 text-[#B42318]" aria-hidden="true" />
-            <p className="flex-1 text-[13px] leading-[18px] text-[#B42318]">{voice.error}</p>
+            <p className="flex-1 text-[12px] leading-[18px] text-[#B42318]">{voice.error}</p>
             <button type="button" onClick={voice.clearError} className="-m-1.5 w-8 h-8 flex items-center justify-center text-[#B42318] cursor-pointer" aria-label="Dismiss">
               <X className="w-4 h-4" />
             </button>
@@ -295,7 +295,7 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
             placeholder={voice.active ? 'Start speaking… your words appear here' : messages.length ? 'Ask a follow-up...' : 'Ask me anything about your account...'}
             aria-label="Message the AI Assistant"
             enterKeyHint="send"
-            className={`flex-1 min-w-0 max-h-[120px] py-[7px] bg-transparent outline-none resize-none [field-sizing:content] text-[15px] leading-[22px] placeholder:text-[#98A2B3] no-scrollbar select-text ${voice.active ? 'text-mc-ink-2 caret-transparent' : 'text-mc-ink'}`}
+            className={`flex-1 min-w-0 max-h-[120px] py-[7px] bg-transparent outline-none resize-none [field-sizing:content] text-[14px] leading-[22px] placeholder:text-[#98A2B3] no-scrollbar select-text ${voice.active ? 'text-mc-ink-2 caret-transparent' : 'text-mc-ink'}`}
           />
           <button
             type="button"
@@ -319,12 +319,12 @@ export const McAssistant: React.FC<Props> = ({ context, newAccount, chats, setCh
           </button>
         </form>
         {reviewHint && !voice.active && draft.trim() ? (
-          <p className="mt-1.5 px-2 flex items-center justify-center gap-1 text-[11px] leading-[14px] font-medium text-mc-primary" role="status">
+          <p className="mt-1.5 px-2 flex items-center justify-center gap-1 text-[10.5px] leading-[14px] font-medium text-mc-primary" role="status">
             <Pencil className="w-3 h-3" aria-hidden="true" />
             Review or edit your message, then tap Send.
           </p>
         ) : (
-          <p className="mt-1.5 px-2 text-center text-[11px] leading-[14px] text-mc-muted">{DISCLAIMER}</p>
+          <p className="mt-1.5 px-2 text-center text-[10.5px] leading-[14px] text-mc-muted">{DISCLAIMER}</p>
         )}
       </footer>
 
@@ -414,8 +414,8 @@ const ListeningBar: React.FC<{ seconds: number; speaking: boolean; starting: boo
       <span className="relative block w-2.5 h-2.5 rounded-full bg-[#F04438]" />
     </span>
     <div className="min-w-0">
-      <p className="text-[13px] leading-[18px] font-semibold text-[#B42318]">{starting ? 'Starting microphone…' : speaking ? 'Listening…' : 'Listening – go ahead'}</p>
-      <p className="text-[11px] leading-[14px] text-[#B42318]/80 tabular-nums">
+      <p className="text-[12px] leading-[18px] font-semibold text-[#B42318]">{starting ? 'Starting microphone…' : speaking ? 'Listening…' : 'Listening – go ahead'}</p>
+      <p className="text-[10.5px] leading-[14px] text-[#B42318]/80 tabular-nums">
         {fmt(seconds)}
         {demo ? ' · sample voice' : ''}
       </p>
@@ -451,7 +451,7 @@ const AiAvatar: React.FC<{ size?: 'sm' | 'md' }> = ({ size = 'sm' }) => (
 const UserMessage: React.FC<{ message: AiMessage }> = ({ message: m }) => (
   <div className="flex flex-col items-end">
     <p className="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-mc-primary text-white text-sm leading-5 whitespace-pre-wrap [overflow-wrap:anywhere] select-text">{m.text}</p>
-    <span className="mt-1 mr-1 text-[11px] text-mc-muted">{time(m.at)}</span>
+    <span className="mt-1 mr-1 text-[10.5px] text-mc-muted">{time(m.at)}</span>
   </div>
 );
 
@@ -481,7 +481,7 @@ const AiResponse: React.FC<{ message: AiMessage; last: boolean; h: BlockHandlers
               <IconAction label="Dislike" pressed={m.feedback === 'down'} onClick={() => onFeedback('down')} icon={ThumbsDown} />
             </>
           )}
-          <span className={`${failed ? 'ml-2' : 'ml-1'} text-[11px] text-mc-muted`}>{time(m.at)}</span>
+          <span className={`${failed ? 'ml-2' : 'ml-1'} text-[10.5px] text-mc-muted`}>{time(m.at)}</span>
         </div>
       </div>
     </div>
@@ -509,7 +509,7 @@ const Typing: React.FC<{ label: string }> = ({ label }) => (
           <span key={i} className="w-1.5 h-1.5 rounded-full bg-mc-primary animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${i * 140}ms` }} />
         ))}
       </span>
-      <span className="text-[13px] text-mc-text">{label}</span>
+      <span className="text-[12px] text-mc-text">{label}</span>
     </div>
   </div>
 );
@@ -549,12 +549,12 @@ const Welcome: React.FC<{
           <div className="px-3.5 py-3 rounded-2xl rounded-tl-md bg-white border border-[#E4E7EC] text-sm leading-[21px] text-mc-ink-2">
             {newAccount ? (
               <>
-                <p className="text-[15px] font-semibold text-mc-ink">Hi{name}! I'm your MYCPE ONE AI Assistant.</p>
+                <p className="text-[14px] font-semibold text-mc-ink">Hi{name}! I'm your MYCPE ONE AI Assistant.</p>
                 <p className="mt-1">I can help you discover courses, understand compliance requirements and find the right learning plan for your professional education needs.</p>
               </>
             ) : (
               <>
-                <p className="text-[15px] font-semibold text-mc-ink">Hi{name}! How can I help you today?</p>
+                <p className="text-[14px] font-semibold text-mc-ink">Hi{name}! How can I help you today?</p>
                 <p className="mt-1">I can help you find relevant courses, track your compliance requirements and manage your professional learning.</p>
               </>
             )}
@@ -565,7 +565,7 @@ const Welcome: React.FC<{
               <p className="px-3.5 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-mc-muted">I can help you</p>
               <ul className="px-3.5 pb-2 grid grid-cols-1 gap-y-1">
                 {CAPABILITIES.map(({ icon: Icon, text }) => (
-                  <li key={text} className="flex items-center gap-2.5 py-1 text-[13px] leading-[18px] text-mc-ink-2">
+                  <li key={text} className="flex items-center gap-2.5 py-1 text-[12px] leading-[18px] text-mc-ink-2">
                     <span className="w-6 h-6 rounded-md bg-mc-primary-tint text-mc-primary flex items-center justify-center shrink-0">
                       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
@@ -588,7 +588,7 @@ const Welcome: React.FC<{
             profile.length > 0 && (
               <div className="px-3.5 py-3 rounded-2xl bg-white border border-[#E4E7EC]">
                 <p className="text-xs font-semibold uppercase tracking-[0.06em] text-mc-muted">Your learning profile</p>
-                <dl className="mt-1.5 space-y-1 text-[13px] leading-[18px]">
+                <dl className="mt-1.5 space-y-1 text-[12px] leading-[18px]">
                   {profile.map(([k, v]) => (
                     <div key={k} className="flex gap-2">
                       <dt className="shrink-0 text-mc-text">{k}:</dt>
@@ -621,7 +621,7 @@ const Welcome: React.FC<{
               <li key={r.id}>
                 <button type="button" onClick={() => onOpenChat(r.id)} className="w-full min-h-11 px-3 py-2 flex items-center gap-2.5 text-left cursor-pointer active:bg-mc-page">
                   <MessageSquareText className="w-4 h-4 shrink-0 text-mc-primary" aria-hidden="true" />
-                  <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-mc-ink-2">{r.title}</span>
+                  <span className="flex-1 min-w-0 truncate text-[12px] font-medium text-mc-ink-2">{r.title}</span>
                   <ChevronRight className="w-4 h-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />
                 </button>
               </li>
@@ -714,19 +714,19 @@ const HistoryDrawer: React.FC<{
           {!chats.length ? (
             <div className="px-4 pt-10 text-center">
               <MessageSquareText className="w-8 h-8 mx-auto text-[#C5CAD3]" aria-hidden="true" />
-              <p className="mt-3 text-[15px] font-semibold text-mc-ink-2">No conversations yet</p>
-              <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">Your conversations with the AI Assistant will appear here.</p>
+              <p className="mt-3 text-[14px] font-semibold text-mc-ink-2">No conversations yet</p>
+              <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">Your conversations with the AI Assistant will appear here.</p>
             </div>
           ) : !groups.length ? (
             <div className="px-4 pt-10 text-center">
-              <p className="text-[15px] font-semibold text-mc-ink-2">No conversations found</p>
-              <p className="mt-1 text-[13px] leading-[18px] text-mc-muted">Try searching with a different keyword.</p>
+              <p className="text-[14px] font-semibold text-mc-ink-2">No conversations found</p>
+              <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">Try searching with a different keyword.</p>
             </div>
           ) : (
             groups.map((g) => (
               <section key={g.label} className="mb-4">
                 {/* As on the web: Previous 7 Days, Previous 30 Days, Older, in small grey capitals */}
-                <h3 className="px-3 pt-2 pb-1.5 text-[11px] leading-4 font-semibold uppercase tracking-[0.06em] text-[#98A2B3]">{g.label}</h3>
+                <h3 className="px-3 pt-2 pb-1.5 text-[10.5px] leading-4 font-semibold uppercase tracking-[0.06em] text-[#98A2B3]">{g.label}</h3>
                 <ul className="space-y-0.5">
                   {g.items.map((c) => {
                     const on = c.id === activeId;
@@ -785,10 +785,10 @@ const RenameDialog: React.FC<{ title: string; onCancel: () => void; onSave: (t: 
           className="mt-3 w-full h-12 px-3.5 rounded-xl border border-mc-line-strong text-base text-mc-ink outline-hidden focus-visible:border-mc-primary focus-visible:ring-3 focus-visible:ring-mc-primary-soft select-text"
         />
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <button type="button" onClick={onCancel} className="h-11 rounded-xl border border-mc-line-strong text-[15px] font-semibold text-mc-text cursor-pointer active:bg-mc-page">
+          <button type="button" onClick={onCancel} className="h-11 rounded-xl border border-mc-line-strong text-[14px] font-semibold text-mc-text cursor-pointer active:bg-mc-page">
             Cancel
           </button>
-          <button type="submit" disabled={!next || next === title} className="h-11 rounded-xl bg-mc-primary text-white text-[15px] font-semibold cursor-pointer active:opacity-90 disabled:bg-mc-primary-soft disabled:cursor-default">
+          <button type="submit" disabled={!next || next === title} className="h-11 rounded-xl bg-mc-primary text-white text-[14px] font-semibold cursor-pointer active:opacity-90 disabled:bg-mc-primary-soft disabled:cursor-default">
             Save
           </button>
         </div>

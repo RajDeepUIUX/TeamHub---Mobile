@@ -110,8 +110,8 @@ const AddOptions: React.FC<{ onOpen: (title: string) => void }> = ({ onOpen }) =
           <Icon className="w-[22px] h-[22px] stroke-[1.6]" />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-[15px] leading-[22px] font-semibold text-mc-ink-2">{title}</span>
-          <span className="mt-0.5 block text-[13px] leading-[18px] text-mc-muted">{text}</span>
+          <span className="block text-[14px] leading-[22px] font-semibold text-mc-ink-2">{title}</span>
+          <span className="mt-0.5 block text-[12px] leading-[18px] text-mc-muted">{text}</span>
         </span>
         <ChevronRight className="w-5 h-5 stroke-[1.8] text-[#98A2B3] shrink-0" />
       </button>
@@ -289,7 +289,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by course or provider"
               aria-label="Search certificates"
-              className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-mc-ink placeholder:text-mc-muted [&::-webkit-search-cancel-button]:hidden select-text"
+              className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-mc-ink placeholder:text-mc-muted [&::-webkit-search-cancel-button]:hidden select-text"
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} className="-mr-2 w-9 h-9 flex items-center justify-center text-mc-muted cursor-pointer" aria-label="Clear search">
@@ -308,7 +308,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
           >
             <SlidersHorizontal className="w-5 h-5 stroke-[1.8]" />
             {count > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-mc-primary text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">{count}</span>
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-mc-primary text-white text-[10.5px] font-semibold flex items-center justify-center tabular-nums">{count}</span>
             )}
           </button>
         </div>
@@ -320,13 +320,13 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
                 type="button"
                 onClick={() => setFilters(x.remove(filters))}
                 aria-label={`Remove filter ${x.label}`}
-                className="shrink-0 h-8 pl-3 pr-2 rounded-full border border-mc-primary bg-mc-primary-tint flex items-center gap-1 text-[13px] font-medium text-mc-primary whitespace-nowrap cursor-pointer active:bg-mc-primary-soft"
+                className="shrink-0 h-8 pl-3 pr-2 rounded-full border border-mc-primary bg-mc-primary-tint flex items-center gap-1 text-[12px] font-medium text-mc-primary whitespace-nowrap cursor-pointer active:bg-mc-primary-soft"
               >
                 {x.label}
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             ))}
-            <button type="button" onClick={() => setFilters({ ...NO_FILTERS, hideNull: filters.hideNull })} className="shrink-0 h-8 px-1 text-[13px] font-semibold text-mc-primary whitespace-nowrap cursor-pointer">
+            <button type="button" onClick={() => setFilters({ ...NO_FILTERS, hideNull: filters.hideNull })} className="shrink-0 h-8 px-1 text-[12px] font-semibold text-mc-primary whitespace-nowrap cursor-pointer">
               Clear All
             </button>
           </div>
@@ -347,7 +347,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
                   <button type="button" onClick={() => { setSelecting(false); setSelected([]); }} aria-label="Exit selection" className="-ml-2 w-10 h-10 flex items-center justify-center text-mc-text cursor-pointer">
                     <X className="w-5 h-5" />
                   </button>
-                  <span className="text-[13px] leading-5 font-semibold text-mc-ink-2" aria-live="polite">
+                  <span className="text-[12px] leading-5 font-semibold text-mc-ink-2" aria-live="polite">
                     {picked.length} of {eligible.length} selected
                   </span>
                 </span>
@@ -355,15 +355,15 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
                   type="button"
                   disabled={!eligible.length}
                   onClick={() => setSelected(allPicked ? [] : eligible.map((c) => c.id))}
-                  className="h-10 -mr-1 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer disabled:text-mc-muted"
+                  className="h-10 -mr-1 px-1 text-[12px] font-semibold text-mc-primary cursor-pointer disabled:text-mc-muted"
                 >
                   {allPicked ? 'Deselect All' : `Select All (${eligible.length})`}
                 </button>
               </>
             ) : (
               <>
-                <p className="text-[13px] leading-5 font-semibold text-mc-text">{plural(shown.length, 'certificate')}</p>
-                <button type="button" onClick={() => setSelecting(true)} className="h-10 -mr-1 px-1 text-[13px] font-semibold text-mc-primary cursor-pointer">
+                <p className="text-[12px] leading-5 font-semibold text-mc-text">{plural(shown.length, 'certificate')}</p>
+                <button type="button" onClick={() => setSelecting(true)} className="h-10 -mr-1 px-1 text-[12px] font-semibold text-mc-primary cursor-pointer">
                   Select
                 </button>
               </>
@@ -389,7 +389,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
             <button
               type="button"
               onClick={() => setFilters({ ...NO_FILTERS, hideNull: filters.hideNull })}
-              className="mt-4 h-11 px-5 rounded-xl border border-mc-primary text-[15px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-tint"
+              className="mt-4 h-11 px-5 rounded-xl border border-mc-primary text-[14px] font-semibold text-mc-primary cursor-pointer active:bg-mc-primary-tint"
             >
               Clear Filters
             </button>
@@ -408,7 +408,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
             type="button"
             disabled={!picked.length || busy.includes('zip')}
             onClick={() => void bulk('zip')}
-            className="w-full h-12 rounded-xl bg-mc-primary text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:bg-mc-primary-soft disabled:text-white disabled:cursor-default"
+            className="w-full h-12 rounded-xl bg-mc-primary text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-90 disabled:bg-mc-primary-soft disabled:text-white disabled:cursor-default"
           >
             <Download className="w-5 h-5" aria-hidden="true" />
             {picked.length ? `Download ${plural(picked.length, 'Certificate')} (ZIP)` : 'Download Certificates (ZIP)'}
@@ -417,7 +417,7 @@ const CertificateList: React.FC<Props & { onAdd: () => void }> = (p) => {
             type="button"
             disabled={!picked.length || busy.includes('report')}
             onClick={() => void bulk('report')}
-            className="w-full h-12 rounded-xl border border-mc-primary text-mc-primary text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:bg-mc-primary-tint disabled:border-mc-line-strong disabled:text-mc-muted disabled:cursor-default"
+            className="w-full h-12 rounded-xl border border-mc-primary text-mc-primary text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:bg-mc-primary-tint disabled:border-mc-line-strong disabled:text-mc-muted disabled:cursor-default"
           >
             <FileText className="w-5 h-5" aria-hidden="true" />
             Download Report

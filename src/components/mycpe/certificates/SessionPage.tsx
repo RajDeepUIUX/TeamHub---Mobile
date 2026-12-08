@@ -208,7 +208,7 @@ export const SessionPage: React.FC<SessionPageProps> = ({
               </button>
             }
           />
-          <p className="shrink-0 px-4 pb-3 border-b border-mc-line text-[13px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
+          <p className="shrink-0 px-4 pb-3 border-b border-mc-line text-[12px] leading-[18px] text-mc-text line-clamp-2">{title}</p>
           {form}
           <footer className="shrink-0 px-4 pt-3 pb-6 bg-white border-t border-mc-line">
             <McButton onClick={save}>{doneLabel}</McButton>

@@ -68,12 +68,12 @@ export const McEmptyState: React.FC<{
     >
       <Illustration icon={icon} tone={tone} small={compact} />
       <h2 className={`${compact ? 'mt-3 text-base' : 'mt-5 text-xl'} leading-7 font-bold text-mc-ink`}>{title}</h2>
-      <p className={`mt-1.5 max-w-[290px] ${compact ? 'text-[13px] leading-5' : 'text-sm leading-[22px]'} text-mc-muted`}>{text}</p>
+      <p className={`mt-1.5 max-w-[290px] ${compact ? 'text-[12px] leading-5' : 'text-sm leading-[22px]'} text-mc-muted`}>{text}</p>
 
       {points && !compact && (
         <ul className="mt-5 w-full max-w-[300px] p-3.5 rounded-2xl bg-white border border-[#EEEBFB] space-y-2.5 text-left">
           {points.map((p) => (
-            <li key={p} className="flex items-center gap-2.5 text-[13px] leading-[18px] font-medium text-mc-ink-2">
+            <li key={p} className="flex items-center gap-2.5 text-[12px] leading-[18px] font-medium text-mc-ink-2">
               <span className="w-5 h-5 shrink-0 rounded-full bg-mc-primary-tint text-mc-primary flex items-center justify-center" aria-hidden="true">
                 <Check className="w-3 h-3 stroke-[3]" />
               </span>

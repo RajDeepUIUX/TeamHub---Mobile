@@ -13,8 +13,8 @@ interface CourseSessionsProps {
 /** The certificate's sessions; each one opens over the certificate */
 export const CourseSessions: React.FC<CourseSessionsProps> = ({ sessions, errorIds, onOpen, onAdd }) => (
   <section aria-label="Course Sessions">
-    <h3 className="text-[15px] leading-5 font-semibold text-mc-ink">Course Sessions ({sessions.length})</h3>
-    <p className="mt-0.5 text-[13px] leading-[18px] text-mc-muted">Add each session included in this certificate and allocate its credits.</p>
+    <h3 className="text-[14px] leading-5 font-semibold text-mc-ink">Course Sessions ({sessions.length})</h3>
+    <p className="mt-0.5 text-[12px] leading-[18px] text-mc-muted">Add each session included in this certificate and allocate its credits.</p>
     <div className="mt-3 space-y-2.5">
       {sessions.map((s, i) => {
         const complete = sessionErrors(s).length === 0;
@@ -48,7 +48,7 @@ export const CourseSessions: React.FC<CourseSessionsProps> = ({ sessions, errorI
     <button
       type="button"
       onClick={onAdd}
-      className="mt-3 w-full min-h-12 rounded-xl border border-mc-primary bg-white text-[15px] font-semibold text-mc-primary flex items-center justify-center gap-2 active:bg-mc-primary-tint cursor-pointer"
+      className="mt-3 w-full min-h-12 rounded-xl border border-mc-primary bg-white text-[14px] font-semibold text-mc-primary flex items-center justify-center gap-2 active:bg-mc-primary-tint cursor-pointer"
     >
       <Plus className="w-5 h-5" aria-hidden="true" />
       Add Session

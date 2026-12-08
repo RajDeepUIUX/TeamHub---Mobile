@@ -275,7 +275,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 <button
                   type="button"
                   onClick={p.manual.onAdd}
-                  className="w-full h-12 rounded-xl border border-dashed border-mc-primary bg-mc-primary-tint text-[15px] font-semibold text-mc-primary flex items-center justify-center gap-1.5 cursor-pointer active:bg-mc-primary-soft"
+                  className="w-full h-12 rounded-xl border border-dashed border-mc-primary bg-mc-primary-tint text-[14px] font-semibold text-mc-primary flex items-center justify-center gap-1.5 cursor-pointer active:bg-mc-primary-soft"
                 >
                   <Plus className="w-5 h-5" aria-hidden="true" />
                   Add Another Certificate
@@ -287,7 +287,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
 
         <footer data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {p.submitError && (final || p.editing) && (
-            <p role="alert" className="mb-2 flex items-start gap-1.5 text-[13px] leading-[18px] font-medium text-mc-error">
+            <p role="alert" className="mb-2 flex items-start gap-1.5 text-[12px] leading-[18px] font-medium text-mc-error">
               <CircleAlert className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
               {p.submitError}
             </p>
@@ -300,7 +300,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
                 aria-checked={agreed}
                 disabled={p.submitting}
                 onClick={() => setAgreed((a) => !a)}
-                className="w-full min-h-11 flex items-center gap-2.5 text-left text-[13px] leading-[18px] text-mc-ink-2 cursor-pointer"
+                className="w-full min-h-11 flex items-center gap-2.5 text-left text-[12px] leading-[18px] text-mc-ink-2 cursor-pointer"
               >
                 <McCheckBox checked={agreed} />
                 I confirm that these details match my {total === 1 ? 'certificate' : 'certificates'}.
@@ -309,7 +309,7 @@ export const ReviewStep: React.FC<ReviewStepProps> = (p) => {
           )}
           {total > 1 && !final && (
             <div className="mb-2.5 flex items-center gap-3">
-              <p className="text-[13px] leading-5 font-medium text-mc-text whitespace-nowrap" aria-live="polite">
+              <p className="text-[12px] leading-5 font-medium text-mc-text whitespace-nowrap" aria-live="polite">
                 {reviewed === total ? 'All certificates reviewed' : `${reviewed} of ${total} certificates reviewed`}
               </p>
               <span className="flex-1 flex gap-1" aria-hidden="true">

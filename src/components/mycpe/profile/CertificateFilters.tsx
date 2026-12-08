@@ -253,7 +253,7 @@ export const FilterSheet: React.FC<{
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">Filter</h2>
-          <button type="button" onClick={() => setDraft({ ...NO_FILTERS, hideNull: draft.hideNull })} className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer">
+          <button type="button" onClick={() => setDraft({ ...NO_FILTERS, hideNull: draft.hideNull })} className="h-11 px-3 text-[14px] font-semibold text-mc-primary cursor-pointer">
             Reset
           </button>
         </div>
@@ -268,7 +268,7 @@ export const FilterSheet: React.FC<{
                 className={`w-full min-h-[64px] py-3 px-4 rounded-2xl border bg-white flex items-center gap-3 text-left cursor-pointer active:bg-mc-page transition-colors ${v.length ? 'border-[#C4BBFB]' : 'border-[#E4E7EC]'}`}
               >
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold text-mc-ink-2">{s.label}</span>
+                  <span className="block text-[14px] font-semibold text-mc-ink-2">{s.label}</span>
                   {v.length > 0 && <span className="mt-0.5 block text-sm leading-5 font-medium text-mc-primary">{v.join(', ')}</span>}
                 </span>
                 {v.length > 1 && <span className="h-6 min-w-6 px-1.5 rounded-full bg-mc-primary-tint text-xs font-bold text-mc-primary flex items-center justify-center">{v.length}</span>}
@@ -350,7 +350,7 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
                   setRange({ from: '', to: '' });
                   setRangeError(null);
                 }}
-                className="h-11 px-3 text-[15px] font-semibold text-mc-primary cursor-pointer"
+                className="h-11 px-3 text-[14px] font-semibold text-mc-primary cursor-pointer"
               >
                 Reset
               </button>
@@ -382,9 +382,9 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
                     ) : (
                       <span className={`w-5 h-5 shrink-0 rounded-full border-2 ${on ? 'border-mc-primary bg-mc-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-mc-line-strong'}`} aria-hidden="true" />
                     )}
-                    <span className={`flex-1 text-[15px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o.label}</span>
+                    <span className={`flex-1 text-[14px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{o.label}</span>
                     {o.hint && <span className={`text-xs tabular-nums whitespace-nowrap ${on ? 'font-medium text-mc-primary' : 'text-mc-muted'}`}>{o.hint}</span>}
-                    {o.count >= 0 && <span className={`text-[13px] tabular-nums ${on ? 'font-semibold text-mc-primary' : 'text-mc-muted'}`}>{o.count}</span>}
+                    {o.count >= 0 && <span className={`text-[12px] tabular-nums ${on ? 'font-semibold text-mc-primary' : 'text-mc-muted'}`}>{o.count}</span>}
                   </button>
                 );
               })}
@@ -401,7 +401,7 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
                         className={`min-h-12 px-3 rounded-xl border bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page ${rangeError ? 'border-mc-error' : 'border-mc-line-strong'}`}
                       >
                         <span className="flex-1 min-w-0">
-                          <span className="block text-[11px] leading-4 text-mc-muted">{k === 'from' ? 'Start Date' : 'End Date'}</span>
+                          <span className="block text-[10.5px] leading-4 text-mc-muted">{k === 'from' ? 'Start Date' : 'End Date'}</span>
                           <span className={`block text-sm leading-5 ${range[k] ? 'text-mc-ink-2 font-medium' : 'text-[#98A2B3]'}`}>{range[k] ? formatDate(range[k]) : 'Select date'}</span>
                         </span>
                         <CalendarDays className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />

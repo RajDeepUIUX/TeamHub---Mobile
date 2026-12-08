@@ -49,7 +49,7 @@ export const AiTag: React.FC<{ prominent?: boolean }> = ({ prominent }) => {
         onClick={() => setOpen(true)}
         className={`relative pointer-events-auto rounded-full inline-flex items-center gap-1 shrink-0 align-middle font-semibold cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-2.5 ${
           prominent
-            ? 'h-5 px-2 border border-[#C4BAF7] bg-linear-to-r from-[#F1EDFF] to-[#E6E0FE] text-[11px] text-mc-primary shadow-[0_1px_2px_rgba(105,65,198,0.12)] active:from-[#E6E0FE] active:to-[#DCD4FD]'
+            ? 'h-5 px-2 border border-[#C4BAF7] bg-linear-to-r from-[#F1EDFF] to-[#E6E0FE] text-[10.5px] text-mc-primary shadow-[0_1px_2px_rgba(105,65,198,0.12)] active:from-[#E6E0FE] active:to-[#DCD4FD]'
             : 'h-[18px] px-1.5 bg-mc-primary-tint text-[10.5px] text-mc-indigo active:bg-mc-primary-soft'
         }`}
       >
@@ -65,7 +65,7 @@ export const AiTag: React.FC<{ prominent?: boolean }> = ({ prominent }) => {
               <span className="w-10 h-10 rounded-full bg-mc-primary-tint text-mc-primary flex items-center justify-center shrink-0">
                 <Icon className="w-5 h-5 stroke-[1.8]" aria-hidden="true" />
               </span>
-              <p className="flex-1 text-[15px] leading-[22px] text-mc-ink-2">{text}</p>
+              <p className="flex-1 text-[14px] leading-[22px] text-mc-ink-2">{text}</p>
             </li>
           ))}
         </ul>
@@ -90,7 +90,7 @@ export const McFloatLabel: React.FC<{ id?: string; label: string; floated: boole
       floated ? `-top-2.5 ${compact ? 'left-[7px] right-1' : 'left-[11px] right-2'}` : `inset-y-0 ${compact ? 'left-[11px] right-1' : 'left-[15px] right-11'}`
     }`}
   >
-    <span id={id} className={`min-w-0 truncate text-mc-muted ${floated ? 'px-1 h-5 leading-[18px] rounded-t-[4px] bg-white text-xs' : compact ? 'text-[13px]' : 'text-sm'}`}>
+    <span id={id} className={`min-w-0 truncate text-mc-muted ${floated ? 'px-1 h-5 leading-[18px] rounded-t-[4px] bg-white text-xs' : compact ? 'text-[12px]' : 'text-sm'}`}>
       {label}
       {required && (
         <span className="text-mc-error" aria-label="required">
@@ -121,7 +121,7 @@ export const McLabeled: React.FC<FieldProps> = ({ label, required, ai, error, er
     );
   return (
     <div data-error-key={errorKey} className="min-w-0">
-      <div className="mb-1 min-h-5 flex items-center flex-wrap gap-x-1.5 text-[13px] leading-5 font-medium text-mc-ink-2">
+      <div className="mb-1 min-h-5 flex items-center flex-wrap gap-x-1.5 text-[12px] leading-5 font-medium text-mc-ink-2">
         <span id={`${id}-label`}>
           {label}
           {required && (
@@ -244,7 +244,7 @@ export const PickButton: React.FC<{
         floating ? (compact ? 'px-[11px] gap-1' : 'px-[15px] gap-2') : compact ? 'px-2.5 gap-1' : 'px-3.5 gap-2'
       }`}
     >
-      <span id={id} className={`flex-1 min-w-0 truncate ${floating ? 'leading-5' : 'leading-[22px]'} ${value ? (compact ? 'text-sm text-mc-ink' : 'text-mc-ink') : compact ? 'text-[13px] text-[#98A2B3]' : 'text-[#98A2B3]'}`}>
+      <span id={id} className={`flex-1 min-w-0 truncate ${floating ? 'leading-5' : 'leading-[22px]'} ${value ? (compact ? 'text-sm text-mc-ink' : 'text-mc-ink') : compact ? 'text-[12px] text-[#98A2B3]' : 'text-[#98A2B3]'}`}>
         {value || (floating ? '\u00A0' : placeholder)}
       </span>
       {floating && icon === 'chevron' ? (
@@ -290,7 +290,7 @@ export const McYesNo: React.FC<Omit<BaseProps, 'ai'> & { value: boolean | null; 
               role="radio"
               aria-checked={value === v}
               onClick={() => value !== v && onChange(v)}
-              className={`relative w-11 h-8 text-[13px] font-semibold transition-colors cursor-pointer before:absolute before:inset-x-0 before:-inset-y-2 ${floating ? 'rounded-[2px]' : 'rounded-[7px]'} ${
+              className={`relative w-11 h-8 text-[12px] font-semibold transition-colors cursor-pointer before:absolute before:inset-x-0 before:-inset-y-2 ${floating ? 'rounded-[2px]' : 'rounded-[7px]'} ${
                 value === v ? 'bg-mc-primary text-white' : 'text-mc-text'
               }`}
             >
@@ -441,7 +441,7 @@ export const McMultiSheet: React.FC<OptionSheetProps & { selected: string[]; onD
           const heading = group && group.options.find((x) => list.includes(x)) === o && list.indexOf(o) === i ? group.title : null;
           return (
             <React.Fragment key={o}>
-            {heading && <h3 className={`pb-1 text-[13px] leading-5 font-semibold text-mc-muted ${i ? 'pt-5' : 'pt-2'}`}>{heading}</h3>}
+            {heading && <h3 className={`pb-1 text-[12px] leading-5 font-semibold text-mc-muted ${i ? 'pt-5' : 'pt-2'}`}>{heading}</h3>}
             <button
               type="button"
               role="checkbox"
@@ -554,7 +554,7 @@ export const McDateSheet: React.FC<{ isOpen: boolean; value: string; title?: str
             <React.Fragment key={x.label}>
               {i === 1 && <ArrowRight className="w-4 h-4 shrink-0 text-[#98A2B3]" aria-hidden="true" />}
               <span className={`flex-1 min-w-0 px-3 py-2 rounded-xl border ${x.on ? 'bg-mc-primary-tint border-[#C4BBFB]' : 'bg-white border-mc-line'}`} aria-live={x.on ? 'polite' : undefined}>
-                <span className={`block text-[11px] leading-4 truncate ${x.on ? 'text-mc-primary font-medium' : 'text-mc-muted'}`}>{x.label}</span>
+                <span className={`block text-[10.5px] leading-4 truncate ${x.on ? 'text-mc-primary font-medium' : 'text-mc-muted'}`}>{x.label}</span>
                 <span className={`block text-sm leading-5 font-semibold truncate tabular-nums ${x.on ? 'text-mc-ink' : 'text-mc-text'}`}>{formatDate(x.value)}</span>
               </span>
             </React.Fragment>
@@ -628,7 +628,7 @@ export const McConfirmSheet: React.FC<{ confirm: McConfirm | null; onClose: () =
               onClose();
               confirm.onCancel?.();
             }}
-            className={`h-12 rounded-xl border bg-white text-[15px] font-semibold active:bg-mc-page cursor-pointer ${confirm.safe && confirm.onCancel ? 'border-[#FDA29B] text-mc-error' : 'border-mc-line-strong text-mc-text'}`}
+            className={`h-12 rounded-xl border bg-white text-[14px] font-semibold active:bg-mc-page cursor-pointer ${confirm.safe && confirm.onCancel ? 'border-[#FDA29B] text-mc-error' : 'border-mc-line-strong text-mc-text'}`}
           >
             {confirm.cancelLabel ?? 'Cancel'}
           </button>
@@ -638,7 +638,7 @@ export const McConfirmSheet: React.FC<{ confirm: McConfirm | null; onClose: () =
               onClose();
               confirm.onConfirm();
             }}
-            className={`h-12 rounded-xl text-[15px] font-semibold text-white active:opacity-90 cursor-pointer ${confirm.safe ? 'bg-mc-primary' : 'bg-mc-error'}`}
+            className={`h-12 rounded-xl text-[14px] font-semibold text-white active:opacity-90 cursor-pointer ${confirm.safe ? 'bg-mc-primary' : 'bg-mc-error'}`}
           >
             {confirm.confirmLabel}
           </button>

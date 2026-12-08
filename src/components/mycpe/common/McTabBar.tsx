@@ -54,7 +54,7 @@ export const McTabBar: React.FC<{ items: McTabItem[]; value: string; onChange: (
             {badge !== undefined && (
               <span
                 key={badge}
-                className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums animate-in zoom-in-75 duration-200 ${
+                className={`min-w-5 h-5 px-1.5 rounded-full text-[10.5px] font-bold flex items-center justify-center tabular-nums animate-in zoom-in-75 duration-200 ${
                   on ? 'bg-mc-primary text-white' : 'bg-[#F2F4F7] text-mc-text'
                 }`}
                 aria-label={badgeLabel}

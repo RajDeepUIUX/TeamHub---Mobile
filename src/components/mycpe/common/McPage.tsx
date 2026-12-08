@@ -7,7 +7,7 @@ export const McHeaderAction: React.FC<{ label: string; onClick: () => void; icon
     type="button"
     onClick={onClick}
     aria-haspopup={haspopup ? 'dialog' : undefined}
-    className="h-10 px-2 flex items-center gap-1 text-[15px] font-medium text-mc-primary cursor-pointer active:opacity-60"
+    className="h-10 px-2 flex items-center gap-1 text-[14px] font-medium text-mc-primary cursor-pointer active:opacity-60"
   >
     <Icon className="w-[18px] h-[18px] stroke-[2]" aria-hidden="true" />
     {label}
@@ -23,7 +23,7 @@ export const McPageHeader: React.FC<{ title: string; onBack: () => void; action?
         <ChevronLeft className="w-5 h-5 stroke-[2]" />
       </button>
       {/* The module's name: the heading of the page */}
-      <h1 className={`absolute ${action ? "inset-x-24" : "inset-x-14"} text-center text-[17px] font-semibold text-mc-ink truncate pointer-events-none`}>{title}</h1>
+      <h1 className={`absolute ${action ? "inset-x-24" : "inset-x-14"} text-center text-[16px] font-semibold text-mc-ink truncate pointer-events-none`}>{title}</h1>
       {action && <div className="ml-auto -mr-2 relative">{action}</div>}
     </div>
   </header>

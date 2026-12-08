@@ -141,7 +141,7 @@ const LicenseCard: React.FC<{ qualifications: ComplianceReport[]; onAddLicense: 
           <CreditRing earned={active.earned} required={active.required} />
           <div className="min-w-0">
             <p className="text-mc-ink">
-              <span className="text-[26px] leading-8 font-bold tabular-nums">{fmt(active.earned)}</span>
+              <span className="text-[24px] leading-8 font-bold tabular-nums">{fmt(active.earned)}</span>
               <span className="text-lg font-medium text-mc-text"> / {fmt(active.required)} Credits</span>
             </p>
             <p className="mt-0.5 text-sm text-mc-muted">{fmt(Math.max(0, active.required - active.earned))} Remaining</p>
@@ -216,7 +216,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
         <button type="button" onClick={() => onOpen('Ask AI')} className="w-full h-[53px] px-4 flex items-center gap-3 text-left active:bg-mc-page cursor-pointer">
           <AskAiIcon className="w-5 h-5 shrink-0 text-mc-primary" accent="#fff" />
           <span className="flex-1 min-w-0 text-base font-medium text-mc-text truncate">Ask AI</span>
-          <span className="h-6 px-2 rounded-md bg-linear-to-r from-[#8B7CF6] to-mc-primary text-[11px] font-bold tracking-wide text-white flex items-center">NEW</span>
+          <span className="h-6 px-2 rounded-md bg-linear-to-r from-[#8B7CF6] to-mc-primary text-[10.5px] font-bold tracking-wide text-white flex items-center">NEW</span>
           <ChevronRight className="w-6 h-6 mr-1 stroke-[1.5] text-mc-muted shrink-0" aria-hidden="true" />
         </button>
         <McAppUpdate />
