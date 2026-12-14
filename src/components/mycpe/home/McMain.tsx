@@ -27,7 +27,8 @@ import { Insight, isArticle, SEED_SAVED, setInsightsOnScreen } from '../insights
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
 import { McLibraryCourses, McMyCourses } from './McMyCourses';
-import { CourseInfo, McCourseDetails } from './McCourseDetails';
+import { McCourseDetails } from './McCourseDetails';
+import { CourseInfo } from './courseInfo';
 import { MyFilters } from './myCourseFilters';
 import { ComplianceReport, complianceSeed, fromSetup, splitTitle } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';

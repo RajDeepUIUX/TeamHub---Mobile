@@ -1,51 +1,15 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BadgeCheck, Bookmark, CalendarDays, Check, ChevronDown, CircleAlert, Clock, FileText, Pencil, Play, RotateCcw, Share2, Star, StarHalf, ThumbsUp, UserRound, X } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, BookOpen, Bookmark, CalendarDays, Check, ChevronDown, CircleAlert, Clock, FileText, ListChecks, MonitorPlay, Pencil, Play, RotateCcw, Share2, Signal, Star, StarHalf, ThumbsUp, UserRound, X } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
 import { McPageHeader, McRow } from '../common/McPage';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { McTabBar } from '../common/McTabBar';
 import { MYCPE_PLANS } from '../data/mycpeAuthData';
-import { McCourse } from '../data/mycpeHomeData';
+import { CourseInfo, courseInfoOf } from './courseInfo';
 import { McToast, McToastData } from '../profile/CertificateSheets';
 import { CATALOG, CourseCard } from './McLibrary';
 import { METHOD } from './courseMethods';
-
-/* ---------------------------------- Model ---------------------------------- */
-
-/** What a course card hands to the details screen */
-export interface CourseInfo {
-  id: string;
-  title: string;
-  image: string;
-  credits: number;
-  rating: number;
-  /** Learning method: "On Demand", "Live Webinars", "Podcasts"… */
-  learning: string;
-  /** Already on My Course: % watched (0 = registered, not started) */
-  progress?: number;
-  /** Qualifications it earns credit for */
-  qualifications?: string[];
-}
-
-const LEARNING_OF: Record<McCourse['type'], string> = {
-  'On-Demand': 'On Demand',
-  Podcasts: 'Podcasts',
-  'E-Books': 'E-Books',
-  'Upcoming Webinar': 'Live Webinars',
-};
-
-/** From any card's course (Home, Library, My Course) */
-export const courseInfoOf = (c: McCourse & { creditsNum?: number; ratingNum?: number; learning?: string; qualifications?: string[] }): CourseInfo => ({
-  id: c.id,
-  title: c.title.replace(/\.{3}$|…$/, ''),
-  image: c.image,
-  credits: c.creditsNum ?? (parseFloat(c.credits ?? '') || 1),
-  rating: c.ratingNum ?? (parseFloat(c.rating ?? '') || 4.8),
-  learning: c.learning ?? LEARNING_OF[c.type] ?? 'On Demand',
-  progress: c.progress,
-  qualifications: c.qualifications,
-});
 
 /* ------------------------------ Content (demo) ------------------------------ */
 
@@ -393,7 +357,7 @@ const CreditsPane: React.FC<{ method: string }> = ({ method }) => (
               <td className="px-2 py-2.5 text-[12px] text-mc-text text-center whitespace-nowrap">2 CPE</td>
               <td className="px-2 py-2.5 text-center">
                 <span
-                  className={`inline-flex h-6 px-2 rounded-md border text-[10.5px] font-semibold items-center ${
+                  className={`inline-flex w-[68px] h-6 rounded-md border text-[10.5px] font-semibold items-center justify-center ${
                     r.status === 'Approved' ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]' : 'bg-[#FFFAEB] border-[#FEDF89] text-[#B54708]'
                   }`}
                 >
@@ -409,24 +373,27 @@ const CreditsPane: React.FC<{ method: string }> = ({ method }) => (
 );
 
 const CompliancePane: React.FC<{ credits: number }> = ({ credits }) => {
-  const facts = [
-    { label: 'Credits', value: String(credits) },
-    { label: 'Course Level', value: 'Basic' },
-    { label: 'Instructional Method', value: 'QAS Self-Study' },
-    { label: 'Pre-requisites', value: 'None' },
-    { label: 'Advance Preparation', value: 'None' },
+  const facts: { label: string; value: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { label: 'Credits', value: String(credits), icon: Award },
+    { label: 'Course Level', value: 'Basic', icon: Signal },
+    { label: 'Instructional Method', value: 'QAS Self-Study', icon: MonitorPlay },
+    { label: 'Pre-requisites', value: 'None', icon: ListChecks },
+    { label: 'Advance Preparation', value: 'None', icon: BookOpen },
   ];
   return (
     <div className="space-y-6">
       <section>
         <H>Additional Information</H>
-        <dl className="mt-3 p-4 rounded-2xl bg-mc-primary-tint border border-[#E4DFFD] grid grid-cols-2 gap-x-4 gap-y-4">
-          {facts.map((f) => (
-            <div key={f.label} className="flex items-start gap-2">
-              <FileText className="mt-0.5 w-4 h-4 shrink-0 text-mc-primary" aria-hidden="true" />
+        <dl className="mt-3 p-4 rounded-2xl bg-mc-primary-tint border border-[#E4DFFD] grid grid-cols-2 gap-x-3 gap-y-4">
+          {facts.map(({ label, value, icon: Icon }, i) => (
+            // An odd one out at the end takes the whole row, so there's no gap beside it
+            <div key={label} className={`flex items-center gap-2.5 min-w-0 ${i === facts.length - 1 && facts.length % 2 ? 'col-span-2' : ''}`}>
+              <span className="w-9 h-9 shrink-0 rounded-lg bg-white border border-[#E4DFFD] text-mc-primary flex items-center justify-center" aria-hidden="true">
+                <Icon className="w-[18px] h-[18px]" />
+              </span>
               <div className="min-w-0">
-                <dt className="text-[12px] leading-[18px] text-mc-muted">{f.label}</dt>
-                <dd className="text-sm leading-5 font-semibold text-mc-ink">{f.value}</dd>
+                <dt className="text-[12px] leading-4 text-mc-muted">{label}</dt>
+                <dd className="mt-0.5 text-sm leading-5 font-semibold text-mc-ink">{value}</dd>
               </div>
             </div>
           ))}

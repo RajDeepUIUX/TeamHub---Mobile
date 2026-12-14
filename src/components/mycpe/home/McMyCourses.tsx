@@ -4,7 +4,7 @@ import { BottomSheet } from '../../common/BottomSheet';
 import { McSheetHandle } from '../certificates/McFormControls';
 import { McEmptyState } from '../common/McEmptyState';
 import { McTabBar } from '../common/McTabBar';
-import { CourseInfo, courseInfoOf } from './McCourseDetails';
+import { CourseInfo, courseInfoOf } from './courseInfo';
 import { METHOD } from './courseMethods';
 import { CATALOG, CourseCard, CourseRow, FilterSheet, LibraryCourse, QUALS, SheetDef, StatusFooter, SUBJECTS } from './McLibrary';
 import {

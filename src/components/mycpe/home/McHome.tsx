@@ -1,4 +1,4 @@
-import { CourseInfo, courseInfoOf } from './McCourseDetails';
+import { CourseInfo, courseInfoOf } from './courseInfo';
 import React from 'react';
 import { McSubscribeCard } from '../common/McSubscribeCard';
 import { ArrowRight, Pencil } from 'lucide-react';
