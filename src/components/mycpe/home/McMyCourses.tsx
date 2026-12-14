@@ -4,6 +4,8 @@ import { BottomSheet } from '../../common/BottomSheet';
 import { McSheetHandle } from '../certificates/McFormControls';
 import { McEmptyState } from '../common/McEmptyState';
 import { McTabBar } from '../common/McTabBar';
+import { CourseInfo, courseInfoOf } from './McCourseDetails';
+import { METHOD } from './courseMethods';
 import { CATALOG, CourseCard, CourseRow, FilterSheet, LibraryCourse, QUALS, SheetDef, StatusFooter, SUBJECTS } from './McLibrary';
 import {
   COURSE_LEVELS,
@@ -102,16 +104,12 @@ const DELIVERY_ICON: Record<Delivery, React.ComponentType<{ className?: string }
   'Practical Training Programs': GraduationCap,
 };
 
-/** The learning method on a card's picture, as one item ("Live Webinar") */
-const METHOD: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  'Live Webinars': { label: 'Live Webinar', icon: Radio },
-  Conferences: { label: 'Conference', icon: Users },
-  'In-Person Events': { label: 'In-Person Event', icon: MapPin },
-  'On Demand': { label: 'On Demand', icon: PlayCircle },
-  'Nano Courses': { label: 'Nano Course', icon: Zap },
-  'E-Books': { label: 'E-Book', icon: FileText },
-  Podcasts: { label: 'Podcast', icon: Headphones },
-};
+/** For Course Details: a course on My Course is already registered (Not Started = 0%); past watching = 100% */
+const infoOf = (c: MyCourse): CourseInfo => ({
+  ...courseInfoOf(c),
+  progress: c.progress ?? (!c.status ? undefined : c.status === 'Not Started' ? 0 : c.status === 'In Progress' ? 10 : 100),
+});
+
 const MethodTag: React.FC<{ learning?: string }> = ({ learning }) => {
   const m = learning ? METHOD[learning] : undefined;
   if (!m) return null;
@@ -156,6 +154,8 @@ type CoursesProps = {
   onBookmark: (id: string) => void;
   onBrowse: () => void;
   onOpen: (title: string) => void;
+  /** A course card: its details screen */
+  onOpenCourse: (c: CourseInfo) => void;
   header?: React.ReactNode;
 };
 
@@ -164,7 +164,7 @@ type CoursesProps = {
  * follow the delivery (see myCourseFilters) and Qualification starts on the learner's own. Cards show the learning
  * method on the picture; on My Course they also say where the learner is with the course.
  */
-const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filters: stored, onFilters, qualifications: codes, newAccount, bookmarks, onBookmark, onBrowse, onOpen, header }) => {
+const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filters: stored, onFilters, qualifications: codes, newAccount, bookmarks, onBookmark, onBrowse, onOpen, onOpenCourse, header }) => {
   const mine = mode === 'mine';
   const mapped = useMemo(() => [...new Set(codes.map((c) => QUAL_NAME[c] ?? c))], [codes]);
   const qualOptions = useMemo(() => [...mapped, ...QUALS.filter((q) => !mapped.includes(q))], [mapped]);
@@ -315,9 +315,9 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
                 return (
                   <li key={c.id}>
                     {list ? (
-                      <CourseRow c={c} saved={bookmarks.includes(c.id)} onSave={() => onBookmark(c.id)} onOpen={() => onOpen('Course Details')} footer={footer} tag={tag} />
+                      <CourseRow c={c} saved={bookmarks.includes(c.id)} onSave={() => onBookmark(c.id)} onOpen={() => onOpenCourse(infoOf(c))} footer={footer} tag={tag} />
                     ) : (
-                      <CourseCard c={c} saved={bookmarks.includes(c.id)} onSave={() => onBookmark(c.id)} onOpen={() => onOpen('Course Details')} footer={footer} tag={tag} />
+                      <CourseCard c={c} saved={bookmarks.includes(c.id)} onSave={() => onBookmark(c.id)} onOpen={() => onOpenCourse(infoOf(c))} footer={footer} tag={tag} />
                     )}
                   </li>
                 );

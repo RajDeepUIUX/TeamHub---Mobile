@@ -27,6 +27,7 @@ import { Insight, isArticle, SEED_SAVED, setInsightsOnScreen } from '../insights
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
 import { McLibraryCourses, McMyCourses } from './McMyCourses';
+import { CourseInfo, McCourseDetails } from './McCourseDetails';
 import { MyFilters } from './myCourseFilters';
 import { ComplianceReport, complianceSeed, fromSetup, splitTitle } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
@@ -64,6 +65,7 @@ export type McPageId =
   | { kind: 'insight-reader'; id: string; ids: string[] }
   | { kind: 'insight-full'; id: string }
   | { kind: 'insight-reel'; id: string; ids: string[] }
+  | { kind: 'course'; course: CourseInfo }
   | { kind: 'pending'; title: string };
 
 export interface McView {
@@ -113,6 +115,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           : []
   );
   const [bookmarks, setBookmarks] = useState<string[]>([]);
+  // Course Details: courses started from it (0 = registered, then % watched); My Course's own progress until then
+  const [courseProgress, setCourseProgress] = useState<Record<string, number>>({});
   // Learning Preferences: the topics followed (Home's Personalized section shows them)
   const [topics, setTopics] = useState<string[]>(() => home.setup?.topics ?? (home.newAccount ? [] : ['Excel', 'Quickbooks', 'Taxes']));
   // Library: the filters picked (kept when switching tabs)
@@ -128,6 +132,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
     setLibrarySession((p) => ({ id: session, n: p.n + 1 }));
     setLibraryFilters(null);
     setMyCourseFilters(null);
+    setCourseProgress({});
   }
   // AI Assistant: kept here, so closing and reopening it keeps the conversation. A new account has no chats;
   // a returning one has its earlier chats (&aichats=0 in the URL: a returning account with none).
@@ -209,6 +214,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
 
   const push = (p: McPageId) => setPages((prev) => [...prev, p]);
   const back = () => setPages((prev) => prev.slice(0, -1));
+  const toggleBookmark = (id: string) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const openCourse = (course: CourseInfo) => push({ kind: 'course', course });
   const open = (title: string) => {
     if (title === 'Credit Certificates') push({ kind: 'certificates' });
     else if (title === 'Upload & Auto-Fill with AI') push({ kind: 'ai-upload' });
@@ -327,6 +334,38 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         return <InsightReels ids={p.ids} startId={p.id} saved={insightSaved} setSaved={setInsightSaved} onBack={back} />;
       case 'insight-full':
         return <FullArticle id={p.id} saved={insightSaved} setSaved={setInsightSaved} onBack={back} onOpenRelated={(id) => push({ kind: 'insight-full', id })} />;
+      case 'course': {
+        const c = p.course;
+        const progress = courseProgress[c.id] ?? c.progress;
+        return (
+          <McCourseDetails
+            key={c.id}
+            course={c}
+            progress={progress}
+            subscriber={subscriber}
+            bookmarks={bookmarks}
+            onBookmark={toggleBookmark}
+            onBack={back}
+            onRegister={() => setCourseProgress((prev) => ({ ...prev, [c.id]: 0 }))}
+            // Demo: the player isn't designed yet; coming back from it, some more has been watched
+            onWatch={() => {
+              setCourseProgress((prev) => {
+                const now = prev[c.id] ?? c.progress ?? 0;
+                // Finished stays finished; otherwise it never quite reaches the end in the demo
+                return { ...prev, [c.id]: now >= 100 ? 100 : Math.min(95, now + 15 + Math.round(Math.random() * 15)) };
+              });
+              push({ kind: 'pending', title: 'Course Player' });
+            }}
+            onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
+            onOpenCourse={openCourse}
+            onEditTopics={() => push({ kind: 'learning-prefs' })}
+            onSeeAll={() => {
+              setPages([]);
+              setTab('Library');
+            }}
+          />
+        );
+      }
       case 'compliance-report': {
         const r = reports.find((x) => x.id === p.id);
         return r ? <McComplianceDetails report={r} onBack={back} onEarnCredits={() => push({ kind: 'pending', title: 'Earn Credits' })} /> : null;
@@ -461,6 +500,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             floatingSpace={!subscriber}
             topics={topics}
             onOpen={open}
+            onOpenCourse={openCourse}
           />
         ) : tab === 'Library' || tab === 'Insights' ? null : (
           // My Course: same app header as the other tabs
@@ -475,6 +515,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
               bookmarks={bookmarks}
               onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
               onBrowse={() => setTab('Library')}
+              onOpenCourse={openCourse}
               onOpen={open}
             />
           </>
@@ -490,6 +531,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
               bookmarks={bookmarks}
               onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
               onOpen={open}
+              onOpenCourse={openCourse}
             />
           </div>
         )}

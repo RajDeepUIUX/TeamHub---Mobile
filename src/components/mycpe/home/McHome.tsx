@@ -1,3 +1,4 @@
+import { CourseInfo, courseInfoOf } from './McCourseDetails';
 import React from 'react';
 import { McSubscribeCard } from '../common/McSubscribeCard';
 import { ArrowRight, Pencil } from 'lucide-react';
@@ -31,6 +32,8 @@ interface McHomeProps {
   topics?: string[];
   /** Screens without a design yet */
   onOpen: (title: string) => void;
+  /** A course card: its details screen */
+  onOpenCourse: (c: CourseInfo) => void;
 }
 
 const SeeAll: React.FC<{ onClick: () => void }> = ({ onClick }) => (
@@ -47,7 +50,7 @@ const CATEGORIES = [
 ];
 
 
-export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, floatingSpace, topics }) => {
+export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, onOpenCourse, floatingSpace, topics }) => {
   const asking = home.personalization === 'ask';
 
   const section = (title: string, courses: McCourse[], opts: { seeAll?: boolean; before?: React.ReactNode; action?: React.ReactNode; last?: boolean } = {}) => (
@@ -60,7 +63,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
       {opts.before}
       <McRow className="mt-6 px-4 gap-4 items-stretch">
         {courses.map((c) => (
-          <McCourseCard key={c.id} course={c} bookmarked={bookmarks.includes(c.id)} onBookmark={() => onBookmark(c.id)} onOpen={() => onOpen('Course Details')} />
+          <McCourseCard key={c.id} course={c} bookmarked={bookmarks.includes(c.id)} onBookmark={() => onBookmark(c.id)} onOpen={() => onOpenCourse(courseInfoOf(c))} />
         ))}
       </McRow>
     </section>
