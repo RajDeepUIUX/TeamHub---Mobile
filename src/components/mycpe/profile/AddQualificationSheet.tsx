@@ -13,6 +13,7 @@ import {
   PickButton,
   useBox,
   useFloating,
+  useUnsavedGuard,
 } from "../certificates/McFormControls";
 import { formatDate } from "../certificates/certModel";
 import { useQuickFill } from "../../../hooks/useQuickFill";
@@ -341,6 +342,15 @@ export const AddQualificationSheet: React.FC<{
       answers: Object.fromEntries(questions.map((q) => [q, d.answers[q]])),
     });
   };
+  const [leave, unsavedSheet] = useUnsavedGuard(
+    isOpen && JSON.stringify(d) !== JSON.stringify(editing ? fromReport(editing) : EMPTY),
+    onClose,
+    // Adding closes the form itself; with something missing it stays open to fix
+    () => {
+      submit();
+      return false;
+    },
+  );
   const dateKey =
     picking && picking in DATE_TITLE ? (picking as DateKey) : null;
 
@@ -446,7 +456,7 @@ export const AddQualificationSheet: React.FC<{
         <div className="shrink-0 px-4 pt-3 pb-6 border-t border-mc-line bg-white flex gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={leave}
             className="h-12 px-5 rounded-xl border border-mc-line-strong text-base font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page"
           >
             Back
@@ -468,7 +478,7 @@ export const AddQualificationSheet: React.FC<{
         // Qualification Details: a screen of its own, over the list
         isOpen && (
           <div className="absolute inset-0 z-30 flex flex-col bg-white font-mc text-mc-ink mc-page-in">
-            <McPageHeader title={title} onBack={onClose} />
+            <McPageHeader title={title} onBack={leave} />
             <p className="shrink-0 px-4 pt-1 pb-3 text-[12px] leading-[18px] text-mc-muted border-b border-mc-line">
               {editing
                 ? "Update your license and CPE cycle details."
@@ -481,7 +491,7 @@ export const AddQualificationSheet: React.FC<{
       ) : (
         <BottomSheet
           isOpen={isOpen}
-          onClose={onClose}
+          onClose={leave}
           maxHeight="max-h-[92%]"
           className="font-mc text-mc-ink"
         >
@@ -505,7 +515,7 @@ export const AddQualificationSheet: React.FC<{
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={leave}
             className="-mt-1 w-12 h-12 shrink-0 flex items-center justify-center text-mc-text cursor-pointer"
             aria-label="Close"
           >
@@ -517,6 +527,7 @@ export const AddQualificationSheet: React.FC<{
           {footer}
         </BottomSheet>
       )}
+      {unsavedSheet}
 
       <McSingleSheet
         isOpen={picking === "qualification"}

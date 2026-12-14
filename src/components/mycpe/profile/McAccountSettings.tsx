@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McPageHeader } from '../common/McPage';
-import { McSheetHandle } from '../certificates/McFormControls';
+import { McSheetHandle, useUnsavedGuard } from '../certificates/McFormControls';
 import { McToast, McToastData } from './CertificateSheets';
 import { Channel, defaultPrefs, DETAILS, GROUPS, NotifGroup, NotifPrefs } from './notificationData';
 
@@ -262,10 +262,12 @@ export const McChangePassword: React.FC<{ onBack: () => void; onDone: () => void
     if (old === 'wrongpass') return toast.say('Your current password is incorrect.', 'error');
     onDone();
   };
+  // A half-typed password can't be saved: only Keep Editing or Discard
+  const [leave, unsavedSheet] = useUnsavedGuard(Boolean(old || next || confirm), onBack);
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
-      <McPageHeader title="Update Password" onBack={onBack} />
+      <McPageHeader title="Update Password" onBack={leave} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-6">
         <div className="p-4 rounded-2xl bg-white border border-[#E4E7EC] space-y-4">
           <PasswordField label="Old Password" value={old} placeholder="Enter your current password" onChange={setOld} error={errors.old} />
@@ -327,6 +329,7 @@ export const McChangePassword: React.FC<{ onBack: () => void; onDone: () => void
         </button>
       </div>
       {toast.el}
+      {unsavedSheet}
     </div>
   );
 };
@@ -359,10 +362,14 @@ export const McNotificationPrefs: React.FC<{ saved: NotifPrefs; onBack: () => vo
     setDraftChannels(p.on[id] ?? []);
   };
   const detailRow = useMemo(() => GROUPS.flatMap((g) => g.rows).find((r) => r.id === detail), [detail]);
+  const [leave, unsavedSheet] = useUnsavedGuard(dirty, onBack, () => {
+    onSave(p);
+    return true;
+  });
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
-      <McPageHeader title="Notification Preferences" onBack={onBack} />
+      <McPageHeader title="Notification Preferences" onBack={leave} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-6 space-y-3">
         {/* Pause */}
         <section className={`p-4 rounded-2xl border transition-colors ${p.paused.email || p.paused.app ? 'bg-[#FFFCF5] border-[#FEDF89]' : 'bg-white border-[#E4E7EC]'}`}>
@@ -561,6 +568,7 @@ export const McNotificationPrefs: React.FC<{ saved: NotifPrefs; onBack: () => vo
         )}
       </BottomSheet>
       {toast.el}
+      {unsavedSheet}
     </div>
   );
 };

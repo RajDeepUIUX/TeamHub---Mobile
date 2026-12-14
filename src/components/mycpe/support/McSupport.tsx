@@ -23,7 +23,7 @@ import {
 import { BottomSheet } from '../../common/BottomSheet';
 import { McHeaderAction, McPageHeader } from '../common/McPage';
 import { McEmptyState } from '../common/McEmptyState';
-import { McDateSheet, McPickField, McSheetHandle, McSheetHeader, McSingleSheet, McTextField } from '../certificates/McFormControls';
+import { McDateSheet, McPickField, McSheetHandle, McSheetHeader, McSingleSheet, McTextField, useUnsavedGuard } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
 import { McToast, McToastData } from '../profile/CertificateSheets';
 import { CONTACT, FAQS, newTicketId, STATUS_LABEL, STATUS_TONE, Ticket, TICKET_CATEGORIES, TicketStatus } from './supportData';
@@ -327,10 +327,11 @@ export const McNewTicket: React.FC<{ onBack: () => void; onSubmit: (t: Ticket) =
       messages: [{ from: 'you', date: today, text: description.trim(), attachment: file?.name }],
     });
   };
+  const [leave, unsavedSheet] = useUnsavedGuard(Boolean(category || subject.trim() || description.trim() || file), onBack);
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-white">
-      <McPageHeader title="Submit a Support Ticket" onBack={onBack} />
+      <McPageHeader title="Submit a Support Ticket" onBack={leave} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-2 pb-6 space-y-4">
         <p className="text-[12px] leading-[19px] text-mc-muted">Please provide as much detail as possible, including attachments if needed. This helps us resolve your ticket faster.</p>
         <McPickField label="Category" required value={category} placeholder="Select Category" error={errors.category} onOpen={() => setPicking(true)} />
@@ -393,6 +394,7 @@ export const McNewTicket: React.FC<{ onBack: () => void; onSubmit: (t: Ticket) =
         </button>
       </div>
       <McSingleSheet isOpen={picking} title="Category" options={TICKET_CATEGORIES} value={category || null} onClose={() => setPicking(false)} onSelect={(c) => { setCategory(c); setPicking(false); }} />
+      {unsavedSheet}
     </div>
   );
 };
@@ -422,10 +424,11 @@ export const McTicketThread: React.FC<{ ticket: Ticket; firstName: string; onBac
     setReply('');
   };
   const messages = useMemo(() => ticket.messages, [ticket.messages]);
+  const [leave, unsavedSheet] = useUnsavedGuard(reply.trim() !== "", onBack);
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
-      <McPageHeader title={`#${ticket.id}`} onBack={onBack} />
+      <McPageHeader title={`#${ticket.id}`} onBack={leave} />
       <div className="shrink-0 px-4 py-3 bg-white border-b border-mc-line">
         <div className="flex items-start gap-2">
           <p className="flex-1 text-base leading-6 font-semibold text-mc-ink">{ticket.subject}</p>
@@ -522,6 +525,7 @@ export const McTicketThread: React.FC<{ ticket: Ticket; firstName: string; onBac
         )}
       </div>
       {toast.el}
+      {unsavedSheet}
     </div>
   );
 };

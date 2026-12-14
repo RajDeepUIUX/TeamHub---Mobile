@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McPageHeader } from '../common/McPage';
-import { McSheetHandle, McSheetHeader } from '../certificates/McFormControls';
+import { McSheetHandle, McSheetHeader, useUnsavedGuard } from '../certificates/McFormControls';
 import { McToast, McToastData } from './CertificateSheets';
 
 /** Topics a learner can follow (the live app's list first) */
@@ -106,10 +106,21 @@ export const McLearningPreferences: React.FC<{ saved: string[]; onBack: () => vo
   const [toast, setToast] = useState<McToastData | null>(null);
   const dirty = picked.length !== saved.length || picked.some((t) => !saved.includes(t));
   const remove = (t: string) => setPicked((p) => p.filter((x) => x !== t));
+  // No topics can't be saved: then only Keep Editing or Discard
+  const [leave, unsavedSheet] = useUnsavedGuard(
+    dirty,
+    onBack,
+    picked.length
+      ? () => {
+          onSave(picked);
+          return true;
+        }
+      : undefined,
+  );
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-white">
-      <McPageHeader title="Learning Preferences" onBack={onBack} />
+      <McPageHeader title="Learning Preferences" onBack={leave} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-3 pb-6">
         <p className="text-[12px] leading-[19px] text-mc-muted">Select your preferred topic areas to personalize your learning for compliance goals.</p>
         <button
@@ -179,6 +190,7 @@ export const McLearningPreferences: React.FC<{ saved: string[]; onBack: () => vo
         }}
       />
       <McToast toast={toast} onDone={() => setToast(null)} />
+      {unsavedSheet}
     </div>
   );
 };

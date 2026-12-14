@@ -6,6 +6,7 @@ import { McRow } from '../common/McPage';
 import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
 import { ComplianceReport, needsLicense, PENDING_DOT } from './complianceData';
 import { McAppUpdate } from './McAppUpdate';
+import { McConfirm, McConfirmSheet } from '../certificates/McFormControls';
 
 type Icon = React.ComponentType<{ className?: string }>;
 
@@ -177,6 +178,24 @@ interface McProfileProps {
   onSubscribe?: () => void;
 }
 
+/** Logout, asked first so a stray tap doesn't sign the learner out */
+const LogoutButton: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+  const [confirm, setConfirm] = useState<McConfirm | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setConfirm({ title: 'Log out?', text: 'You will need to sign in again to access your account.', confirmLabel: 'Logout', onConfirm: onLogout })}
+        className="w-full h-[53px] px-4 rounded-2xl flex items-center gap-3 text-left text-base font-semibold text-[#D92D20] cursor-pointer active:bg-[#FEF3F2]"
+      >
+        <LogoutIcon className="w-5 h-5 text-[#D92D20]" />
+        Logout
+      </button>
+      <McConfirmSheet confirm={confirm} onClose={() => setConfirm(null)} />
+    </>
+  );
+};
+
 export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualifications, onAddLicense, onClose, onOpen, onLogout, footer, onSubscribe }) => (
   <div className="flex-1 min-h-0 flex flex-col bg-mc-page">
     {/* Title + person stay; the list scrolls under them */}
@@ -233,10 +252,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
           ))}
         </section>
       ))}
-      <button type="button" onClick={onLogout} className="w-full h-[53px] px-4 rounded-2xl flex items-center gap-3 text-left text-base font-semibold text-[#D92D20] cursor-pointer active:bg-[#FEF3F2]">
-        <LogoutIcon className="w-5 h-5 text-[#D92D20]" />
-        Logout
-      </button>
+      <LogoutButton onLogout={onLogout} />
       {footer}
     </div>
   </div>

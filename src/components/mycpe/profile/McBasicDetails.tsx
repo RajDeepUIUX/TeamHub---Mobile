@@ -2,11 +2,37 @@ import React, { useRef, useState } from 'react';
 import { Camera, ImagePlus, Info, Lock, PencilLine, Trash2, X } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { McPageHeader } from '../common/McPage';
-import { McDateSheet, McMultiSheet, McPickField, McSheetHandle, McSheetHeader, McSingleSheet, McTextField } from '../certificates/McFormControls';
+import { McDateSheet, McMultiSheet, McPickField, McSheetHandle, McSheetHeader, McSingleSheet, McTextField, useUnsavedGuard } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
 import { McToast, McToastData } from './CertificateSheets';
 import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
 import { CITIES, COUNTRIES, DESIGNATIONS, formatPhone, INDUSTRIES, McBasicDetails, ORG_CATEGORIES, STATE_TIME_ZONE, STATES, TIME_ZONES } from '../data/mycpeProfileData';
+import { useQuickFill } from '../../../hooks/useQuickFill';
+
+/** Studio Quick Fill: every empty field gets a realistic value; what's already there stays (locked IDs aren't touched) */
+const demoDetails = (d: McBasicDetails): McBasicDetails => {
+  const country = d.country || 'United States';
+  const states = STATES[country];
+  const state = d.state || (states ? (states.includes('Massachusetts') ? 'Massachusetts' : states[0]) : 'Ontario');
+  const city = d.city || CITIES[state]?.[0] || 'Boston';
+  return {
+    ...d,
+    dob: d.dob || '1990-04-12',
+    mobile: d.mobile || '(617) 555-0142',
+    phone: d.phone.replace(/\D/g, '').length === 10 ? d.phone : '(617) 555-0188',
+    organization: d.organization.trim() || 'Brightline CPA Group',
+    orgCategory: d.orgCategory || 'Public Accounting Firm',
+    designation: d.designation || 'Manager',
+    industries: d.industries.length ? d.industries : ['Public Accounting', 'Accounting'],
+    address1: d.address1.trim() || '125 Summer Street',
+    address2: d.address2.trim() || 'Suite 1200',
+    country,
+    state,
+    city,
+    postalCode: d.postalCode.trim() || (country === 'United States' ? '02110' : 'M5H 2N2'),
+    timeZone: d.timeZone || STATE_TIME_ZONE[state] || 'America/New_York',
+  };
+};
 
 type Picker = 'orgCategory' | 'designation' | 'industries' | 'country' | 'state' | 'city' | 'timeZone' | 'dob' | null;
 type Sheet = { kind: 'photo' } | { kind: 'name' } | { kind: 'email' } | { kind: 'info'; title: string; text: string } | null;
@@ -86,6 +112,8 @@ export const McBasicDetailsPage: React.FC<{
   const errors = tried ? check(d) : {};
   const set = (patch: Partial<McBasicDetails>) => setD((p) => ({ ...p, ...patch }));
   const changed = JSON.stringify(d) !== JSON.stringify(details);
+  // Not while a picker or sheet is over the page
+  useQuickFill(!picking && !sheet ? () => setD(demoDetails) : undefined);
 
   const save = async () => {
     setTried(true);
@@ -93,14 +121,16 @@ export const McBasicDetailsPage: React.FC<{
     if (Object.keys(e).length) {
       // To the first field that needs attention
       document.querySelector('[data-basic-details] [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      return;
+      return false;
     }
     setSaving(true);
     await new Promise((r) => setTimeout(r, 800));
     setSaving(false);
     onSave(d);
     say('Basic details saved.');
+    return true;
   };
+  const [leave, unsavedSheet] = useUnsavedGuard(changed, onBack, save);
 
   const pickPhoto = (f?: File) => {
     if (!f) return;
@@ -111,7 +141,7 @@ export const McBasicDetailsPage: React.FC<{
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]" data-basic-details>
-      <McPageHeader title="Basic Details" onBack={onBack} />
+      <McPageHeader title="Basic Details" onBack={leave} />
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-6 space-y-4">
         {/* Photo */}
         <div className="flex flex-col items-center">
@@ -156,8 +186,8 @@ export const McBasicDetailsPage: React.FC<{
               <Info className="w-5 h-5" />
             </button>
           </div>
-          <McTextField label="Mobile Number" value={d.mobile} placeholder="Mobile Number" onChange={(v) => set({ mobile: formatPhone(v) })} />
-          <McTextField label="Phone Number" required value={d.phone} placeholder="(000) 000-0000" error={errors.phone} onChange={(v) => set({ phone: formatPhone(v) })} />
+          <McTextField label="Mobile Number" value={d.mobile} placeholder="Mobile Number" inputMode="tel" autoComplete="tel" onChange={(v) => set({ mobile: formatPhone(v) })} />
+          <McTextField label="Phone Number" required value={d.phone} placeholder="(000) 000-0000" inputMode="tel" autoComplete="tel" error={errors.phone} onChange={(v) => set({ phone: formatPhone(v) })} />
         </Section>
 
         <Section title="Work Details">
@@ -214,7 +244,7 @@ export const McBasicDetailsPage: React.FC<{
       <div data-toast-dock className="shrink-0 px-4 pt-3 bg-white border-t border-mc-line" style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}>
         <button
           type="button"
-          onClick={save}
+          onClick={() => void save()}
           disabled={!changed || saving}
           className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed disabled:bg-[#C4BEF7] disabled:cursor-not-allowed"
         >
@@ -327,13 +357,14 @@ export const McBasicDetailsPage: React.FC<{
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <button type="button" onClick={() => setSheet(null)} className="mt-5 w-full h-12 rounded-xl border border-mc-line-strong text-base font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page">
+            <button type="button" onClick={() => setSheet(null)} className="mt-5 w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
               Got it
             </button>
           </div>
         )}
       </BottomSheet>
       <McToast toast={toast} onDone={() => setToast(null)} />
+      {unsavedSheet}
     </div>
   );
 };

@@ -153,11 +153,13 @@ export const useStack = () => (useFloating() ? 'space-y-5' : 'space-y-3');
 type BaseProps = Omit<FieldProps, 'children'>;
 
 /** Wraps onto more lines instead of scrolling sideways */
-export const McTextField: React.FC<BaseProps & { value: string; placeholder: string; onChange: (v: string) => void; autoFocus?: boolean }> = ({
+export const McTextField: React.FC<BaseProps & { value: string; placeholder: string; onChange: (v: string) => void; autoFocus?: boolean; /** Which keyboard opens: "tel" gives the dialpad */ inputMode?: React.HTMLAttributes<HTMLTextAreaElement>["inputMode"]; autoComplete?: string }> = ({
   value,
   placeholder,
   onChange,
   autoFocus,
+  inputMode,
+  autoComplete,
   ...field
 }) => {
   const box = useBox();
@@ -189,6 +191,8 @@ export const McTextField: React.FC<BaseProps & { value: string; placeholder: str
           aria-required={field.required}
           aria-invalid={Boolean(field.error)}
           aria-describedby={errorId}
+          inputMode={inputMode}
+          autoComplete={autoComplete}
           enterKeyHint="done"
           onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
           onKeyDown={(e) => {
@@ -647,3 +651,40 @@ export const McConfirmSheet: React.FC<{ confirm: McConfirm | null; onClose: () =
     )}
   </BottomSheet>
 );
+
+/**
+ * Leaving a screen with changes that aren't saved: asks Save or Discard first (Keep Editing / Discard where there's
+ * nothing to save yet, like a half-typed password). Use the returned `leave` for Back / Close, and render `sheet`.
+ */
+export const useUnsavedGuard = (
+  dirty: boolean,
+  onLeave: () => void,
+  /** Saves; true when it went through (then the screen closes). Left out: only Discard is offered */
+  onSave?: () => boolean | Promise<boolean>,
+) => {
+  const [asking, setAsking] = useState(false);
+  const leave = () => (dirty ? setAsking(true) : onLeave());
+  const confirm: McConfirm | null = !asking
+    ? null
+    : onSave
+      ? {
+          title: 'Save your changes?',
+          text: "You've made changes that aren't saved yet. Save them before you go, or discard them.",
+          confirmLabel: 'Save',
+          cancelLabel: 'Discard',
+          safe: true,
+          onConfirm: async () => {
+            if (await onSave()) onLeave();
+          },
+          onCancel: onLeave,
+        }
+      : {
+          title: 'Discard changes?',
+          text: "What you've entered here won't be saved.",
+          confirmLabel: 'Discard',
+          cancelLabel: 'Keep Editing',
+          onConfirm: onLeave,
+        };
+  const sheet = <McConfirmSheet confirm={confirm} onClose={() => setAsking(false)} />;
+  return [leave, sheet] as const;
+};
