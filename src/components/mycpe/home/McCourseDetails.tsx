@@ -177,6 +177,75 @@ const EligibleFor: React.FC<{ quals: string[] }> = ({ quals }) => {
   );
 };
 
+/* ------------------------------ Learning formats ------------------------------ */
+
+/** Courses offered in more than one learning method (demo); the rest have only the one on their card */
+const FORMATS_OF: Record<string, string[]> = {
+  'payroll-obbb': ['On Demand', 'Live Webinars'],
+  'wages-1040': ['Live Webinars', 'On Demand'],
+};
+
+/** The learning method under the title: a plain tag, or with more than one, a picker that opens the list */
+const FormatChip: React.FC<{ formats: string[]; value: string; onChange: (f: string) => void }> = ({ formats, value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const m = METHOD[value] ?? METHOD['On Demand'];
+  const Icon = m.icon;
+  const body = (
+    <>
+      <Icon className="w-4 h-4 text-mc-primary" aria-hidden="true" />
+      {m.label}
+    </>
+  );
+  if (formats.length < 2) return <span className="h-8 pl-2.5 pr-3 rounded-lg border border-mc-line-strong inline-flex items-center gap-1.5 text-[12px] font-semibold text-mc-ink-2">{body}</span>;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={`Learning method: ${m.label}. Change`}
+        className="h-8 pl-2.5 pr-2 rounded-lg border border-mc-line-strong bg-white inline-flex items-center gap-1.5 text-[12px] font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page"
+      >
+        {body}
+        <span className="ml-0.5 w-px h-4 bg-mc-line" aria-hidden="true" />
+        <ChevronDown className="w-4 h-4 text-mc-muted" aria-hidden="true" />
+      </button>
+      <BottomSheet isOpen={open} onClose={() => setOpen(false)} className="font-mc text-mc-ink">
+        <McSheetHandle />
+        <McSheetHeader title="Select Learning Method" onClose={() => setOpen(false)} />
+        <div className="px-4 pb-6 space-y-2" role="radiogroup" aria-label="Learning method">
+          {formats.map((f) => {
+            const fm = METHOD[f] ?? METHOD['On Demand'];
+            const FIcon = fm.icon;
+            const on = f === value;
+            return (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  onChange(f);
+                  setOpen(false);
+                }}
+                className={`w-full min-h-14 px-3.5 rounded-xl border flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? 'bg-mc-primary-tint border-[#C4BBFB]' : 'bg-white border-mc-line active:bg-mc-page'}`}
+              >
+                <span className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${on ? 'bg-white text-mc-primary' : 'bg-mc-page text-mc-text'}`} aria-hidden="true">
+                  <FIcon className="w-[18px] h-[18px]" />
+                </span>
+                <span className={`flex-1 text-[14px] ${on ? 'font-semibold text-mc-ink' : 'font-medium text-mc-ink-2'}`}>{fm.label}</span>
+                <span className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-mc-primary' : 'border-mc-line-strong'}`} aria-hidden="true">
+                  {on && <span className="w-2.5 h-2.5 rounded-full bg-mc-primary" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </BottomSheet>
+    </>
+  );
+};
+
 /* ------------------------- Credit expiry per qualification ------------------------- */
 
 /**
@@ -610,8 +679,18 @@ export const McCourseDetails: React.FC<{
   const scroller = useRef<HTMLDivElement>(null);
   const tabsTop = useRef<HTMLDivElement>(null);
 
-  const method = METHOD[course.learning] ?? METHOD['On Demand'];
-  const MethodIcon = method.icon;
+  // Every learning method it comes in; the one its card showed is picked first
+  const formats = useMemo(() => {
+    const all = FORMATS_OF[course.id] ?? [];
+    return [course.learning, ...all.filter((f) => f !== course.learning)];
+  }, [course.id, course.learning]);
+  const [format, setFormat] = useState(course.learning);
+  const [formatFor, setFormatFor] = useState(course.id);
+  if (formatFor !== course.id) {
+    setFormatFor(course.id);
+    setFormat(course.learning);
+  }
+  const method = METHOD[format] ?? METHOD['On Demand'];
   const saved = bookmarks.includes(course.id);
   const registered = progress !== undefined;
   const started = (progress ?? 0) > 0;
@@ -716,10 +795,7 @@ export const McCourseDetails: React.FC<{
 
       <div ref={scroller} className="relative flex-1 min-h-0 overflow-y-auto no-scrollbar">
         <div className="px-4 pt-2 pb-5">
-          <span className="h-8 pl-2.5 pr-3 rounded-lg border border-mc-line-strong inline-flex items-center gap-1.5 text-[12px] font-semibold text-mc-ink-2">
-            <MethodIcon className="w-4 h-4 text-mc-primary" aria-hidden="true" />
-            {method.label}
-          </span>
+          <FormatChip formats={formats} value={format} onChange={setFormat} />
           <h2 className="mt-3 text-lg leading-[26px] font-semibold text-mc-ink">{course.title}</h2>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-mc-text">
             {course.credits} {course.credits === 1 ? 'Credit' : 'Credits'}

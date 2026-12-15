@@ -688,3 +688,68 @@ export const useUnsavedGuard = (
   const sheet = <McConfirmSheet confirm={confirm} onClose={() => setAsking(false)} />;
   return [leave, sheet] as const;
 };
+
+/* ---------------------------------- Date range ---------------------------------- */
+
+export type McDateRange = { from: string; to: string };
+
+/** A range, short: "Jun 7 – Dec 4, 2026" (the year once when both share it), "From …", "Until …" */
+export const dateRangeLabel = ({ from, to }: McDateRange) => {
+  if (from && from === to) return formatDate(from);
+  if (from && to) {
+    const a = formatDate(from);
+    const b = formatDate(to);
+    return from.slice(0, 4) === to.slice(0, 4) ? `${a.replace(/, \d{4}$/, '')} – ${b}` : `${a} – ${b}`;
+  }
+  return from ? `From ${formatDate(from)}` : to ? `Until ${formatDate(to)}` : '';
+};
+
+/**
+ * Start Date and End Date side by side, each opening the calendar. Neither can cross the other, and once a Start Date
+ * is set with no End Date yet, End Date opens straight after. Used by every filter that narrows by dates.
+ */
+export const McDateRangeFields: React.FC<{ value: McDateRange; onChange: (v: McDateRange) => void; error?: string | null; future?: boolean }> = ({ value, onChange, error, future }) => {
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  const stop = (e: React.PointerEvent) => e.stopPropagation();
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2.5">
+        {(['from', 'to'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setPicking(k)}
+            className={`min-h-12 px-3 rounded-xl border bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page ${error ? 'border-mc-error' : 'border-mc-line-strong'}`}
+          >
+            <span className="flex-1 min-w-0">
+              <span className="block text-[10.5px] leading-4 text-mc-muted">{k === 'from' ? 'Start Date' : 'End Date'}</span>
+              <span className={`block text-sm leading-5 ${value[k] ? 'text-mc-ink-2 font-medium' : 'text-[#98A2B3]'}`}>{value[k] ? formatDate(value[k]) : 'Select date'}</span>
+            </span>
+            <CalendarDays className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <McErrorText message={error ?? undefined} />
+      {/* Inside another sheet: its drag stays its own (portal events bubble up the React tree) */}
+      <div className="contents" onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onPointerCancel={stop}>
+        <McDateSheet
+          isOpen={picking !== null}
+          value={picking ? value[picking] : ''}
+          title={picking === 'to' ? 'End Date' : 'Start Date'}
+          future={future}
+          min={picking === 'to' ? value.from : undefined}
+          max={picking === 'from' && value.to ? value.to : undefined}
+          applyLabel={picking === 'to' ? 'Set End Date' : 'Set Start Date'}
+          reference={picking === 'to' ? { label: 'Start Date', value: value.from, side: 'before' } : { label: 'End Date', value: value.to, side: 'after' }}
+          onClose={() => setPicking(null)}
+          onApply={(iso) => {
+            const next = picking === 'from' && !value.to;
+            if (picking) onChange({ ...value, [picking]: iso });
+            setPicking(null);
+            if (next) window.setTimeout(() => setPicking('to'), 320);
+          }}
+        />
+      </div>
+    </>
+  );
+};

@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CalendarDays, Check, ChevronRight, Search } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Search } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
 import { formatDate, learningMethodsFor, today } from '../certificates/certModel';
-import { McDateSheet, McErrorText, McSheetHandle } from '../certificates/McFormControls';
+import { McDateRangeFields, McSheetHandle } from '../certificates/McFormControls';
 import { CertSource, CertStatus, CreditCertificate, qualificationTotals, SOURCE_LABEL, STATUS_LABEL } from './creditData';
 
 /* ------------------------------------ Model ------------------------------------ */
@@ -302,7 +302,6 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
   const [picked, setPicked] = useState<string[]>([]);
   const [range, setRange] = useState({ from: '', to: '' });
   const [find, setFind] = useState('');
-  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [shownFor, setShownFor] = useState<SectionKey | null>(null);
   if ((section?.key ?? null) !== shownFor) {
@@ -392,23 +391,14 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
               {/* Custom Range: its two dates */}
               {custom && (
                 <div className="pt-1">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {(['from', 'to'] as const).map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => setPicking(k)}
-                        className={`min-h-12 px-3 rounded-xl border bg-white flex items-center gap-2 text-left cursor-pointer active:bg-mc-page ${rangeError ? 'border-mc-error' : 'border-mc-line-strong'}`}
-                      >
-                        <span className="flex-1 min-w-0">
-                          <span className="block text-[10.5px] leading-4 text-mc-muted">{k === 'from' ? 'Start Date' : 'End Date'}</span>
-                          <span className={`block text-sm leading-5 ${range[k] ? 'text-mc-ink-2 font-medium' : 'text-[#98A2B3]'}`}>{range[k] ? formatDate(range[k]) : 'Select date'}</span>
-                        </span>
-                        <CalendarDays className="w-4 h-4 shrink-0 text-mc-muted" aria-hidden="true" />
-                      </button>
-                    ))}
-                  </div>
-                  <McErrorText message={rangeError ?? undefined} />
+                  <McDateRangeFields
+                    value={range}
+                    error={rangeError}
+                    onChange={(r) => {
+                      setRange(r);
+                      setRangeError(null);
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -420,25 +410,6 @@ const OptionSheet: React.FC<{ section: Section | null; draft: Filters; onClose: 
           </>
         )}
       </BottomSheet>
-      <McDateSheet
-        isOpen={picking !== null}
-        value={picking ? range[picking] : ''}
-        title={picking === 'to' ? 'End Date' : 'Start Date'}
-        // End Date can't be before Start Date, nor Start Date after End Date
-        min={picking === 'to' ? range.from : undefined}
-        max={picking === 'from' && range.to ? range.to : undefined}
-        applyLabel={picking === 'to' ? 'Set End Date' : 'Set Start Date'}
-        // The other date, kept in view while picking this one
-        reference={picking === 'to' ? { label: 'Start Date', value: range.from, side: 'before' } : { label: 'End Date', value: range.to, side: 'after' }}
-        onClose={() => setPicking(null)}
-        onApply={(iso) => {
-          if (picking) setRange((r) => ({ ...r, [picking]: iso }));
-          setRangeError(null);
-          setPicking(null);
-          // Start Date set and no End Date yet: straight on to End Date, once this sheet has gone down
-          if (picking === 'from' && !range.to) window.setTimeout(() => setPicking('to'), 320);
-        }}
-      />
     </>
   );
 };

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Bookmark, BookOpen, ChevronRight, FileText, GraduationCap, Headphones, LayoutGrid, LayoutList, MapPin, PlayCircle, Radio, Search, SearchX, ShieldCheck, SlidersHorizontal, Users, X, Zap } from 'lucide-react';
 import { BottomSheet } from '../../common/BottomSheet';
-import { McSheetHandle } from '../certificates/McFormControls';
+import { McDateRangeFields, McSheetHandle } from '../certificates/McFormControls';
+import { today } from '../certificates/certModel';
 import { McEmptyState } from '../common/McEmptyState';
 import { McTabBar } from '../common/McTabBar';
 import { CourseInfo, courseInfoOf } from './courseInfo';
@@ -16,12 +17,14 @@ import {
   DELIVERIES,
   Delivery,
   ENROLLMENT_YEARS,
+  hasDateRange,
   matchesMine,
   MyCourseFacts,
   MyDef,
   myDefs,
   MyFilters,
   MyKey,
+  rangeOf,
   shownValue,
   sortMine,
   STATUS_OF,
@@ -60,6 +63,14 @@ const EXTRA: (Partial<LibraryCourse> & { id: string; title: string; image: strin
   { id: 'my-ptp-tax-2', title: 'Business Tax Returns: Hands-On Program', image: img('transform-tax'), creditsNum: 90, delivery: 'Practical Training Programs', topic: 'Tax' },
 ];
 
+/** Today moved by some days (ISO) */
+const shiftDays = (n: number) => {
+  const d = new Date(`${today()}T00:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toLocaleDateString('en-CA');
+};
+const dated = (c: { delivery: Delivery; learning?: string }) => hasDateRange(c.delivery, c.learning ? [c.learning] : []);
+
 /** A returning learner's courses and programs, each at some stage */
 const MY_COURSES: MyCourse[] = (() => {
   const fromCatalog = CATALOG.map((c) => ({ ...c, ...placeOf(c) }));
@@ -83,6 +94,8 @@ const MY_COURSES: MyCourse[] = (() => {
       level: COURSE_LEVELS[1 + (i % (COURSE_LEVELS.length - 1))],
       status,
       progress: status === 'In Progress' ? (c.progress ?? 10 + ((i * 23) % 80)) : undefined,
+      // Webinars and conferences run on a date: some past, some coming up
+      date: dated(c) ? shiftDays(((i * 17) % 150) - 90) : undefined,
       registered: all.length - i,
       completed: status === 'Completed' ? ++done : undefined,
     };
@@ -90,7 +103,7 @@ const MY_COURSES: MyCourse[] = (() => {
 })();
 
 /** The Library's catalogue: the same courses and programs, none started (newest added first under Newly Added) */
-const LIBRARY_COURSES: MyCourse[] = MY_COURSES.map((c, i) => ({ ...c, status: '', progress: undefined, completed: undefined, year: '', assigned: false, registered: i }));
+const LIBRARY_COURSES: MyCourse[] = MY_COURSES.map((c, i) => ({ ...c, status: '', progress: undefined, completed: undefined, year: '', assigned: false, registered: i, date: c.date && shiftDays(2 + ((i * 11) % 90)) }));
 
 /** A bookmarked Library course that isn't on My Course yet */
 const asMine = (c: LibraryCourse): MyCourse => ({ ...c, ...placeOf(c), year: '', assigned: false, level: '', status: '', registered: 0 });
@@ -126,6 +139,7 @@ const MethodTag: React.FC<{ learning?: string }> = ({ learning }) => {
 const APPLY: Record<MyKey, string> = {
   delivery: 'Apply Delivery',
   learning: 'Apply Learning Methods',
+  dates: 'Apply Date Range',
   topics: 'Apply Topics',
   qualification: 'Apply Qualification',
   year: 'Apply Year',
@@ -137,6 +151,61 @@ const APPLY: Record<MyKey, string> = {
   sort: 'Apply Sort',
 };
 const sheetOf = (d: MyDef): SheetDef => ({ ...d, applyLabel: APPLY[d.key], reset: d.all ? [d.all] : d.key === 'sort' ? [d.options[0]] : d.key === 'delivery' ? [DEFAULT_DELIVERY] : [] });
+
+/** Date Range (Live Webinars and Conferences): Start and End Date, either may be left open */
+const DateRangeSheet: React.FC<{ isOpen: boolean; value: { from: string; to: string }; onClose: () => void; onApply: (r: { from: string; to: string }) => void }> = ({ isOpen, value, onClose, onApply }) => {
+  const [range, setRange] = useState(value);
+  const [error, setError] = useState<string | null>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setRange(value);
+      setError(null);
+    }
+  }
+  const apply = () => {
+    if (range.from && range.to && range.to < range.from) return setError("End date can't be before the start date.");
+    onApply(range);
+  };
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} className="font-mc text-mc-ink">
+      <McSheetHandle />
+      <div className="relative h-14 px-2 flex items-center justify-between shrink-0">
+        <button type="button" onClick={onClose} className="w-11 h-11 flex items-center justify-center text-mc-ink-2 cursor-pointer" aria-label="Back">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h2 className="absolute inset-x-20 text-center text-lg font-semibold text-mc-ink pointer-events-none">Date Range</h2>
+        <button
+          type="button"
+          onClick={() => {
+            setRange({ from: '', to: '' });
+            setError(null);
+          }}
+          className="h-11 px-3 text-[14px] font-semibold text-mc-primary cursor-pointer"
+        >
+          Reset
+        </button>
+      </div>
+      <div className="px-4 pt-1">
+        <McDateRangeFields
+          future
+          value={range}
+          error={error}
+          onChange={(r) => {
+            setRange(r);
+            setError(null);
+          }}
+        />
+      </div>
+      <div className="shrink-0 px-4 pt-3 pb-6">
+        <button type="button" onClick={apply} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+          {APPLY.dates}
+        </button>
+      </div>
+    </BottomSheet>
+  );
+};
 
 /** Qualification codes on the profile → the names the filter lists */
 const QUAL_NAME: Record<string, string> = { 'CPA Canada': 'CPA in Canada', 'SHRM-CP': 'SHRM - CP' };
@@ -170,8 +239,8 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
   const qualOptions = useMemo(() => [...mapped, ...QUALS.filter((q) => !mapped.includes(q))], [mapped]);
   const filters = stored ?? defaultMyFilters(mapped, mode);
   const delivery = filters.delivery?.[0] ?? DEFAULT_DELIVERY;
-  const defsFor = (d: string) => myDefs(d, { qualifications: qualOptions, subjects: SUBJECTS, existing: !newAccount, mode });
-  const defs = defsFor(delivery);
+  const defsFor = (d: string, f: MyFilters) => myDefs(d, { qualifications: qualOptions, subjects: SUBJECTS, existing: !newAccount, mode, learning: f.learning });
+  const defs = defsFor(delivery, filters);
 
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [savedMode, setSavedMode] = useState(false);
@@ -193,7 +262,7 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
     () =>
       Object.fromEntries(
         DELIVERIES.map((d) => {
-          const dd = defsFor(d);
+          const dd = defsFor(d, filters);
           return [d, source.filter((c) => matchesMine(c, switchDelivery(filters, d, dd), dd, q)).length];
         }),
       ),
@@ -204,12 +273,26 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
   // What's applied shows only as the count on Filter (no chips row under the tabs)
   const count = defs.filter((d) => d.key !== 'delivery' && shownValue(d, filters).length).length;
 
-  const pickDelivery = (d: string, f: MyFilters) => switchDelivery(f, d, defsFor(d));
+  const pickDelivery = (d: string, f: MyFilters) => switchDelivery(f, d, defsFor(d, f));
   const clearAll = () => onFilters({ delivery: [delivery], sort: filters.sort ?? [defaultSort(mode)] });
 
   // The sheet being edited: the draft's rows while the Filter sheet is open, otherwise the applied ones
-  const editingDefs = sheetOpen ? defsFor(draft.delivery?.[0] ?? DEFAULT_DELIVERY) : defs;
+  const editingDefs = sheetOpen ? defsFor(draft.delivery?.[0] ?? DEFAULT_DELIVERY, draft) : defs;
   const editingDef = editing ? editingDefs.find((d) => d.key === editing) : undefined;
+
+  // One row's sheet applied: into the Filter sheet's draft while it's open, otherwise straight to the list
+  const apply = (v: string[]) => {
+    if (editing) {
+      const base = sheetOpen ? draft : filters;
+      // A new delivery brings its own rows; the rest just takes the value
+      const next: MyFilters = editing === 'delivery' ? pickDelivery(v[0] ?? DEFAULT_DELIVERY, base) : { ...base, [editing]: v };
+      // Date Range goes with Live Webinars and Conferences: neither picked, no dates
+      if (!hasDateRange(next.delivery?.[0] ?? DEFAULT_DELIVERY, next.learning) || !next.dates?.length) delete next.dates;
+      if (sheetOpen) setDraft(next);
+      else onFilters(next);
+    }
+    setEditing(null);
+  };
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-[#F7F7FB]">
@@ -380,7 +463,7 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
           </button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-2 space-y-3">
-          {defsFor(draft.delivery?.[0] ?? DEFAULT_DELIVERY).map((d) => {
+          {defsFor(draft.delivery?.[0] ?? DEFAULT_DELIVERY, draft).map((d) => {
             const shown = d.key === 'delivery' ? (draft.delivery ?? []) : shownValue(d, draft);
             return (
               <button
@@ -414,20 +497,12 @@ const McCourses: React.FC<CoursesProps & { mode: CourseMode }> = ({ mode, filter
       </BottomSheet>
 
       <FilterSheet
-        def={editingDef ? sheetOf(editingDef) : null}
+        def={editingDef && editing !== 'dates' ? sheetOf(editingDef) : null}
         value={editing ? ((sheetOpen ? draft : filters)[editing] ?? []) : []}
         onClose={() => setEditing(null)}
-        onApply={(v) => {
-          if (editing) {
-            const base = sheetOpen ? draft : filters;
-            // A new delivery brings its own rows; the rest just takes the value
-            const next = editing === 'delivery' ? pickDelivery(v[0] ?? DEFAULT_DELIVERY, base) : { ...base, [editing]: v };
-            if (sheetOpen) setDraft(next);
-            else onFilters(next);
-          }
-          setEditing(null);
-        }}
+        onApply={(v) => apply(v)}
       />
+      <DateRangeSheet isOpen={editing === 'dates'} value={rangeOf(sheetOpen ? draft : filters)} onClose={() => setEditing(null)} onApply={(r) => apply(r.from || r.to ? [r.from, r.to] : [])} />
     </div>
   );
 };

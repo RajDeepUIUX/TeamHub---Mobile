@@ -1,3 +1,5 @@
+import { dateRangeLabel } from '../certificates/McFormControls';
+
 /**
  * Course filters for My Course and the Library (same rows; the Library leaves out Enrollment Year, Only Show
  * Assigned and Status, which only mean something for courses the learner has, and sorts the catalogue its own way).
@@ -41,7 +43,7 @@ export type CourseMode = 'mine' | 'library';
 export const sortsOf = (mode: CourseMode) => (mode === 'mine' ? MY_SORTS : LIBRARY_SORTS);
 export const defaultSort = (mode: CourseMode) => sortsOf(mode)[0];
 
-export type MyKey = 'delivery' | 'learning' | 'topics' | 'qualification' | 'year' | 'assigned' | 'status' | 'level' | 'credits' | 'subject' | 'sort';
+export type MyKey = 'delivery' | 'learning' | 'dates' | 'topics' | 'qualification' | 'year' | 'assigned' | 'status' | 'level' | 'credits' | 'subject' | 'sort';
 export type MyFilters = Partial<Record<MyKey, string[]>>;
 
 export interface MyDef {
@@ -54,11 +56,18 @@ export interface MyDef {
   all?: string;
 }
 
+/** Learning methods that run on set dates, so they can be narrowed by a Date Range */
+export const DATED_METHODS = ['Live Webinars', 'Conferences'];
+/** Date Range shows only while Live Webinars or Conferences is picked (Group Program) */
+export const hasDateRange = (delivery: string, learning: string[] = []) => delivery === 'Group Program' && learning.some((l) => DATED_METHODS.includes(l));
+/** A Date Range kept as [Start, End], either may be empty */
+export const rangeOf = (f: MyFilters) => ({ from: f.dates?.[0] ?? '', to: f.dates?.[1] ?? '' });
+
 const isPackage = (d: string) => d === 'Compliance Packages';
 const isProgram = (d: string) => d === 'Practical Training Programs';
 
 /** The Filter sheet's rows for a delivery, in order */
-export const myDefs = (delivery: string, o: { qualifications: string[]; subjects: string[]; existing: boolean; mode: CourseMode }): MyDef[] => {
+export const myDefs = (delivery: string, o: { qualifications: string[]; subjects: string[]; existing: boolean; mode: CourseMode; learning?: string[] }): MyDef[] => {
   const mine = o.mode === 'mine';
   const pkg = isPackage(delivery);
   const ptp = isProgram(delivery);
@@ -74,6 +83,7 @@ export const myDefs = (delivery: string, o: { qualifications: string[]; subjects
     !pkg && !ptp && { key: 'level', label: 'Course Level', options: COURSE_LEVELS, multi: false, all: 'All Levels' },
     { key: 'credits', label: 'Credits', options: pkg || ptp ? PACKAGE_CREDITS : COURSE_CREDITS, multi: false, all: 'All Credits' },
     !pkg && !ptp && { key: 'subject', label: 'Subject Area', options: o.subjects, multi: true, search: true },
+    hasDateRange(delivery, o.learning) && { key: 'dates', label: 'Date Range', options: [], multi: false },
     { key: 'sort', label: 'Sort by', options: sortsOf(o.mode), multi: false },
   ];
   return defs.filter((d): d is MyDef => Boolean(d));
@@ -97,17 +107,19 @@ export const defaultMyFilters = (qualifications: string[], mode: CourseMode, del
 export const switchDelivery = (f: MyFilters, delivery: string, defs: MyDef[]): MyFilters => {
   const next: MyFilters = { ...f, delivery: [delivery] };
   defs.forEach((d) => {
-    if (d.key === 'delivery') return;
+    if (d.key === 'delivery' || d.key === 'dates') return;
     const kept = (f[d.key] ?? []).filter((v) => d.options.includes(v));
     if (kept.length) next[d.key] = kept;
     else delete next[d.key];
   });
+  if (!defs.some((d) => d.key === 'dates')) delete next.dates;
   if (!next.sort) next.sort = [defs.find((d) => d.key === 'sort')?.options[0] ?? MY_SORTS[0]];
   return next;
 };
 
 /** What a row shows as chosen ("All …", the default sort and "No" count as nothing) */
-export const shownValue = (d: MyDef, f: MyFilters) =>
+export const shownValue = (d: MyDef, f: MyFilters): string[] =>
+  d.key === 'dates' ? [dateRangeLabel(rangeOf(f))].filter(Boolean) :
   (f[d.key] ?? []).filter((v) => v !== d.all && !(d.key === 'sort' && v === d.options[0]) && !(d.key === 'assigned' && v === 'No'));
 
 /* --------------------------------- Matching --------------------------------- */
@@ -118,6 +130,8 @@ export interface MyCourseFacts {
   delivery: Delivery;
   learning?: string;
   topic?: string;
+  /** When a webinar or conference runs (ISO) */
+  date?: string;
   qualifications: string[];
   subjects: string[];
   year: string;
@@ -149,6 +163,10 @@ export const matchesMine = (c: MyCourseFacts, f: MyFilters, defs: MyDef[], q: st
     const v = shownValue(d, f);
     if (!v.length || d.key === 'delivery' || d.key === 'sort') return true;
     switch (d.key) {
+      case 'dates': {
+        const { from, to } = rangeOf(f);
+        return Boolean(c.date) && (!from || c.date! >= from) && (!to || c.date! <= to);
+      }
       case 'learning':
         return Boolean(c.learning && v.includes(c.learning));
       case 'topics':
