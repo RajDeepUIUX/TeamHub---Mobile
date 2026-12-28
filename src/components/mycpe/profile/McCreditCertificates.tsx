@@ -1,5 +1,6 @@
+import { McAddOptions } from '../common/McAddOptions';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Download, FileText, Mail, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Download, FileText, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { CertificateIcon, NoCertificatesArt } from '../common/McIcons';
 import { McHeaderAction, McPageHeader } from '../common/McPage';
 import { BottomSheet } from '../../common/BottomSheet';
@@ -15,7 +16,6 @@ import { CreditCertificate, CreditSession } from './creditData';
 const OPTIONS = [
   { title: 'Upload & Auto-Fill with AI', text: 'Upload or capture your certificates. AI extracts available details for your review.', icon: CertificateIcon, recommended: true },
   { title: 'Add Certificate Manually', text: 'Enter certificate details, qualifications and credits manually.', icon: Pencil },
-  { title: 'Forward by email', text: "Forward your certificate to your private MY-CPE inbox and we'll add it automatically.", icon: Mail },
 ];
 
 interface Props {
@@ -67,7 +67,7 @@ export const McCreditCertificates: React.FC<Props> = (p) => {
             that will be available for download here. Keep learning and achieve your goals!
           </p>
           <div className="mt-9">
-            <AddOptions onOpen={p.onOpen} />
+            <McAddOptions options={OPTIONS} onPick={p.onOpen} />
           </div>
         </div>
       )}
@@ -76,8 +76,9 @@ export const McCreditCertificates: React.FC<Props> = (p) => {
         <McSheetHandle />
         <McSheetHeader title="Add Certificate" onClose={() => setAdding(false)} />
         <div className="px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
-          <AddOptions
-            onOpen={(title) => {
+          <McAddOptions
+            options={OPTIONS}
+            onPick={(title) => {
               setAdding(false);
               p.onOpen(title);
             }}
@@ -87,37 +88,6 @@ export const McCreditCertificates: React.FC<Props> = (p) => {
     </div>
   );
 };
-
-/** The three ways to add a certificate */
-const AddOptions: React.FC<{ onOpen: (title: string) => void }> = ({ onOpen }) => (
-  <div className="space-y-3">
-    {OPTIONS.map(({ title, text, icon: Icon, recommended }) => (
-      <button
-        key={title}
-        type="button"
-        onClick={() => onOpen(title)}
-        className={`relative w-full min-h-[84px] p-3.5 rounded-2xl border bg-white flex items-center gap-3.5 text-left shadow-[0_2px_8px_-2px_rgba(16,24,40,0.06)] transition-transform active:scale-[0.985] cursor-pointer ${
-          recommended ? 'border-[#B8B0F5] bg-linear-to-r from-mc-primary-tint to-white' : 'border-mc-line'
-        }`}
-      >
-        {/* Sits on the card's edge so all three cards keep the same layout */}
-        {recommended && (
-          <span className="absolute -top-2.5 left-4 h-5 px-2 rounded-full bg-[#FEF0C7] border border-[#FEDF89] flex items-center text-[10px] font-semibold tracking-[0.04em] text-[#93370D]">
-            RECOMMENDED
-          </span>
-        )}
-        <span className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${recommended ? 'bg-mc-primary text-white' : 'bg-mc-primary-tint text-mc-primary'}`}>
-          <Icon className="w-[22px] h-[22px] stroke-[1.6]" />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-[14px] leading-[22px] font-semibold text-mc-ink-2">{title}</span>
-          <span className="mt-0.5 block text-[12px] leading-[18px] text-mc-muted">{text}</span>
-        </span>
-        <ChevronRight className="w-5 h-5 stroke-[1.8] text-[#98A2B3] shrink-0" />
-      </button>
-    ))}
-  </div>
-);
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 // Demo: this one's download fails the first time, to show Retry

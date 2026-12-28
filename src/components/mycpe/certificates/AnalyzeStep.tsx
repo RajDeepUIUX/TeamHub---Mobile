@@ -18,7 +18,7 @@ export const FAIL_TEXT: Record<FailReason, string> = {
 };
 
 /** Document being scanned: a line passes over it while its text lines fill in */
-const ScanArt: React.FC<{ active: boolean }> = ({ active }) => (
+export const ScanArt: React.FC<{ active: boolean }> = ({ active }) => (
   <div className={`relative w-28 h-32 mx-auto ${active ? 'mc-scanning' : ''}`} aria-hidden="true">
     <div className="absolute inset-x-2 inset-y-1 rounded-xl border border-mc-line-strong bg-white shadow-[0_6px_16px_-6px_rgba(16,24,40,0.16)] overflow-hidden">
       <div className="p-3.5 space-y-2">

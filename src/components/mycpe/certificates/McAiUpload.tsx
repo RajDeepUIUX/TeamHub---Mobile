@@ -30,7 +30,7 @@ interface McAiUploadProps {
   onSubmitted: (certificates: SubmittedCertificate[], complete: boolean) => void;
   /** Edit a submitted certificate: opens on its review */
   edit?: SubmittedCertificate['source'];
-  /** Add Certificate Manually: nothing read by AI, each file picked in the form; up to five */
+  /** Add Certificate Manually: nothing read by AI, each file picked in the form; up to three */
   manual?: boolean;
 }
 

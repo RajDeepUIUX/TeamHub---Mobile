@@ -6,17 +6,14 @@ const LicensesContext = createContext<string[]>([]);
 
 export const LicensesProvider = LicensesContext.Provider;
 
-/** Own licences first, then everything else */
+/**
+ * License Selection lists only the licences on the learner's profile (no other qualifications).
+ * Nothing on the profile yet: every qualification, so the form can still be filled.
+ */
 export const useLicenseOptions = () => {
   const mine = useContext(LicensesContext);
-  const others = QUALIFICATIONS.filter((q) => !mine.includes(q));
   return {
-    options: [...mine, ...others],
-    groups: mine.length
-      ? [
-          { title: 'Your licenses', options: mine },
-          { title: 'Other qualifications', options: others },
-        ]
-      : undefined,
+    options: mine.length ? mine : [...QUALIFICATIONS],
+    groups: undefined as { title: string; options: string[] }[] | undefined,
   };
 };

@@ -8,7 +8,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { todayIso } from "../../common/DateWheelSheet";
 import { BottomSheet } from "../../common/BottomSheet";
 import { McHeaderAction, McPageHeader } from "../common/McPage";
 import { McEmptyState } from "../common/McEmptyState";
@@ -68,75 +67,13 @@ const Field: React.FC<{ label: string; value?: string; wide?: boolean }> = ({
 /** Why it's inactive: the web's tooltip, as a sheet */
 type Explain = { kind: "inactive"; report: ComplianceReport };
 
-/** Whole months between two ISO dates */
-const monthsBetween = (a: string, b: string) => {
-  const [ay, am, ad] = a.split("-").map(Number);
-  const [by, bm, bd] = b.split("-").map(Number);
-  return Math.max(0, (by - ay) * 12 + (bm - am) - (bd < ad ? 1 : 0));
-};
-const ago = (n: number) =>
-  n < 1 ? "less than a month" : `${n} month${n === 1 ? "" : "s"}`;
-
-/** The CPE cycle as a bar, with where today falls */
-const CycleTimeline: React.FC<{ start: string; end: string }> = ({
-  start,
-  end,
-}) => {
-  const today = todayIso();
-  const after = today > end;
-  const note = after
-    ? `Ended ${ago(monthsBetween(end, today))} ago`
-    : `Starts in ${ago(monthsBetween(today, start))}`;
-  return (
-    <div>
-      <div className="relative h-8 flex items-center">
-        {/* Today sits outside the cycle */}
-        <div
-          className={`flex-1 flex items-center ${after ? "" : "flex-row-reverse"}`}
-        >
-          <span className="w-3 h-3 shrink-0 rounded-full border-2 border-[#98A2B3] bg-white" />
-          <span className="flex-1 h-1.5 rounded-full bg-[#D0D5DD]" />
-          <span className="w-3 h-3 shrink-0 rounded-full border-2 border-[#98A2B3] bg-white" />
-          <span className="w-10 h-0 border-t-2 border-dashed border-[#D0D5DD]" />
-          <span className="relative w-3.5 h-3.5 shrink-0 rounded-full bg-[#F04438] ring-4 ring-[#FEE4E2]">
-            <span className="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 h-[18px] rounded-md bg-mc-ink text-white text-[10px] font-semibold flex items-center whitespace-nowrap">
-              Today
-            </span>
-          </span>
-        </div>
-      </div>
-      <div className={`mt-1 flex text-xs ${after ? "" : "flex-row-reverse"}`}>
-        <div className={after ? "text-left" : "text-right"}>
-          <p className="text-mc-muted">{after ? "Cycle start" : "Cycle end"}</p>
-          <p className="font-semibold text-mc-ink-2">
-            {usDate(after ? start : end)}
-          </p>
-        </div>
-        <span className="flex-1" />
-        <div className={after ? "text-right mr-[52px]" : "text-left ml-[52px]"}>
-          <p className="text-mc-muted">{after ? "Cycle end" : "Cycle start"}</p>
-          <p className="font-semibold text-mc-ink-2">
-            {usDate(after ? end : start)}
-          </p>
-        </div>
-      </div>
-      <p className="mt-3 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-[#FEF3F2] text-xs font-semibold text-[#B42318]">
-        <CalendarX2 className="w-3.5 h-3.5" aria-hidden="true" />
-        {note}
-      </p>
-    </div>
-  );
-};
-
 /** The sheet behind the ⓘ next to Inactive */
 const ExplainBody: React.FC<{
   explain: Explain;
   onClose: () => void;
-  onUpdate: (r: ComplianceReport) => void;
-}> = ({ explain, onClose, onUpdate }) => {
+}> = ({ explain, onClose }) => {
   const r = explain.report;
   const { name, code } = qualificationName(r.title);
-  const hasCycle = Boolean(r.cycleStart && r.cycleEnd);
   return (
     <div className="px-4 pt-2 pb-6">
       <div className="flex items-start gap-3">
@@ -175,38 +112,13 @@ const ExplainBody: React.FC<{
         </p>
       </div>
 
-      <div className="mt-3 p-4 rounded-2xl bg-white border border-mc-line">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-mc-muted">
-            Your CPE cycle
-          </p>
-          {hasCycle ? (
-            <CycleTimeline start={r.cycleStart} end={r.cycleEnd} />
-          ) : (
-            <p className="text-sm leading-5 text-mc-text">
-              <span className="font-semibold text-mc-ink-2">
-                No cycle dates added yet.
-              </span>{" "}
-              Add your cycle start and end dates to start tracking.
-            </p>
-          )}
-      </div>
-
-      <div className="mt-5 flex gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex-1 h-12 rounded-xl border border-mc-line-strong text-base font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page"
-        >
-          Got it
-        </button>
-        <button
-          type="button"
-          onClick={() => onUpdate(r)}
-          className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
-        >
-          {hasCycle ? "Update Cycle" : "Add Cycle Dates"}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        className="mt-5 w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
+      >
+        Got it
+      </button>
     </div>
   );
 };
@@ -423,10 +335,6 @@ export const McQualifications: React.FC<{
           <ExplainBody
             explain={explain}
             onClose={() => setExplain(null)}
-            onUpdate={(r) => {
-              setExplain(null);
-              setForm({ editing: r });
-            }}
           />
         )}
       </BottomSheet>

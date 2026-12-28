@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { McBottomNav, McTab } from './McBottomNav';
 import { McHome } from './McHome';
 import { McPageHeader, McPending } from '../common/McPage';
@@ -30,13 +30,13 @@ import { McLibraryCourses, McMyCourses } from './McMyCourses';
 import { McCourseDetails } from './McCourseDetails';
 import { CourseInfo } from './courseInfo';
 import { MyFilters } from './myCourseFilters';
-import { ComplianceReport, complianceSeed, fromSetup, splitTitle } from '../profile/complianceData';
+import { ComplianceReport, complianceSeed, fromSetup, isActive, splitTitle } from '../profile/complianceData';
 import { McSubscribe } from '../subscription/McSubscribe';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { AskAiIcon } from '../common/McIcons';
 import { McAssistant } from '../assistant/McAssistant';
 import { AiChat, contextFor, seedChats } from '../assistant/assistantData';
-import { LICENSE_STATES, McAccount, McHomeState } from '../data/mycpeHomeData';
+import { McAccount, McHomeState } from '../data/mycpeHomeData';
 import { MyCpePlanId } from '../data/mycpeAuthData';
 
 /** Screens opened over the tabs; the last one is showing */
@@ -198,7 +198,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const [notice, setNotice] = useState<McToastData | null>(null);
   const noticeSeq = useRef(0);
   const notify = (text: string) => setNotice({ id: ++noticeSeq.current, text, tone: 'success' });
-  const licenses = home.complianceAdded ? LICENSE_STATES.map((l) => `${l.state} - ${l.qualification}`) : [];
+  // License Selection on certificates: the qualifications that are Active on Qualification Details (cycle covers today)
+  const licenses = useMemo(() => reports.filter(isActive).map((r) => r.title), [reports]);
   const replaceSubmitted = (next: SubmittedCertificate) => setSubmitted((prev) => prev.map((x) => (x.id === next.id ? next : x)));
   // All of a submission went through: a short celebration over the list
   const [celebrate, setCelebrate] = useState<{ count: number; edited: boolean } | null>(null);

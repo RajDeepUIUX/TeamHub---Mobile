@@ -33,7 +33,7 @@ interface ReviewStepProps {
   onSubmit: () => void;
   /** A certificate AI read: pick a new file to replace its file */
   onUploadNew?: (id: string) => void;
-  /** Add Certificate Manually: typed in, each with its file picked in the form; up to five */
+  /** Add Certificate Manually: typed in, each with its file picked in the form; up to three */
   manual?: { onPick: (id: string, f: File) => void; onRetry: (id: string) => void; onSampleFile: (id: string) => void; onAdd?: () => void };
   /** Editing a submitted certificate: saved straight away, no final check */
   editing?: boolean;

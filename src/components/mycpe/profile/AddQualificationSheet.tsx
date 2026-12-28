@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Info, ShieldCheck, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { CircleCheck, CircleDashed, FileText, Info, Loader2, Pencil, ScanText, ShieldCheck, Sparkles, X } from "lucide-react";
 import { BottomSheet } from "../../common/BottomSheet";
 import { McPageHeader } from "../common/McPage";
 import {
@@ -9,13 +9,17 @@ import {
   McPickField,
   McSingleSheet,
   McSheetHandle,
+  McSheetHeader,
   McErrorText,
   PickButton,
   useBox,
   useFloating,
   useUnsavedGuard,
 } from "../certificates/McFormControls";
-import { formatDate } from "../certificates/certModel";
+import { formatDate, formatSize } from "../certificates/certModel";
+import { ScanArt } from "../certificates/AnalyzeStep";
+import { FileSourceSheet } from "../certificates/ManualFileField";
+import { McAddOption, McAddOptions } from "../common/McAddOptions";
 import { useQuickFill } from "../../../hooks/useQuickFill";
 import {
   ComplianceReport,
@@ -112,6 +116,41 @@ const demoDraft = (d: Draft, others: string[]): Draft => {
   return { ...next, answers };
 };
 
+/* ------------------------------ Upload & Auto-Fill ------------------------------ */
+
+type Step = "choose" | "reading" | "form";
+
+/** The two ways to add a qualification, as Add Certificate offers them */
+const ADD_OPTIONS: McAddOption[] = [
+  {
+    title: "Upload & Auto-Fill with AI",
+    text: "Upload or capture your license or certificate. AI extracts available details for your review.",
+    icon: ScanText,
+    recommended: true,
+  },
+  {
+    title: "Add Qualification Manually",
+    text: "Enter your qualification, license and CPE cycle details manually.",
+    icon: Pencil,
+  },
+];
+
+const READ_STAGES = [
+  "Reading your document",
+  "Identifying the qualification",
+  "Extracting license details",
+  "Finding CPE cycle dates",
+];
+
+/**
+ * Demo: what AI reads from the document. The qualification, state, license number and dates; the questions
+ * (exemptions and the like) aren't on a license, so they stay for the learner to answer.
+ */
+const aiDraft = (others: string[]): Draft => ({
+  ...demoDraft(EMPTY, others),
+  answers: { reciprocal: "No" },
+});
+
 const titleOf = (d: Draft) =>
   ruleFor(d.code)?.state ? `${d.state} - ${d.code}` : d.code;
 
@@ -165,7 +204,9 @@ export const LicenseField: React.FC<{
   onChange: (v: string) => void;
   /** "PTIN", "CTEC ID": what the regulator calls it */
   label?: string;
-}> = ({ prefix, value, error, onChange, label = "License Number" }) => {
+  /** Filled by AI and not edited since */
+  ai?: boolean;
+}> = ({ prefix, value, error, onChange, label = "License Number", ai }) => {
   const box = useBox();
   const floating = useFloating();
   const [focused, setFocused] = useState(false);
@@ -173,6 +214,7 @@ export const LicenseField: React.FC<{
     <McLabeled
       label={label}
       required
+      ai={ai}
       error={error}
       errorKey="license"
       floated={focused || value !== "" || Boolean(prefix)}
@@ -306,22 +348,64 @@ export const AddQualificationSheet: React.FC<{
   const [picking, setPicking] = useState<
     "qualification" | "state" | DateKey | null
   >(null);
+  // Adding starts on the choice (upload for AI, or manual); editing goes straight to the form
+  const [step, setStep] = useState<Step>("form");
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [stage, setStage] = useState(0);
+  /** Fields AI filled and nobody has changed since (they carry the AI-filled tag) */
+  const [aiKeys, setAiKeys] = useState<string[]>([]);
   useEffect(() => {
     if (!isOpen) return;
     setD(editing ? fromReport(editing) : EMPTY);
     setTried(false);
     setPicking(null);
+    setStep(editing ? "form" : "choose");
+    setFile(null);
+    setAiKeys([]);
   }, [isOpen]);
+
+  const others = added.filter((x) => x !== editing?.title);
+  // AI reading the document: one stage at a time, then the form opens filled in for review
+  useEffect(() => {
+    if (step !== "reading") return;
+    if (stage >= READ_STAGES.length) {
+      const read = aiDraft(others);
+      setD(read);
+      setAiKeys(["code", "license", "originalDate", "cycleStart", "cycleEnd", ...(ruleFor(read.code)?.state ? ["state"] : [])]);
+      setTried(false);
+      setStep("form");
+      return;
+    }
+    const t = window.setTimeout(() => setStage((s) => s + 1), 750);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, stage]);
+  const startReading = (f: File) => {
+    setFile(f);
+    setStage(0);
+    setStep("reading");
+  };
+  const toChoose = () => {
+    setD(EMPTY);
+    setAiKeys([]);
+    setTried(false);
+    setStep("choose");
+  };
 
   const rule = ruleFor(d.code);
   const questions = questionsFor(d);
   const errors = tried ? check(d) : {};
-  const set = (patch: Partial<Draft>) => setD((p) => ({ ...p, ...patch }));
+  // A field changed by hand is no longer AI's
+  const set = (patch: Partial<Draft>) => {
+    setD((p) => ({ ...p, ...patch }));
+    setAiKeys((k) => k.filter((x) => !(x in patch)));
+  };
   const answer = (q: QuestionKey, v: string) =>
     setD((p) => ({ ...p, answers: { ...p.answers, [q]: v } }));
-  const others = added.filter((x) => x !== editing?.title);
+  const isAi = (k: string) => aiKeys.includes(k);
   // Studio Quick Fill fills this form while it's open and no picker is over it
-  useQuickFill(isOpen && !picking ? () => setD((p) => demoDraft(p, others)) : undefined);
+  useQuickFill(isOpen && step === "form" && !picking ? () => setD((p) => demoDraft(p, others)) : undefined);
   const submit = () => {
     setTried(true);
     if (Object.keys(check(d)).length) return;
@@ -342,33 +426,115 @@ export const AddQualificationSheet: React.FC<{
       answers: Object.fromEntries(questions.map((q) => [q, d.answers[q]])),
     });
   };
-  const [leave, unsavedSheet] = useUnsavedGuard(
-    isOpen && JSON.stringify(d) !== JSON.stringify(editing ? fromReport(editing) : EMPTY),
-    onClose,
+  // Where leaving goes: closed (✕, swipe), or back to the choice (Back, when adding)
+  const leaveTo = useRef(onClose);
+  const [guardLeave, unsavedSheet] = useUnsavedGuard(
+    isOpen && step === "form" && JSON.stringify(d) !== JSON.stringify(editing ? fromReport(editing) : EMPTY),
+    () => leaveTo.current(),
     // Adding closes the form itself; with something missing it stays open to fix
     () => {
       submit();
       return false;
     },
   );
+  const leave = () => {
+    leaveTo.current = onClose;
+    guardLeave();
+  };
+  const back = () => {
+    if (editing) return leave();
+    leaveTo.current = toChoose;
+    guardLeave();
+  };
   const dateKey =
     picking && picking in DATE_TITLE ? (picking as DateKey) : null;
 
+  const choose = (
+    <BottomSheet isOpen={isOpen && step === "choose"} onClose={onClose} maxHeight="max-h-[92%]" className="font-mc text-mc-ink">
+      <McSheetHandle />
+      <McSheetHeader title="Add Qualification" onClose={onClose} />
+    <div className="px-4 pt-3" style={{ paddingBottom: "calc(var(--safe-bottom) + 24px)" }}>
+      {editNote && (
+        <div className="mb-5 px-3 py-2.5 rounded-xl bg-mc-primary-tint border border-mc-primary-soft flex items-start gap-2">
+          <Info className="w-4 h-4 mt-0.5 shrink-0 text-mc-primary" aria-hidden="true" />
+          <p className="text-[12px] leading-[18px] text-mc-ink-2">
+            You're adding a new qualification here. To edit one you've already added, open it from{" "}
+            <span className="font-semibold">Profile › Qualification Details</span> and make the changes there.
+          </p>
+        </div>
+      )}
+      <McAddOptions
+        options={ADD_OPTIONS}
+        onPick={(title) => (title === ADD_OPTIONS[0].title ? setSourceOpen(true) : setStep("form"))}
+      />
+    </div>
+    </BottomSheet>
+  );
+
+  const reading = (
+    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-4 pb-6">
+      <ScanArt active />
+      <div role="status" aria-live="polite">
+        <h2 className="mt-5 text-center text-xl leading-7 font-semibold text-mc-ink">Analyzing your document</h2>
+        <p className="mt-1.5 mx-auto max-w-[320px] text-center text-sm leading-5 text-mc-text">
+          AI is reading your document and extracting your qualification details.
+        </p>
+      </div>
+      <div role="progressbar" aria-label="Analyzing document" className="mt-5 mx-auto w-48 h-1 rounded-full bg-mc-primary-soft overflow-hidden">
+        <span className="mc-indeterminate block h-full w-2/5 rounded-full bg-mc-primary" />
+      </div>
+      <ol className="mt-6 px-4 py-3 rounded-xl border border-mc-line bg-[#F6F7F9] space-y-2.5">
+        {READ_STAGES.map((s, i) => (
+          <li
+            key={s}
+            aria-current={i === stage ? "step" : undefined}
+            className={`flex items-center gap-2.5 text-[12px] leading-5 ${i === stage ? "font-semibold text-mc-ink" : i < stage ? "text-mc-text" : "text-mc-muted"}`}
+          >
+            {i < stage ? (
+              <CircleCheck className="w-4 h-4 text-[#067647] shrink-0" aria-label="Done" />
+            ) : i === stage ? (
+              <Loader2 className="w-4 h-4 text-mc-primary animate-spin motion-reduce:animate-none shrink-0" aria-label="In progress" />
+            ) : (
+              <CircleDashed className="w-4 h-4 text-[#98A2B3] shrink-0" aria-label="Pending" />
+            )}
+            {s}
+          </li>
+        ))}
+      </ol>
+      {file && (
+        <div className="mt-5 px-3 py-2.5 rounded-xl border border-mc-line bg-white flex items-center gap-3">
+          <span className="w-9 h-9 shrink-0 rounded-lg bg-mc-primary-tint text-mc-primary flex items-center justify-center" aria-hidden="true">
+            <FileText className="w-[18px] h-[18px]" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm leading-5 font-medium text-mc-ink-2 truncate">{file.name}</p>
+            <p className="text-xs leading-4 text-mc-muted">{formatSize(file.size)}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+  const readingFooter = (
+    <div className="shrink-0 px-4 pt-3 pb-6 border-t border-mc-line bg-white">
+      <button
+        type="button"
+        onClick={toChoose}
+        className="w-full h-12 rounded-xl border border-mc-line-strong text-base font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page"
+      >
+        Cancel
+      </button>
+    </div>
+  );
+
   const body = (
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-4">
-          {editNote && !editing && (
+          {/* Read by AI: say where the details came from, once, and that they're to be checked */}
+          {file && aiKeys.length > 0 && (
             <div className="mb-4 px-3 py-2.5 rounded-xl bg-mc-primary-tint border border-mc-primary-soft flex items-start gap-2">
-              <Info
-                className="w-4 h-4 mt-0.5 shrink-0 text-mc-primary"
-                aria-hidden="true"
-              />
+              <Sparkles className="w-4 h-4 mt-0.5 shrink-0 text-mc-primary" aria-hidden="true" />
               <p className="text-[12px] leading-[18px] text-mc-ink-2">
-                You're adding a new qualification here. To edit one you've
-                already added, open it from{" "}
-                <span className="font-semibold">
-                  Profile › Qualification Details
-                </span>{" "}
-                and make the changes there.
+                AI filled the details marked <span className="font-semibold">AI-filled</span> from{" "}
+                <span className="font-semibold break-all">{file.name}</span>. Check them against your document before adding.
               </p>
             </div>
           )}
@@ -381,6 +547,7 @@ export const AddQualificationSheet: React.FC<{
               placeholder="Select Qualification"
               error={errors.code}
               errorKey="code"
+              ai={isAi("code")}
               onOpen={() => setPicking("qualification")}
             />
             <RegulatorField value={rule?.regulator ?? ""} />
@@ -392,6 +559,7 @@ export const AddQualificationSheet: React.FC<{
                 placeholder="Select State"
                 error={errors.state}
                 errorKey="state"
+                ai={isAi("state")}
                 onOpen={() => setPicking("state")}
               />
             )}
@@ -402,6 +570,7 @@ export const AddQualificationSheet: React.FC<{
                 value={d.license}
                 error={errors.license}
                 onChange={(license) => set({ license })}
+                ai={isAi("license")}
               />
               <p className="mt-1.5 text-xs leading-[18px] text-mc-muted">
                 Sharing this helps us alert you about upcoming renewals,
@@ -415,6 +584,7 @@ export const AddQualificationSheet: React.FC<{
               value={formatDate(d.originalDate)}
               placeholder="mm/dd/yyyy"
               error={errors.originalDate}
+              ai={isAi("originalDate")}
               onOpen={() => setPicking("originalDate")}
             />
             <div className="grid grid-cols-2 gap-3">
@@ -425,6 +595,7 @@ export const AddQualificationSheet: React.FC<{
                 value={formatDate(d.cycleStart)}
                 placeholder="mm/dd/yyyy"
                 error={errors.cycleStart}
+                ai={isAi("cycleStart")}
                 onOpen={() => setPicking("cycleStart")}
               />
               <McPickField
@@ -434,6 +605,7 @@ export const AddQualificationSheet: React.FC<{
                 value={formatDate(d.cycleEnd)}
                 placeholder="mm/dd/yyyy"
                 error={errors.cycleEnd}
+                ai={isAi("cycleEnd")}
                 onOpen={() => setPicking("cycleEnd")}
               />
             </div>
@@ -456,7 +628,7 @@ export const AddQualificationSheet: React.FC<{
         <div className="shrink-0 px-4 pt-3 pb-6 border-t border-mc-line bg-white flex gap-3">
           <button
             type="button"
-            onClick={leave}
+            onClick={back}
             className="h-12 px-5 rounded-xl border border-mc-line-strong text-base font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page"
           >
             Back
@@ -471,26 +643,30 @@ export const AddQualificationSheet: React.FC<{
         </div>
   );
   const title = editing ? "Edit Qualification" : "Add Qualification";
+  const content = step === "reading" ? reading : body;
+  // The choice is its own sheet; the form (or the reading) opens once a way is picked
+  const mainOpen = isOpen && step !== "choose";
+  const foot = step === "form" ? footer : step === "reading" ? readingFooter : null;
 
   return (
     <>
       {fullScreen ? (
         // Qualification Details: a screen of its own, over the list
-        isOpen && (
+        mainOpen && (
           <div className="absolute inset-0 z-30 flex flex-col bg-white font-mc text-mc-ink mc-page-in">
-            <McPageHeader title={title} onBack={leave} />
+            <McPageHeader title={title} onBack={step === "form" ? back : toChoose} />
             <p className="shrink-0 px-4 pt-1 pb-3 text-[12px] leading-[18px] text-mc-muted border-b border-mc-line">
               {editing
                 ? "Update your license and CPE cycle details."
                 : "Enter one or multiple qualifications to enable CPE cycle tracking."}
             </p>
-            <div className="flex-1 min-h-0 flex flex-col pt-4">{body}</div>
-            {footer}
+            <div className={`flex-1 min-h-0 flex flex-col ${step === "form" ? "pt-4" : ""}`}>{content}</div>
+            {foot}
           </div>
         )
       ) : (
         <BottomSheet
-          isOpen={isOpen}
+          isOpen={mainOpen}
           onClose={leave}
           maxHeight="max-h-[92%]"
           className="font-mc text-mc-ink"
@@ -523,11 +699,13 @@ export const AddQualificationSheet: React.FC<{
           </button>
         </div>
 
-          {body}
-          {footer}
+          {content}
+          {foot}
         </BottomSheet>
       )}
+      {choose}
       {unsavedSheet}
+      <FileSourceSheet open={sourceOpen} title="Upload License or Certificate" onClose={() => setSourceOpen(false)} onPick={startReading} />
 
       <McSingleSheet
         isOpen={picking === "qualification"}

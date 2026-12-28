@@ -63,7 +63,7 @@ export const FIELDS_OF_STUDY = [
 
 /* ------------------------------------- Model ------------------------------------- */
 
-export const MAX_FILES = 5;
+export const MAX_FILES = 3;
 export const MAX_BYTES = 20 * 1024 * 1024;
 /** Per field of study. Placeholder until the product limit is confirmed. */
 export const MAX_CREDITS = 100;
