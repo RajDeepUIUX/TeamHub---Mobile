@@ -7,6 +7,8 @@ import { McSplash } from './auth/McSplash';
 import { McOnboarding } from './auth/McOnboarding';
 import { McSignIn } from './auth/McSignIn';
 import { McSignUp } from './auth/McSignUp';
+import { McVerifyCode } from './auth/McVerifyCode';
+import { McBiometricSetup } from './auth/McBiometricSetup';
 import { McProfileSetup } from './auth/McProfileSetup';
 import { McSubscribe } from './subscription/McSubscribe';
 import { McMain, McView } from './home/McMain';
@@ -16,8 +18,8 @@ import { MyCpePlanId } from './data/mycpeAuthData';
 import { readSession, writeSession } from '../../utils/studioSession';
 
 /** 'forgot' and the Subscriber's 'home' are stand-ins until their designs are added */
-type McStage = 'splash' | 'onboarding' | 'signin' | 'signup' | 'setup' | 'plans' | 'forgot' | 'home';
-const STAGES: McStage[] = ['splash', 'onboarding', 'signin', 'signup', 'setup', 'plans', 'forgot', 'home'];
+type McStage = 'splash' | 'onboarding' | 'signin' | 'verify' | 'biometric' | 'signup' | 'setup' | 'plans' | 'forgot' | 'home';
+const STAGES: McStage[] = ['splash', 'onboarding', 'signin', 'verify', 'biometric', 'signup', 'setup', 'plans', 'forgot', 'home'];
 
 /** ?screen=signup opens a MyCPE screen directly; home / profile / certificates take &new=1 for a new account */
 const params = () => new URLSearchParams(window.location.search);
@@ -90,6 +92,10 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
     if (userType === 'Subscriber' && stage === 'plans') setStage(settingUp ? 'setup' : 'home');
   }, [userType, stage, settingUp]);
 
+  // One-Time Code sign in: where the code went (kept for a reload, and for Back to Sign In)
+  const [codeEmail, setCodeEmail] = useState<string>(() => kept<string>('codeEmail') ?? '');
+  useEffect(() => writeSession('mc.app.codeEmail', codeEmail), [codeEmail]);
+
   const signIn = () => {
     setSettingUp(false);
     setHome(RETURNING_HOME);
@@ -139,7 +145,35 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
       case 'onboarding':
         return <McOnboarding onGetStarted={() => setStage('signup')} onHaveAccount={() => setStage('signin')} />;
       case 'signin':
-        return <McSignIn onSignIn={signIn} onForgot={() => setStage('forgot')} onSignUp={() => setStage('signup')} />;
+        return (
+          <McSignIn
+            initialEmail={codeEmail || undefined}
+            initialMethod={codeEmail ? 'code' : 'password'}
+            onSignIn={() => setStage('biometric')}
+            onSendCode={(email) => {
+              setCodeEmail(email);
+              setStage('verify');
+            }}
+            onForgot={() => setStage('forgot')}
+            onSignUp={() => setStage('signup')}
+          />
+        );
+      case 'verify':
+        // One-Time Code sign in
+        return <McVerifyCode email={codeEmail} onVerified={() => setStage('biometric')} onBack={() => setStage('signin')} />;
+      case 'biometric':
+        return (
+          <McBiometricSetup
+            onEnable={() => {
+              setCodeEmail('');
+              signIn();
+            }}
+            onSkip={() => {
+              setCodeEmail('');
+              signIn();
+            }}
+          />
+        );
       case 'signup':
         return (
           <McSignUp

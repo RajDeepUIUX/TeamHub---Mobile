@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CircleCheck, CircleDashed, FileText, Info, Loader2, Pencil, ScanText, ShieldCheck, Sparkles, X } from "lucide-react";
+import { CircleCheck, CircleDashed, FileText, Info, Loader2, Lock, Pencil, ScanText, ShieldCheck, Sparkles, Trash2, X, ChevronLeft } from "lucide-react";
 import { BottomSheet } from "../../common/BottomSheet";
 import { McPageHeader } from "../common/McPage";
 import {
@@ -173,11 +173,11 @@ const fromReport = (r: ComplianceReport): Draft => {
 };
 
 /** Read-only, filled from the qualification */
-export const RegulatorField: React.FC<{ value: string }> = ({ value }) => {
+export const RegulatorField: React.FC<{ value: string; label?: string; locked?: boolean }> = ({ value, label = "Regulator", locked }) => {
   const box = useBox();
   const floating = useFloating();
   return (
-    <McLabeled label="Regulator" floated={value !== ""}>
+    <McLabeled label={label} floated={value !== ""}>
       {({ labelId }) => (
         <div
           aria-labelledby={labelId}
@@ -188,13 +188,22 @@ export const RegulatorField: React.FC<{ value: string }> = ({ value }) => {
           <span
             className={`flex-1 min-w-0 truncate ${value ? "text-mc-ink-2" : "text-[#98A2B3]"}`}
           >
-            {value || (floating ? " " : "Regulator")}
+            {value || (floating ? " " : label)}
           </span>
+          {locked && <Lock className="w-4 h-4 ml-2 shrink-0 text-[#98A2B3]" aria-label="Can't be changed" />}
         </div>
       )}
     </McLabeled>
   );
 };
+
+/** Last in the license form: why the license details are asked for */
+export const ComplianceNote: React.FC = () => (
+  <p className="p-3 rounded-xl bg-mc-primary-tint flex items-start gap-2 text-xs leading-[18px] text-mc-text">
+    <Info className="w-4 h-4 mt-px shrink-0 text-mc-primary" aria-hidden="true" />
+    Sharing this helps us alert you about upcoming renewals, deadlines and other compliance requirements.
+  </p>
+);
 
 /** License number, with the fixed first letter some regulators use (PTIN "P", CTEC "A") */
 export const LicenseField: React.FC<{
@@ -342,7 +351,9 @@ export const AddQualificationSheet: React.FC<{
   fullScreen?: boolean;
   onClose: () => void;
   onAdd: (r: ComplianceReport) => void;
-}> = ({ isOpen, added, editNote, editing, fullScreen, onClose, onAdd }) => {
+  /** Editing: "Delete this qualification" in the footer (left out when it can't be deleted) */
+  onDelete?: () => void;
+}> = ({ isOpen, added, editNote, editing, fullScreen, onClose, onAdd, onDelete }) => {
   const [d, setD] = useState<Draft>(EMPTY);
   const [tried, setTried] = useState(false);
   const [picking, setPicking] = useState<
@@ -366,6 +377,8 @@ export const AddQualificationSheet: React.FC<{
   }, [isOpen]);
 
   const others = added.filter((x) => x !== editing?.title);
+  // Editing: the qualification is fixed, and its state once saved (one still missing can be picked)
+  const stateLocked = Boolean(editing && fromReport(editing).state);
   // AI reading the document: one stage at a time, then the form opens filled in for review
   useEffect(() => {
     if (step !== "reading") return;
@@ -540,6 +553,10 @@ export const AddQualificationSheet: React.FC<{
           )}
 
           <div className="space-y-4">
+            {/* Once added, the qualification (and its state) is fixed: a different one is deleted and added again */}
+            {editing ? (
+              <RegulatorField label="Qualification" value={rule?.label ?? ""} locked />
+            ) : (
             <McPickField
               label="Qualification"
               required
@@ -550,8 +567,10 @@ export const AddQualificationSheet: React.FC<{
               ai={isAi("code")}
               onOpen={() => setPicking("qualification")}
             />
+            )}
             <RegulatorField value={rule?.regulator ?? ""} />
-            {rule?.state && (
+            {rule?.state && stateLocked && <RegulatorField label="State" value={d.state} locked />}
+            {rule?.state && !stateLocked && (
               <McPickField
                 label="State"
                 required
@@ -572,10 +591,6 @@ export const AddQualificationSheet: React.FC<{
                 onChange={(license) => set({ license })}
                 ai={isAi("license")}
               />
-              <p className="mt-1.5 text-xs leading-[18px] text-mc-muted">
-                Sharing this helps us alert you about upcoming renewals,
-                deadlines and other compliance requirements.
-              </p>
             </div>
             <McPickField
               label="Original License Date"
@@ -609,6 +624,7 @@ export const AddQualificationSheet: React.FC<{
                 onOpen={() => setPicking("cycleEnd")}
               />
             </div>
+            <ComplianceNote />
             {/* Same questions and answers as onboarding's License Details */}
             {questions.map((q) => (
               <QuestionCard
@@ -624,7 +640,38 @@ export const AddQualificationSheet: React.FC<{
         </div>
 
   );
-  const footer = (
+  // Editing: Save Changes only once something has actually changed
+  const changed = !editing || JSON.stringify(d) !== JSON.stringify(fromReport(editing));
+  const footer = editing ? (
+        <div className="shrink-0 px-4 pt-3 pb-6 border-t border-mc-line bg-white flex gap-2.5">
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Back"
+            className="w-12 h-12 shrink-0 rounded-xl border border-mc-line-strong flex items-center justify-center text-mc-ink-2 cursor-pointer active:bg-mc-page"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="h-12 px-3 shrink-0 rounded-xl border border-[#FECDCA] flex items-center justify-center gap-1.5 text-sm font-semibold text-[#D92D20] whitespace-nowrap cursor-pointer active:bg-[#FEF3F2]"
+            >
+              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Delete this qualification
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!changed}
+            className="flex-1 min-w-0 h-12 px-2 rounded-xl bg-mc-primary text-white text-sm font-semibold whitespace-nowrap cursor-pointer active:bg-mc-primary-pressed disabled:cursor-not-allowed disabled:bg-mc-primary-soft disabled:text-[#9C91F0]"
+          >
+            Save Changes
+          </button>
+        </div>
+  ) : (
         <div className="shrink-0 px-4 pt-3 pb-6 border-t border-mc-line bg-white flex gap-3">
           <button
             type="button"
@@ -638,7 +685,7 @@ export const AddQualificationSheet: React.FC<{
             onClick={submit}
             className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
           >
-            {editing ? "Save Changes" : "Add This Qualification"}
+            Add This Qualification
           </button>
         </div>
   );

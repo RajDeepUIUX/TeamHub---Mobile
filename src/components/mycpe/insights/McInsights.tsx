@@ -304,10 +304,30 @@ export const McInsights: React.FC<{
     if (el && el.scrollTop > head) el.scrollTop = head;
   };
 
+  /* Bookmarks: "All" is a filter only when a tab's bookmarks sit under two or more of its filters */
+  const savedItems = saved.map(byId).filter((x): x is Insight => Boolean(x));
+  const savedAll = (c: InsightCategory) => {
+    const subs = SUBCATEGORIES[c];
+    if (!subs || subs[0] !== "All") return false;
+    return subs.slice(1).filter((s) => savedItems.some((x) => matches(x, c, s))).length >= 2;
+  };
+  /** Where a Bookmarks tab opens: All when it's shown, otherwise the filter holding the bookmark */
+  const savedFirst = (c: InsightCategory) => {
+    const subs = SUBCATEGORIES[c];
+    if (!subs) return "All";
+    if (subs[0] !== "All" || savedAll(c)) return subs[0];
+    return subs.slice(1).find((s) => savedItems.some((x) => matches(x, c, s))) ?? subs[1] ?? "All";
+  };
+  // A bookmark removed so All no longer applies: onto the filter that's left
+  useEffect(() => {
+    if (savedMode && savedSub === "All" && SUBCATEGORIES[savedCat] && !savedAll(savedCat)) setSavedSub(savedFirst(savedCat));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, savedMode, savedCat, savedSub]);
+
   const pickCategory = (c: InsightCategory) => {
     if (savedMode) {
       setSavedCat(c);
-      setSavedSub(SUBCATEGORIES[c]?.[0] ?? "All");
+      setSavedSub(savedFirst(c));
       toFeedTop();
       return;
     }
@@ -333,7 +353,7 @@ export const McInsights: React.FC<{
     if (on) {
       // Opens on the tab being read
       setSavedCat(cat);
-      setSavedSub(SUBCATEGORIES[cat]?.[0] ?? "All");
+      setSavedSub(savedFirst(cat));
       setSavedLoading(true);
       window.setTimeout(() => setSavedLoading(false), 450);
     }
@@ -413,7 +433,7 @@ export const McInsights: React.FC<{
   // Second row: the category's filters, in the feed and in Bookmarks alike
   const curSub = savedMode ? savedSub : sub;
   const subs = SUBCATEGORIES[savedMode ? savedCat : cat];
-  const chips = subs?.map((x) => ({
+  const chips = subs?.filter((x) => !(savedMode && x === "All" && !savedAll(savedCat))).map((x) => ({
     key: x,
     label: x,
     on: x === curSub,
@@ -479,13 +499,12 @@ export const McInsights: React.FC<{
             action="View Bookmarks"
             onAction={() => {
               // This tab's other filters first, otherwise the first tab that has some
-              const first = (c: InsightCategory) => SUBCATEGORIES[c]?.[0] ?? "All";
-              const mine = saved.map(byId).filter((x): x is Insight => Boolean(x));
-              if (savedSub !== first(savedCat) && mine.some((x) => matches(x, savedCat, first(savedCat)))) {
-                setSavedSub(first(savedCat));
+              const here = savedFirst(savedCat);
+              if (savedSub !== here && savedItems.some((x) => matches(x, savedCat, here))) {
+                setSavedSub(here);
                 return;
               }
-              const next = CATEGORIES.find((c) => c.id !== "all" && mine.some((x) => matches(x, c.id, first(c.id))));
+              const next = CATEGORIES.find((c) => c.id !== "all" && savedItems.some((x) => matches(x, c.id, "All")));
               if (next) pickCategory(next.id);
             }}
           />
@@ -627,7 +646,7 @@ export const McInsights: React.FC<{
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
               <h1 className="text-[20px] leading-7 font-bold text-mc-ink tracking-[-0.01em]">
-                MYCPE ONE <span className="text-mc-primary">Insights</span>
+                MYCPE ONE <span className="text-mc-primary">News</span>
               </h1>
               <p className="mt-1 text-[12px] leading-[18px] text-mc-muted">
                 Stay Ahead with the Latest News, Shorts &amp; Infographics

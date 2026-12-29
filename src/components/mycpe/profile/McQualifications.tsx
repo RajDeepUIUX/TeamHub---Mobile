@@ -1,6 +1,8 @@
 import React, { useRef, useState } from "react";
 import {
   CalendarX2,
+  ChevronRight,
+  CircleAlert,
   GraduationCap,
   Info,
   PencilLine,
@@ -18,6 +20,7 @@ import {
   ComplianceReport,
   INACTIVE_REASON,
   isActive,
+  trackerSoon,
   needsLicense,
   PENDING_DOT,
   qualificationName,
@@ -65,27 +68,33 @@ const Field: React.FC<{ label: string; value?: string; wide?: boolean }> = ({
 );
 
 /** Why it's inactive: the web's tooltip, as a sheet */
-type Explain = { kind: "inactive"; report: ComplianceReport };
+type Explain = { kind: "inactive" | "tracker"; report: ComplianceReport };
 
-/** The sheet behind the ⓘ next to Inactive */
+const TRACKER_SOON_TEXT = "We're working on enabling the compliance tracker for this qualification. It will be available soon.";
+
+/** The sheet behind the ⓘ next to Inactive, or behind a card's "Compliance Tracker Coming Soon" note */
 const ExplainBody: React.FC<{
   explain: Explain;
   onClose: () => void;
 }> = ({ explain, onClose }) => {
   const r = explain.report;
+  const tracker = explain.kind === "tracker";
   const { name, code } = qualificationName(r.title);
   return (
     <div className="px-4 pt-2 pb-6">
       <div className="flex items-start gap-3">
+        {/* Tracker note: no tile, so its longer title stays on one line (the message below carries the icon) */}
+        {!tracker && (
         <span
           className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-[#F2F4F7] text-[#475467]"
           aria-hidden="true"
         >
           <CalendarX2 className="w-[22px] h-[22px]" />
         </span>
+        )}
         <div className="flex-1 min-w-0 pt-0.5">
-          <h2 className="text-lg leading-6 font-semibold text-mc-ink">
-            This qualification is inactive
+          <h2 className={`leading-6 font-semibold text-mc-ink ${tracker ? "text-base whitespace-nowrap" : "text-lg"}`}>
+            {tracker ? "Compliance Tracker Coming Soon" : "This qualification is inactive"}
           </h2>
           <p className="mt-0.5 text-[12px] leading-[18px] text-mc-muted">
             {name}
@@ -102,13 +111,13 @@ const ExplainBody: React.FC<{
         </button>
       </div>
 
-      <div className="mt-4 p-3.5 rounded-2xl bg-mc-primary-tint/70 border border-[#EEEBFB] flex items-start gap-2.5">
+      <div className={`mt-4 p-3.5 rounded-2xl flex items-start gap-2.5 ${tracker ? "bg-[#FFFAEB] border border-[#FEDF89]" : "bg-mc-primary-tint/70 border border-[#EEEBFB]"}`}>
         <Info
-          className="w-[18px] h-[18px] mt-px shrink-0 text-mc-primary"
+          className={`w-[18px] h-[18px] mt-px shrink-0 ${tracker ? "text-[#DC6803]" : "text-mc-primary"}`}
           aria-hidden="true"
         />
         <p className="text-sm leading-[21px] text-mc-ink-2">
-          {INACTIVE_REASON}
+          {tracker ? TRACKER_SOON_TEXT : INACTIVE_REASON}
         </p>
       </div>
 
@@ -148,9 +157,10 @@ export const McQualifications: React.FC<{
     const at = reports.findIndex((x) => x.id === r.id);
     onDelete(r.id);
     setDeleting(null);
+    setForm(null);
     setToast({
       id: ++seq.current,
-      text: "Qualification deleted.",
+      text: "Qualification deleted successfully.",
       tone: "success",
       action: { label: "Undo", onClick: () => onRestore(r, at) },
     });
@@ -222,6 +232,8 @@ export const McQualifications: React.FC<{
                   <dl className="px-4 py-3.5 grid grid-cols-2 gap-x-4 gap-y-3.5">
                     <Field label="License Number" value={r.license || "–"} />
                     <Field label="Issue Date" value={usDate(r.originalDate)} />
+                    <Field label="Cycle Start Date" value={usDate(r.cycleStart)} />
+                    <Field label="Expiration Date" value={usDate(r.cycleEnd)} />
                     <Field label="Cycle End Date" value={usDate(r.cycleEnd)} />
                     <Field
                       label="Reciprocal Exemption"
@@ -230,6 +242,19 @@ export const McQualifications: React.FC<{
                   </dl>
                   )}
 
+                  {/* Active, but its tracker isn't built yet: a one-line note, the full message in a sheet */}
+                  {active && !pending && trackerSoon(r) && (
+                    <button
+                      type="button"
+                      onClick={() => setExplain({ kind: "tracker", report: r })}
+                      aria-haspopup="dialog"
+                      className="ml-4 mb-3 h-6 pl-2 pr-1.5 rounded-full bg-[#FFFAEB] border border-[#FEDF89] inline-flex items-center gap-1 cursor-pointer active:bg-[#FEF0C7]"
+                    >
+                      <CircleAlert className="w-3 h-3 shrink-0 text-[#DC6803]" aria-hidden="true" />
+                      <span className="text-[11px] font-medium text-[#93370D] whitespace-nowrap">Compliance Tracker Coming Soon</span>
+                      <ChevronRight className="w-3 h-3 shrink-0 text-[#B54708]" aria-hidden="true" />
+                    </button>
+                  )}
                   {/* Status and actions */}
                   <div className="px-4 py-2.5 border-t border-mc-line flex items-center gap-2">
                     <span className="flex items-center">
@@ -310,6 +335,7 @@ export const McQualifications: React.FC<{
         editing={form?.editing}
         fullScreen
         added={reports.map((r) => r.title)}
+        onDelete={form?.editing && reports.length > 1 ? () => setDeleting(form.editing) : undefined}
         onClose={() => setForm(null)}
         onAdd={(r) => {
           const editing = form?.editing;
@@ -361,7 +387,10 @@ export const McQualifications: React.FC<{
               <span className="font-semibold text-mc-ink-2">
                 {qualificationName(deleting.title).name}
               </span>{" "}
-              and its compliance tracking will be removed from your profile.
+              {/* With a tracker running, its data goes too */}
+              {!needsLicense(deleting) && !trackerSoon(deleting)
+                ? "and all of its Compliance Tracker data will be permanently deleted. Are you sure you want to delete it?"
+                : "will be removed from your profile. Are you sure you want to delete it?"}
             </p>
             <div className="mt-5 flex gap-3">
               <button

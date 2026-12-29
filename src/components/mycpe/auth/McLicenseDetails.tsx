@@ -4,7 +4,7 @@ import { BottomSheet } from '../../common/BottomSheet';
 import { McDateSheet, McPickField, McSheetHandle, shiftIso } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
 import { McButton } from '../common/McUi';
-import { LicenseField, QuestionCard, RegulatorField } from '../profile/AddQualificationSheet';
+import { ComplianceNote, LicenseField, QuestionCard, RegulatorField } from '../profile/AddQualificationSheet';
 import { licenseNumberLabel, questionsOf, ruleFor, SetupLicense } from '../profile/complianceData';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 
@@ -92,13 +92,13 @@ const LicenseSheet: React.FC<{ entry: LicenseEntry | null; value: SetupLicense |
               <RegulatorField value={rule?.regulator ?? ''} />
               <div>
                 <LicenseField label={licenseNumberLabel(entry.code)} prefix={rule?.prefix} value={d.license} onChange={(license) => set({ license })} />
-                <p className="mt-1.5 text-xs leading-[18px] text-mc-muted">Sharing this helps us alert you about upcoming renewals, deadlines and other compliance requirements.</p>
               </div>
               <McPickField label="Original License Date" required icon="calendar" value={formatDate(d.originalDate)} placeholder="mm/dd/yyyy" onOpen={() => setPicking('originalDate')} />
               <div className="grid grid-cols-2 gap-3">
                 <McPickField label="Cycle Start Date" required icon="calendar" value={formatDate(d.cycleStart)} placeholder="mm/dd/yyyy" onOpen={() => setPicking('cycleStart')} />
                 <McPickField label="Cycle End Date" required icon="calendar" value={formatDate(d.cycleEnd)} placeholder="mm/dd/yyyy" error={endError} onOpen={() => setPicking('cycleEnd')} />
               </div>
+              <ComplianceNote />
               {questionsOf(entry.code).map((q) => (
                 <QuestionCard key={q} q={q} value={d.answers[q] ?? ''} onOpenSelect={() => undefined} onChange={(v) => set({ answers: { ...d.answers, [q]: v } })} />
               ))}

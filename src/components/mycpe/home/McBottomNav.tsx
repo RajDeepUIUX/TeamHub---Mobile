@@ -23,7 +23,7 @@ const TABS: {
   { id: "Library", label: "Library", icon: NavLibraryIcon },
   { id: "Plan", label: "Plan", icon: NavPlanIcon },
   { id: "My Courses", label: "My Course", icon: NavCoursesIcon },
-  { id: "Insights", label: "Insights", icon: NavInsightsIcon },
+  { id: "Insights", label: "News", icon: NavInsightsIcon },
 ];
 
 /** Notch around the raised circle: ring radius, and the curve where the bar's edge bends into it */

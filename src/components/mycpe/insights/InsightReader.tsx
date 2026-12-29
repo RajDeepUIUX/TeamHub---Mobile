@@ -97,10 +97,12 @@ const reduced = () =>
 const SummaryCard: React.FC<{
   item: Insight;
   last: boolean;
+  /** Show the swipe hint (until the reader has moved to another article once) */
+  hint: boolean;
   onReadFull: () => void;
   onNext: () => void;
   scrollRef?: React.Ref<HTMLDivElement>;
-}> = ({ item, last, onReadFull, onNext, scrollRef }) => {
+}> = ({ item, last, hint, onReadFull, onNext, scrollRef }) => {
   const [like, setLike] = useState(liked.has(item.id));
   return (
     <div
@@ -161,6 +163,7 @@ const SummaryCard: React.FC<{
               {like ? "Liked" : "I like it!"}
             </button>
           </div>
+          {(last || hint) && (
           <div className="mt-2.5 flex justify-center">
           {last ? (
             <p className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[12px] text-mc-text">
@@ -174,16 +177,17 @@ const SummaryCard: React.FC<{
             <button
               type="button"
               onClick={onNext}
-              className="h-9 px-4 rounded-full border border-dashed border-mc-line-strong bg-mc-page flex items-center gap-2 text-[12px] text-mc-text cursor-pointer active:bg-mc-line"
+              className="h-9 px-4 rounded-full border border-dashed border-[#C4BBFB] bg-mc-primary-tint flex items-center gap-2 text-[12px] font-medium text-mc-primary cursor-pointer active:bg-mc-primary-soft"
             >
               <ChevronsUp
-                className="w-4 h-4 text-mc-muted motion-safe:animate-bounce"
+                className="w-4 h-4 text-mc-primary motion-safe:animate-bounce"
                 aria-hidden="true"
               />
               Swipe Up For next Article
             </button>
           )}
           </div>
+          )}
         </div>
       </div>
     </div>
@@ -212,6 +216,8 @@ export const InsightReader: React.FC<
     setDragState(v);
   };
   const [dragging, setDragging] = useState(false);
+  // "Swipe Up For next Article": on the article opened, gone once the reader moves to another
+  const [hint, setHint] = useState(true);
   const gesture = useRef<{ y: number; id: number; on: boolean } | null>(null);
   const current = useRef<HTMLDivElement>(null);
   const wheelLock = useRef(0);
@@ -229,6 +235,7 @@ export const InsightReader: React.FC<
     }
     setDrag(0);
     setIndex(next);
+    setHint(false);
   };
 
   // First time: the page lifts a little to show there's more below
@@ -357,6 +364,7 @@ export const InsightReader: React.FC<
               <SummaryCard
                 item={items[i]}
                 last={i === items.length - 1}
+                hint={hint}
                 scrollRef={i === index ? current : undefined}
                 onReadFull={() => p.onReadFull(items[i].id)}
                 onNext={() => go(1)}

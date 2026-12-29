@@ -303,3 +303,7 @@ export const fromSetup = (qualifications: string[], regions: Record<string, stri
       status: 'not-completed',
     };
   });
+
+/** Qualifications whose compliance tracker isn't built yet (demo): an active one says so on Qualification Details */
+const TRACKER_SOON = ['AFSP', 'aPHRi'];
+export const trackerSoon = (r: { title: string }) => TRACKER_SOON.includes(splitTitle(r.title).code);

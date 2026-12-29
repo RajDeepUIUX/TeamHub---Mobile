@@ -25,6 +25,8 @@ import { BottomSheet } from '../../common/BottomSheet';
 import { McPageHeader } from '../common/McPage';
 import { McSheetHandle, useUnsavedGuard } from '../certificates/McFormControls';
 import { McToast, McToastData } from './CertificateSheets';
+import { readSession, writeSession } from '../../../utils/studioSession';
+import { BIOMETRIC_KEY } from '../auth/McBiometricSetup';
 import { Channel, defaultPrefs, DETAILS, GROUPS, NotifGroup, NotifPrefs } from './notificationData';
 
 /* -------------------------------- Shared bits -------------------------------- */
@@ -69,7 +71,8 @@ export const McAccountSettings: React.FC<{
   /** A confirmation from a screen opened from here (e.g. password updated) */
   message?: { id: number; text: string } | null;
 }> = ({ personalized, onPersonalized, onBack, onChangePassword, onNotifications, onDeleteAccount, message }) => {
-  const [biometric, setBiometric] = useState(true);
+  // Set at sign in (Enable Biometric login / Skip for now); on until then
+  const [biometric, setBiometric] = useState(() => readSession<boolean>(BIOMETRIC_KEY) ?? true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [typed, setTyped] = useState('');
   const toast = useToast();
@@ -108,6 +111,7 @@ export const McAccountSettings: React.FC<{
               label="Biometric Login"
               onChange={(v) => {
                 setBiometric(v);
+                writeSession(BIOMETRIC_KEY, v);
                 toast.say(v ? 'Biometric login turned on.' : 'Biometric login turned off.');
               }}
             />
