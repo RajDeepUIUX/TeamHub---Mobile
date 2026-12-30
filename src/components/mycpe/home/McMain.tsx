@@ -521,7 +521,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             onHomeChange={onHomeChange}
             onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
             onOpenProfile={() => push({ kind: 'profile' })}
-            floatingSpace={!subscriber}
+            floatingSpace={!subscriber && !guest}
             topics={topics}
             onCreateAccount={onCreateAccount}
             onOpen={open}
@@ -580,7 +580,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         )}
       </div>
       {/* Ask AI: on every tab (Home, Library, My Course, Insights), just above the bottom navigation. Subscribers have it in the nav instead */}
-      {!pages.length && !subscriber && (
+      {/* A guest has no Ask AI */}
+      {!pages.length && !subscriber && !guest && (
         <button
           type="button"
           data-tour="ask-ai"
@@ -601,7 +602,13 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           </span>
         </button>
       )}
-      <McBottomNav active={tab} surface={tab === 'Insights' ? '#F7F7FB' : '#F2F4F7'} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} guest={guest} />
+      <McBottomNav active={tab} surface={tab === 'Insights' ? '#F7F7FB' : '#F2F4F7'} onChange={(t) =>
+          t !== 'Plan'
+            ? setTab(t)
+            : guest
+              ? setAskAccount({ title: 'Create an account to continue', text: 'To view plans, you first need to create an account.' })
+              : push({ kind: 'plans' })
+        } onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} guest={guest} />
 
       {/* Take App Tour: on Home, over everything */}
       {touring && !pages.length && (

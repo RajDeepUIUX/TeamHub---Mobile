@@ -90,6 +90,8 @@ export const McAppHeader: React.FC<{
           </button>
         )}
       </div>
+      {/* A guest has no notifications */}
+      {!guest && (
       <button
         type="button"
         data-tour="notifications"
@@ -109,11 +111,12 @@ export const McAppHeader: React.FC<{
           </span>
         )}
       </button>
+      )}
       <button
         type="button"
         data-tour="profile"
         onClick={onOpenProfile}
-        className="w-[46px] h-[46px] rounded-full border-2 border-mc-line overflow-hidden cursor-pointer"
+        className={`${guest ? "ml-auto " : ""}w-[46px] h-[46px] rounded-full border-2 border-mc-line overflow-hidden cursor-pointer`}
         aria-label="Profile"
       >
         {guest ? (

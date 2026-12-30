@@ -48,8 +48,8 @@ const GROUPS: { title: string; items: { label: string; icon: Icon }[] }[] = [
   },
 ];
 
-/** What a guest can open without an account; everything else asks to create one */
-const GUEST_OPEN = ['Privacy Policy', 'About us', 'Take App Tour'];
+/** All a guest's profile lists, under the app update: nothing that needs an account */
+const GUEST_OPEN = ['Privacy Policy', 'About us'];
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -262,19 +262,24 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
       {/* What's new in the app: the new Ask AI, and the update waiting in the store */}
       <section className="rounded-[28px] bg-white overflow-hidden">
         <h2 className="h-11 pt-4 px-4 text-sm leading-5 font-medium text-[#98A2B3]">What's New</h2>
+        {!guest && (
         <button type="button" onClick={() => onOpen('Ask AI')} className="w-full h-[53px] px-4 flex items-center gap-3 text-left active:bg-mc-page cursor-pointer">
           <AskAiIcon className="w-5 h-5 shrink-0 text-mc-primary" accent="#fff" />
           <span className="flex-1 min-w-0 text-base font-medium text-mc-text truncate">Ask AI</span>
           <span className="h-6 px-2 rounded-md bg-linear-to-r from-[#8B7CF6] to-mc-primary text-[10.5px] font-bold tracking-wide text-white flex items-center">NEW</span>
           <ChevronRight className="w-6 h-6 mr-1 stroke-[1.5] text-mc-muted shrink-0" aria-hidden="true" />
         </button>
+        )}
         <McAppUpdate />
       </section>
-      {GROUPS.map((g) => (
+      {/* A guest sees only Privacy Policy and About us; empty groups go */}
+      {GROUPS.map((g) => ({ ...g, items: guest ? g.items.filter((it) => GUEST_OPEN.includes(it.label)) : g.items }))
+        .filter((g) => g.items.length)
+        .map((g) => (
         <section key={g.title} className="rounded-[28px] bg-white overflow-hidden">
           <h2 className="h-11 pt-4 px-4 text-sm leading-5 font-medium text-[#98A2B3]">{g.title}</h2>
           {g.items.map(({ label, icon: Icon }) => (
-            <button key={label} type="button" onClick={() => (guest && !GUEST_OPEN.includes(label) ? guest.onLocked(label) : onOpen(label))} className="w-full h-[53px] px-4 flex items-center gap-3 text-left active:bg-mc-page cursor-pointer">
+            <button key={label} type="button" onClick={() => onOpen(label)} className="w-full h-[53px] px-4 flex items-center gap-3 text-left active:bg-mc-page cursor-pointer">
               <Icon className="w-5 h-5 stroke-[1.6] text-mc-muted shrink-0" />
               <span className="flex-1 text-base font-medium text-mc-text">{label}</span>
               <ChevronRight className="w-6 h-6 mr-1 stroke-[1.5] text-mc-muted shrink-0" />
