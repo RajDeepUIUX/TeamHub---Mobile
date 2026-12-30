@@ -206,9 +206,9 @@ export default function App() {
         : 'Non Subscriber'
       : (readSession<MyCpeUserType>('mc.user') ?? 'Non Subscriber')
   );
-  // MyCPE: New Sign Up / Existing User (?new=1 for a new sign-up)
+  // MyCPE: Guest User / New Sign Up / Existing User (?new=1 for a new sign-up); Guest User by default
   const [mycpeAccount, setMycpeAccount] = useState<MyCpeAccountType>(() =>
-    urlParams.has('new') ? 'New Sign Up' : urlParams.has('screen') ? 'Existing User' : (readSession<MyCpeAccountType>('mc.account') ?? 'Existing User')
+    urlParams.has('new') ? 'New Sign Up' : urlParams.has('screen') ? 'Existing User' : (readSession<MyCpeAccountType>('mc.account') ?? 'Guest User')
   );
   const [mycpeRun, setMycpeRun] = useState(0);
   // Demo: which text box design MyCPE forms use
@@ -1474,7 +1474,7 @@ export default function App() {
             </div>
           )}
 
-          {/* MyCPE account: New Sign Up / Existing User (opens Home as that account, no sign-out needed) */}
+          {/* MyCPE account: Guest User / New Sign Up / Existing User (opens Home as that account, no sign-out needed) */}
           {product === 'MyCPE' && (
             <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
               {MYCPE_ACCOUNT_TYPES.map((t) => (

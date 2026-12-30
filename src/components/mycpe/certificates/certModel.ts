@@ -254,7 +254,7 @@ export const formatCredits = (n: number) => {
 /** Credits per qualification, across sessions. Not summed together: the same course counts separately towards each licence. */
 export const creditSummary = (c: Certificate) => {
   const totals = new Map<string, number>();
-  const allocations = isSessionMode(c) ? c.sessions.flatMap((s) => s.allocations) : c.allocations.map((a) => ({ ...a, rows: a.rows.slice(0, 1) }));
+  const allocations = isSessionMode(c) ? c.sessions.flatMap((s) => s.allocations) : c.allocations;
   allocations.forEach((a) => totals.set(a.qualification, (totals.get(a.qualification) ?? 0) + totalCredits(a)));
   return [...totals].map(([qualification, credits]) => ({ qualification, credits }));
 };
@@ -322,7 +322,7 @@ export const validateCertificate = (c: Certificate, file: CertFile | undefined):
     c.sessions.forEach((s) => out.push(...sessionErrors(s)));
   } else {
     if (!c.allocations.length) out.push({ key: 'quals', message: 'Select at least one qualification.' });
-    out.push(...allocationErrors(c.allocations, true));
+    out.push(...allocationErrors(c.allocations, false));
   }
   if (!file || file.status !== 'uploaded') out.push({ key: 'file', message: 'Upload the certificate.' });
   return out;
@@ -381,7 +381,7 @@ export const toPayload = (c: Certificate, file: CertFile) => {
         ...learning,
         ...(asksSessions(c) ? { multipleSessions: false as const } : {}),
         dateOfCompletion: c.date,
-        qualifications: c.allocations.map((a) => rows(a, true)),
+        qualifications: c.allocations.map((a) => rows(a, false)),
       };
 };
 export type CertificatePayload = ReturnType<typeof toPayload>;

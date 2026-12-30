@@ -5,7 +5,7 @@ import { AiTag, McConfirm, McErrorText, McFloatLabel, McSingleSheet, PickButton,
 
 interface QualificationCreditsProps {
   allocations: Allocation[];
-  /** Course sessions allow several fields of study per qualification; a certificate allows one */
+  /** Several fields of study per qualification ("+ Add Field of Study"); false keeps it to one */
   multipleFields: boolean;
   errors: Record<string, string>;
   onChange: (allocation: Allocation) => void;

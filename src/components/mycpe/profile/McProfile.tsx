@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { McSubscribeCard } from '../common/McSubscribeCard';
-import { ChevronRight, CircleHelp, Download, FileText, GraduationCap, Info, Settings, X } from 'lucide-react';
+import { ChevronRight, CircleHelp, Download, FileText, GraduationCap, Info, Settings, UserRound, X } from 'lucide-react';
 import { AppTourIcon, AskAiIcon, CertificateIcon, ComplianceIcon, DollarIcon, InvoiceIcon, LogoutIcon, NoLicenseIcon, PreferenceIcon } from '../common/McIcons';
 import { McRow } from '../common/McPage';
 import { McAccount, MYCPE_AVATAR } from '../data/mycpeHomeData';
@@ -47,6 +47,9 @@ const GROUPS: { title: string; items: { label: string; icon: Icon }[] }[] = [
     ],
   },
 ];
+
+/** What a guest can open without an account; everything else asks to create one */
+const GUEST_OPEN = ['Privacy Policy', 'About us', 'Take App Tour'];
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -176,6 +179,8 @@ interface McProfileProps {
   footer?: React.ReactNode;
   /** Non subscribers (new or existing): the subscribe card, right under the profile card */
   onSubscribe?: () => void;
+  /** No account yet: nothing personal to show; anything that needs an account asks to create one */
+  guest?: { onCreateAccount: () => void; onSignIn: () => void; onLocked: (label: string) => void };
 }
 
 /** Logout, asked first so a stray tap doesn't sign the learner out */
@@ -196,7 +201,7 @@ const LogoutButton: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   );
 };
 
-export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualifications, onAddLicense, onClose, onOpen, onLogout, footer, onSubscribe }) => (
+export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualifications, onAddLicense, onClose, onOpen, onLogout, footer, onSubscribe, guest }) => (
   <div className="flex-1 min-h-0 flex flex-col bg-mc-page">
     {/* Title + person stay; the list scrolls under them */}
     <div className="relative z-[1] shrink-0 px-4" style={{ paddingTop: 'calc(var(--safe-top) + 11px)' }}>
@@ -206,6 +211,30 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
           <X className="w-[18px] h-[18px] stroke-[1.6]" />
         </button>
       </div>
+      {guest ? (
+        // No account: no name, email or photo to show
+        <div className="mt-5 rounded-[28px] p-1 bg-linear-to-b from-white to-[#F4EEF6] shadow-[0_10px_18px_-6px_rgba(86,98,190,0.22)]">
+          <div className="px-3 pt-3.5 pb-3 rounded-3xl bg-linear-to-b from-[#F6F6F7] to-[#F0F0F5]">
+            <div className="flex items-center gap-4">
+              <span className="w-[50px] h-[50px] rounded-full bg-mc-primary-tint text-mc-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                <UserRound className="w-6 h-6 stroke-[1.6]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-base leading-6 font-semibold text-[#2A3343]">Guest User</span>
+                <span className="block text-sm leading-5 text-mc-muted">Create an account to get started</span>
+              </span>
+            </div>
+            <div className="mt-3.5 flex gap-2.5">
+              <button type="button" onClick={guest.onSignIn} className="flex-1 h-10 rounded-xl border border-mc-primary bg-white text-mc-primary text-sm font-semibold cursor-pointer active:bg-mc-primary-tint">
+                Sign In
+              </button>
+              <button type="button" onClick={guest.onCreateAccount} className="flex-1 h-10 rounded-xl bg-mc-primary text-white text-sm font-semibold cursor-pointer active:bg-mc-primary-pressed">
+                Create Account
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
       <button
         type="button"
         onClick={() => onOpen('My Profile')}
@@ -224,11 +253,12 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
           <ChevronRight className="w-6 h-6 mr-1 stroke-[1.5] text-mc-muted shrink-0" />
         </span>
       </button>
+      )}
     </div>
 
     <div className="flex-1 min-h-0 mt-2 overflow-y-auto no-scrollbar px-4 pt-4 space-y-5" style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
-      {onSubscribe && <McSubscribeCard onSubscribe={onSubscribe} />}
-      <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />
+      {onSubscribe && !guest && <McSubscribeCard onSubscribe={onSubscribe} />}
+      {!guest && <LicenseCard qualifications={qualifications} onAddLicense={onAddLicense} />}
       {/* What's new in the app: the new Ask AI, and the update waiting in the store */}
       <section className="rounded-[28px] bg-white overflow-hidden">
         <h2 className="h-11 pt-4 px-4 text-sm leading-5 font-medium text-[#98A2B3]">What's New</h2>
@@ -244,7 +274,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
         <section key={g.title} className="rounded-[28px] bg-white overflow-hidden">
           <h2 className="h-11 pt-4 px-4 text-sm leading-5 font-medium text-[#98A2B3]">{g.title}</h2>
           {g.items.map(({ label, icon: Icon }) => (
-            <button key={label} type="button" onClick={() => onOpen(label)} className="w-full h-[53px] px-4 flex items-center gap-3 text-left active:bg-mc-page cursor-pointer">
+            <button key={label} type="button" onClick={() => (guest && !GUEST_OPEN.includes(label) ? guest.onLocked(label) : onOpen(label))} className="w-full h-[53px] px-4 flex items-center gap-3 text-left active:bg-mc-page cursor-pointer">
               <Icon className="w-5 h-5 stroke-[1.6] text-mc-muted shrink-0" />
               <span className="flex-1 text-base font-medium text-mc-text">{label}</span>
               <ChevronRight className="w-6 h-6 mr-1 stroke-[1.5] text-mc-muted shrink-0" />
@@ -252,7 +282,7 @@ export const McProfile: React.FC<McProfileProps> = ({ account, photo, qualificat
           ))}
         </section>
       ))}
-      <LogoutButton onLogout={onLogout} />
+      {!guest && <LogoutButton onLogout={onLogout} />}
       {footer}
     </div>
   </div>

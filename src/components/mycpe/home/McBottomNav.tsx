@@ -8,7 +8,7 @@ import {
   NavPlanIcon,
 } from "../common/McIcons";
 
-export type McTab = "Home" | "Library" | "Plan" | "My Courses" | "Insights";
+export type McTab = "Home" | "Library" | "Plan" | "My Courses" | "Free Courses" | "Insights";
 
 const HomeIcon: React.FC<{ className?: string }> = ({ className }) => (
   <House className={`${className} stroke-[1.5]`} aria-hidden="true" />
@@ -26,6 +26,9 @@ const TABS: {
   { id: "Insights", label: "News", icon: NavInsightsIcon },
 ];
 
+/** A guest has no courses of their own yet: Free Courses takes My Course's place */
+const GUEST_TABS = TABS.map((t) => (t.id === "My Courses" ? { ...t, id: "Free Courses" as McTab, label: "Free Courses" } : t));
+
 /** Notch around the raised circle: ring radius, and the curve where the bar's edge bends into it */
 const NOTCH = 33;
 const SHOULDER = 10;
@@ -39,7 +42,8 @@ export const McBottomNav: React.FC<{
   onChange: (tab: McTab) => void;
   onAskAi?: () => void;
   surface?: string;
-}> = ({ active, onChange, onAskAi, surface = "#F7F7FB" }) => (
+  guest?: boolean;
+}> = ({ active, onChange, onAskAi, surface = "#F7F7FB", guest = false }) => (
   <nav
     data-tour="nav"
     data-toast-dock
@@ -48,7 +52,7 @@ export const McBottomNav: React.FC<{
     aria-label="MyCPE"
   >
     <div className="px-1.5 grid grid-cols-5">
-      {TABS.map(({ id, label, icon: Icon }) => {
+      {(guest ? GUEST_TABS : TABS).map(({ id, label, icon: Icon }) => {
         const ai = id === "Plan" && Boolean(onAskAi);
         const on = !ai && id === active;
         const TabIcon = ai ? AskAiIcon : Icon;

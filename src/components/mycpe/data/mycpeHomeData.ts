@@ -26,8 +26,9 @@ export const CONTINUE_LEARNING: McCourse[] = [
 ];
 
 export const FREE_COURSES: McCourse[] = [
-  { id: 'payroll-obbb', type: 'On-Demand', title: 'Payroll After the OBBB: Tax Withholding & Compliance...', image: img('payroll-obbb'), credits: '1', rating: '4.6' },
-  { id: 'planning-bbb', type: 'On-Demand', title: 'Financial Planning After the BBB: Tax Law Changes Yo...', image: img('bbb-tax-update'), credits: '1', rating: '4.6' },
+  { id: 'payroll-obbb', type: 'On-Demand', title: 'Payroll After the OBBB: Tax Withholding & Compliance Updates', image: img('payroll-obbb'), credits: '1', rating: '4.7' },
+  { id: 'form-1099', type: 'On-Demand', title: 'Form 1099 Essentials: Reporting Made Simple', image: img('bbb-tax-update'), credits: '1', rating: '4.6' },
+  { id: 'irs-penalty-relief', type: 'On-Demand', title: 'IRS Penalty Relief: First-Time Abatement & Reasonable Cause', image: img('lacerte-1040'), credits: '1', rating: '4.7' },
 ];
 
 const WAGES_1040: McCourse = {
@@ -88,6 +89,8 @@ export interface McHomeState {
   subscribeCardDismissed: boolean;
   /** Just signed up: nothing earned or imported yet (Credit Certificates opens on its empty state) */
   newAccount: boolean;
+  /** Browsing without an account: Get Started went straight to Home */
+  guest?: boolean;
   /** What profile setup collected, picked up by Profile and Learning Preferences */
   setup?: McProfileSetupResult;
 }
@@ -105,6 +108,8 @@ export interface McProfileSetupResult {
 }
 export const NEW_HOME: McHomeState = { personalization: 'ask', complianceAdded: false, hasStartedCourses: false, subscribeCardDismissed: false, newAccount: true };
 export const RETURNING_HOME: McHomeState = { personalization: 'on', complianceAdded: true, hasStartedCourses: true, subscribeCardDismissed: false, newAccount: false };
+/** Guest: no personalization question, nothing added; everything that needs an account asks to create one */
+export const GUEST_HOME: McHomeState = { personalization: 'off', complianceAdded: false, hasStartedCourses: false, subscribeCardDismissed: false, newAccount: true, guest: true };
 
 export const COMPLIANCE_PERCENT = 27;
 

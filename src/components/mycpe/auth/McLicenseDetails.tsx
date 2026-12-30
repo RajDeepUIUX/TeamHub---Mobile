@@ -4,7 +4,7 @@ import { BottomSheet } from '../../common/BottomSheet';
 import { McDateSheet, McPickField, McSheetHandle, shiftIso } from '../certificates/McFormControls';
 import { formatDate } from '../certificates/certModel';
 import { McButton } from '../common/McUi';
-import { ComplianceNote, LicenseField, QuestionCard, RegulatorField } from '../profile/AddQualificationSheet';
+import { ComplianceNote, CpeIdField, LicenseField, QuestionCard, RegulatorField } from '../profile/AddQualificationSheet';
 import { licenseNumberLabel, questionsOf, ruleFor, SetupLicense } from '../profile/complianceData';
 import { useQuickFill } from '../../../hooks/useQuickFill';
 
@@ -15,7 +15,10 @@ export interface LicenseEntry {
   name: string;
 }
 
-type DateKey = 'originalDate' | 'cycleStart' | 'cycleEnd';
+/** CPA (US) licenses ask for a CPE ID too; one CPE ID covers all of them */
+const CPA_US = 'CPA (US)';
+
+type DateKey ='originalDate' | 'cycleStart' | 'cycleEnd';
 const DATE_TITLE: Record<DateKey, string> = { originalDate: 'Original License Date', cycleStart: 'Cycle Start Date', cycleEnd: 'Cycle End Date' };
 
 /** A fresh license: reciprocal No (as on the web); AFSP renews every calendar year, so its cycle starts filled */
@@ -93,6 +96,7 @@ const LicenseSheet: React.FC<{ entry: LicenseEntry | null; value: SetupLicense |
               <div>
                 <LicenseField label={licenseNumberLabel(entry.code)} prefix={rule?.prefix} value={d.license} onChange={(license) => set({ license })} />
               </div>
+              {entry.code === CPA_US && <CpeIdField value={d.cpeId ?? ''} onChange={(cpeId) => set({ cpeId })} />}
               <McPickField label="Original License Date" required icon="calendar" value={formatDate(d.originalDate)} placeholder="mm/dd/yyyy" onOpen={() => setPicking('originalDate')} />
               <div className="grid grid-cols-2 gap-3">
                 <McPickField label="Cycle Start Date" required icon="calendar" value={formatDate(d.cycleStart)} placeholder="mm/dd/yyyy" onOpen={() => setPicking('cycleStart')} />
@@ -140,7 +144,12 @@ export const McLicenseDetails: React.FC<{
   onChange: (title: string, l: SetupLicense) => void;
 }> = ({ entries, licenses, onChange }) => {
   const [open, setOpen] = useState<LicenseEntry | null>(null);
-  const valueOf = (e: LicenseEntry) => licenses[e.title] ?? blankLicense(e.code);
+  // A CPA (US) license without its own CPE ID shows the one given on another CPA (US) license
+  const sharedCpeId = entries.map((e) => (e.code === CPA_US ? licenses[e.title]?.cpeId : undefined)).find(Boolean) ?? '';
+  const valueOf = (e: LicenseEntry): SetupLicense => {
+    const l = licenses[e.title] ?? blankLicense(e.code);
+    return e.code === CPA_US ? { ...l, cpeId: l.cpeId ?? sharedCpeId } : l;
+  };
   const done = entries.filter((e) => licenseProgress(e.code, valueOf(e)) === 100).length;
 
   return (
@@ -211,6 +220,9 @@ export const McLicenseDetails: React.FC<{
         onClose={() => setOpen(null)}
         onSave={(l) => {
           if (open) onChange(open.title, l);
+          // One CPE ID for all CPA licenses: saving it on one fills (or clears) it on every CPA (US) license
+          if (open?.code === CPA_US)
+            entries.filter((e) => e.code === CPA_US && e.title !== open.title).forEach((e) => onChange(e.title, { ...valueOf(e), cpeId: l.cpeId ?? '' }));
           setOpen(null);
         }}
       />

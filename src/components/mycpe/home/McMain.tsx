@@ -19,7 +19,7 @@ import { defaultPrefs, NotifPrefs } from '../profile/notificationData';
 import { McHelpTopics, McNewTicket, McSupportHome, McTicketList, McTicketThread } from '../support/McSupport';
 import { seedTickets, Ticket } from '../support/supportData';
 import { DEFAULT_DETAILS, McBasicDetails } from '../data/mycpeProfileData';
-import { McInsights } from '../insights/McInsights';
+import { InsightAccountGate, McInsights } from '../insights/McInsights';
 import { InsightPage } from '../insights/InsightViewers';
 import { FullArticle, InsightReader } from '../insights/InsightReader';
 import { InsightReels } from '../insights/InsightReels';
@@ -27,6 +27,9 @@ import { Insight, isArticle, SEED_SAVED, setInsightsOnScreen } from '../insights
 import { McAppHeader } from './McAppHeader';
 import { McAppTour } from './McAppTour';
 import { McLibraryCourses, McMyCourses } from './McMyCourses';
+import { McFreeCourses } from './McFreeCourses';
+import { BottomSheet } from '../../common/BottomSheet';
+import { McSheetHandle } from '../certificates/McFormControls';
 import { McCourseDetails } from './McCourseDetails';
 import { CourseInfo } from './courseInfo';
 import { MyFilters } from './myCourseFilters';
@@ -100,12 +103,27 @@ interface McMainProps {
   onViewChange?: (view: McView) => void;
   /** Real phone: prototype switches */
   switches?: React.ReactNode;
+  /** Guest: Create Account (from the subscribe card, Add Compliance and any course) */
+  onCreateAccount?: () => void;
+  /** Guest: Sign In from Profile */
+  onSignIn?: () => void;
 }
 
 /** Signed-in Non Subscriber: bottom tabs, Home, Profile and the screens they open */
-export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onSubscribed, onLogout, onAccountChange, initialPage, initialView, onViewChange, switches, plan = null }) => {
+export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onSubscribed, onLogout, onAccountChange, initialPage, initialView, onViewChange, switches, onCreateAccount, onSignIn, plan = null }) => {
   const subscriber = plan !== null;
-  const [tab, setTab] = useState<McTab>(initialView?.tab ?? 'Home');
+  const guest = Boolean(home.guest);
+  // A guest has Free Courses where an account has My Course
+  const [tab, setTab] = useState<McTab>(() => {
+    const t = initialView?.tab ?? 'Home';
+    return guest && t === 'My Courses' ? 'Free Courses' : !guest && t === 'Free Courses' ? 'My Courses' : t;
+  });
+  // Guest: Add Compliance asks to create an account first
+  const [askAccount, setAskAccount] = useState<{ title: string; text: string } | null>(null);
+  // Kept while the sheet slides away
+  const lastAsk = useRef(askAccount);
+  if (askAccount) lastAsk.current = askAccount;
+  const askBookmark = () => setAskAccount({ title: 'Create an account to bookmark', text: 'To bookmark, you first need to create an account.' });
   const [pages, setPages] = useState<McPageId[]>(() =>
     initialView ? keepable(initialView.pages) : initialPage === 'ai-upload'
       ? [{ kind: 'profile' }, { kind: 'certificates' }, { kind: 'ai-upload' }]
@@ -216,9 +234,10 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
 
   const push = (p: McPageId) => setPages((prev) => [...prev, p]);
   const back = () => setPages((prev) => prev.slice(0, -1));
-  const toggleBookmark = (id: string) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleBookmark = (id: string) => (guest ? askBookmark() : setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])));
   const openCourse = (course: CourseInfo) => push({ kind: 'course', course });
   const open = (title: string) => {
+    if (guest && title === 'Add Compliance') return setAskAccount({ title: 'Create an account to add compliance', text: 'To add compliance, you first need to create an account.' });
     if (title === 'Credit Certificates') push({ kind: 'certificates' });
     else if (title === 'Upload & Auto-Fill with AI') push({ kind: 'ai-upload' });
     else if (title === 'Add Certificate Manually') push({ kind: 'ai-upload', manual: true });
@@ -244,7 +263,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   const renderPage = (p: McPageId) => {
     switch (p.kind) {
       case 'profile':
-        return <McProfile account={account} photo={details.photo} qualifications={reports} onAddLicense={(id) => push({ kind: 'qualifications', edit: id })} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} onSubscribe={subscriber ? undefined : () => push({ kind: 'plans', plan: 'Silver' })} />;
+        return <McProfile account={account} photo={details.photo} qualifications={reports} onAddLicense={(id) => push({ kind: 'qualifications', edit: id })} onClose={back} onOpen={open} onLogout={onLogout} footer={switches} onSubscribe={subscriber ? undefined : () => push({ kind: 'plans', plan: 'Silver' })} guest={guest && onCreateAccount && onSignIn ? { onCreateAccount, onSignIn, onLocked: (label) => setAskAccount({ title: 'Create an account to continue', text: `To open ${label}, you first need to create an account.` }) } : undefined} />;
       case 'compliance':
         return (
           <McCompliance
@@ -358,6 +377,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
               });
               push({ kind: 'pending', title: 'Course Player' });
             }}
+            onCreateAccount={guest ? onCreateAccount : undefined}
             onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
             onOpenCourse={openCourse}
             onEditTopics={() => push({ kind: 'learning-prefs' })}
@@ -488,6 +508,8 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
   };
 
   return (
+    // Guest: bookmarking in News asks to create an account
+    <InsightAccountGate.Provider value={guest ? askBookmark : null}>
     <div ref={rootRef} className="relative flex-1 min-h-0 flex flex-col">
       <div className="flex-1 min-h-0 flex flex-col">
         {tab === 'Home' ? (
@@ -495,27 +517,35 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             firstName={account.firstName}
             home={subscriber ? { ...home, subscribeCardDismissed: true } : home}
             bookmarks={bookmarks}
-            onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
+            onBookmark={toggleBookmark}
             onHomeChange={onHomeChange}
             onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
             onOpenProfile={() => push({ kind: 'profile' })}
             floatingSpace={!subscriber}
             topics={topics}
+            onCreateAccount={onCreateAccount}
             onOpen={open}
             onOpenCourse={openCourse}
           />
-        ) : tab === 'Library' || tab === 'Insights' ? null : (
+        ) : tab === 'Library' || tab === 'Insights' ? null : tab === 'Free Courses' ? (
+          <McFreeCourses
+            header={<McAppHeader guest={guest} complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+            bookmarks={bookmarks}
+            onBookmark={toggleBookmark}
+            onOpenCourse={openCourse}
+          />
+        ) : (
           // My Course: same app header as the other tabs
           <>
             <McMyCourses
               key={librarySession.n}
-              header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+              header={<McAppHeader guest={guest} complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
               filters={myCourseFilters}
               onFilters={setMyCourseFilters}
               qualifications={reports.map((r) => splitTitle(r.title).code)}
               newAccount={Boolean(home.newAccount)}
               bookmarks={bookmarks}
-              onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
+              onBookmark={toggleBookmark}
               onBrowse={() => setTab('Library')}
               onOpenCourse={openCourse}
               onOpen={open}
@@ -526,12 +556,12 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           <div className={tab === 'Library' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <McLibraryCourses
               key={librarySession.n}
-              header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+              header={<McAppHeader guest={guest} complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
               filters={libraryFilters}
               onFilters={setLibraryFilters}
               qualifications={reports.map((r) => splitTitle(r.title).code)}
               bookmarks={bookmarks}
-              onBookmark={(id) => setBookmarks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
+              onBookmark={toggleBookmark}
               onOpen={open}
               onOpenCourse={openCourse}
             />
@@ -540,7 +570,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
         {(insightsSeen || tab === 'Insights') && (
           <div className={tab === 'Insights' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
             <McInsights
-              header={<McAppHeader complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
+              header={<McAppHeader guest={guest} complianceAdded={home.complianceAdded} unread={3} onOpen={open} onOpenProfile={() => push({ kind: 'profile' })} />}
               active={tab === 'Insights' && !pages.length}
               saved={insightSaved}
               setSaved={setInsightSaved}
@@ -571,7 +601,7 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           </span>
         </button>
       )}
-      <McBottomNav active={tab} surface={tab === 'Insights' ? '#F7F7FB' : '#F2F4F7'} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} />
+      <McBottomNav active={tab} surface={tab === 'Insights' ? '#F7F7FB' : '#F2F4F7'} onChange={(t) => (t === 'Plan' ? push({ kind: 'plans' }) : setTab(t))} onAskAi={subscriber ? () => push({ kind: 'assistant' }) : undefined} guest={guest} />
 
       {/* Take App Tour: on Home, over everything */}
       {touring && !pages.length && (
@@ -602,6 +632,35 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
           onClose={() => setCelebrate(null)}
         />
       )}
+
+      {/* Guest: Add Compliance, bookmarks and the profile's own pages need an account */}
+      <BottomSheet isOpen={askAccount !== null} onClose={() => setAskAccount(null)} className="font-mc text-mc-ink">
+        <McSheetHandle />
+        <div className="px-4 pt-3 pb-6">
+          <h2 className="text-lg leading-7 font-semibold text-mc-ink">{lastAsk.current?.title}</h2>
+          <p className="mt-1 text-sm leading-[22px] text-mc-text">{lastAsk.current?.text}</p>
+          <div className="mt-5 flex gap-3">
+            <button
+              type="button"
+              onClick={() => setAskAccount(null)}
+              className="flex-1 h-12 rounded-xl border border-mc-line-strong text-base font-semibold text-mc-ink-2 cursor-pointer active:bg-mc-page"
+            >
+              Maybe Later
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAskAccount(null);
+                onCreateAccount?.();
+              }}
+              className="flex-1 h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed"
+            >
+              Create Account
+            </button>
+          </div>
+        </div>
+      </BottomSheet>
     </div>
+    </InsightAccountGate.Provider>
   );
 };

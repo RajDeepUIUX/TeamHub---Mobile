@@ -34,6 +34,8 @@ interface McHomeProps {
   onOpen: (title: string) => void;
   /** A course card: its details screen */
   onOpenCourse: (c: CourseInfo) => void;
+  /** Guest: Create New Account on the subscribe card */
+  onCreateAccount?: () => void;
 }
 
 const SeeAll: React.FC<{ onClick: () => void }> = ({ onClick }) => (
@@ -50,7 +52,7 @@ const CATEGORIES = [
 ];
 
 
-export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, onOpenCourse, floatingSpace, topics }) => {
+export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBookmark, onHomeChange, onSubscribe, onOpenProfile, onOpen, onOpenCourse, floatingSpace, topics, onCreateAccount }) => {
   const asking = home.personalization === 'ask';
 
   const section = (title: string, courses: McCourse[], opts: { seeAll?: boolean; before?: React.ReactNode; action?: React.ReactNode; last?: boolean } = {}) => (
@@ -61,7 +63,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
         {opts.seeAll !== false && <SeeAll onClick={() => onOpen(title)} />}
       </div>
       {opts.before}
-      <McRow className="mt-6 px-4 gap-4 items-stretch">
+      <McRow className="mt-4 py-2 -mb-2 px-4 gap-4 items-stretch">
         {courses.map((c) => (
           <McCourseCard key={c.id} course={c} bookmarked={bookmarks.includes(c.id)} onBookmark={() => onBookmark(c.id)} onOpen={() => onOpenCourse(courseInfoOf(c))} />
         ))}
@@ -71,7 +73,7 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-white">
-      <McAppHeader complianceAdded={home.complianceAdded} bordered={!asking} unread={3} onOpen={onOpen} onOpenProfile={onOpenProfile} />
+      <McAppHeader guest={home.guest} complianceAdded={home.complianceAdded} bordered={!asking} unread={3} onOpen={onOpen} onOpenProfile={onOpenProfile} />
 
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#F9FAFB]">
         {asking ? (
@@ -106,7 +108,11 @@ export const McHome: React.FC<McHomeProps> = ({ firstName, home, bookmarks, onBo
         ) : (
           !home.subscribeCardDismissed && (
             <div className="px-4 pt-4 pb-2 bg-mc-page">
-              <McSubscribeCard onSubscribe={onSubscribe} onLater={() => onHomeChange({ subscribeCardDismissed: true })} />
+              {home.guest ? (
+                <McSubscribeCard onSubscribe={onSubscribe} onLater={onCreateAccount} laterLabel="Create New Account" />
+              ) : (
+                <McSubscribeCard onSubscribe={onSubscribe} onLater={() => onHomeChange({ subscribeCardDismissed: true })} />
+              )}
             </div>
           )
         )}

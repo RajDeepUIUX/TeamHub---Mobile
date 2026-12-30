@@ -6,6 +6,7 @@ import { McPageHeader, McRow } from '../common/McPage';
 import { McSuccessPopup } from '../common/McSuccessPopup';
 import { McTabBar } from '../common/McTabBar';
 import { MYCPE_PLANS } from '../data/mycpeAuthData';
+import { FREE_COURSES } from '../data/mycpeHomeData';
 import { CourseInfo, courseInfoOf } from './courseInfo';
 import { McToast, McToastData } from '../profile/CertificateSheets';
 import { CATALOG, CourseCard } from './McLibrary';
@@ -93,7 +94,8 @@ const RECOMMEND_TOPICS = ['Business Management', 'Accounting', 'Taxes', 'Cyberse
 
 /** Courses mapped to more qualifications than the catalogue lists (demo) */
 const QUALS_OF: Record<string, string[]> = {
-  'payroll-obbb': ['CPA (US)', 'EA', 'CFP (US)', 'CMA', 'AFSP', 'CRTP'],
+  'payroll-obbb': ['CPA (US)', 'EA', 'AFSP', 'SHRM - CP', 'CRTP'],
+  'form-1099': ['CPA (US)', 'EA', 'AFSP', 'SHRM - CP', 'CRTP'],
 };
 const GAP = 8;
 
@@ -667,14 +669,16 @@ export const McCourseDetails: React.FC<{
   onOpenCourse: (c: CourseInfo) => void;
   onEditTopics: () => void;
   onSeeAll: () => void;
-}> = ({ course, progress, subscriber, bookmarks, onBookmark, onBack, onRegister, onWatch, onSubscribe, onOpenCourse, onEditTopics, onSeeAll }) => {
+  /** Guest: every course asks to create an account first */
+  onCreateAccount?: () => void;
+}> = ({ course, progress, subscriber, bookmarks, onBookmark, onBack, onRegister, onWatch, onSubscribe, onOpenCourse, onEditTopics, onSeeAll, onCreateAccount }) => {
   const [tab, setTab] = useState('course');
   const [starting, setStarting] = useState(false);
   const [congrats, setCongrats] = useState(false);
   const [bio, setBio] = useState(false);
   const [expiryOpen, setExpiryOpen] = useState(false);
   const quals = QUALS_OF[course.id] ?? course.qualifications ?? [];
-  const expiries = useMemo(() => expiriesOf(course.id), [course.id]);
+  const expiries = useMemo(() => (onCreateAccount ? null : expiriesOf(course.id)), [course.id, onCreateAccount]);
   const [toast, setToast] = useState<McToastData | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const tabsTop = useRef<HTMLDivElement>(null);
@@ -727,7 +731,11 @@ export const McCourseDetails: React.FC<{
   };
 
   const silver = MYCPE_PLANS.find((p) => p.id === 'Silver')?.price ?? '$199';
-  const cta = !subscriber ? (
+  const cta = onCreateAccount ? (
+    <button type="button" onClick={onCreateAccount} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
+      {FREE_COURSES.some((f) => f.id === course.id) ? 'Create Account to Access Free Course' : 'Create Account to Access This Course'}
+    </button>
+  ) : !subscriber ? (
     // Not subscribed: the course is the same, the button opens the plans
     <button type="button" onClick={onSubscribe} className="w-full h-12 rounded-xl bg-mc-primary text-white text-base font-semibold cursor-pointer active:bg-mc-primary-pressed">
       Subscribe @ {silver}/yr

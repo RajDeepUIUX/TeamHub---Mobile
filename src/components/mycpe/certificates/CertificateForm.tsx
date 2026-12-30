@@ -259,7 +259,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
           <h3 className="mb-2 text-[14px] leading-5 font-semibold text-mc-ink">Qualification &amp; Credits</h3>
           <QualificationCredits
             allocations={c.allocations}
-            multipleFields={false}
+            multipleFields
             errors={errors}
             onChange={(a) => onChange({ ...c, allocations: c.allocations.map((x) => (x.id === a.id ? a : x)) })}
             onChangeAll={(allocations) => onChange({ ...c, allocations })}

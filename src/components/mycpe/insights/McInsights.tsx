@@ -1,5 +1,7 @@
 import React, {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -63,6 +65,9 @@ const keyOf = (cat: InsightCategory, sub: string) => `${cat}|${sub}`;
 const skeletonKind = (view: InsightView, sub: string): SkeletonKind => (view === "list" ? "list" : sub === "Shorts" ? "short" : "wide");
 const PULL_TO_REFRESH = 64;
 
+/** Guest: set while there's no account, so bookmarking asks to create one instead */
+export const InsightAccountGate = createContext<(() => void) | null>(null);
+
 /** Saved items, and saving / removing them with undo; shared by the feed and the content pages */
 export const useInsightBookmarks = (
   saved: string[],
@@ -73,11 +78,15 @@ export const useInsightBookmarks = (
 ) => {
   const view = useRef(onView);
   view.current = onView;
+  const ask = useContext(InsightAccountGate);
+  const gate = useRef(ask);
+  gate.current = ask;
   const seq = useRef(0);
   const savedRef = useRef(saved);
   savedRef.current = saved;
   return useCallback(
     async function toggle(item: Insight, restoreAt?: number) {
+      if (gate.current) return gate.current();
       const was = savedRef.current;
       const removing = was.includes(item.id);
       const at = was.indexOf(item.id);

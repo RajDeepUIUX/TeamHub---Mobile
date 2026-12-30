@@ -21,7 +21,7 @@ export const McCourseCard: React.FC<{
   const Icon = TYPE_ICON[c.type];
   const inProgress = c.progress !== undefined;
   return (
-    <article className={`relative w-[196px] shrink-0 rounded-xl bg-white overflow-hidden flex flex-col ${inProgress ? 'shadow-[inset_0_0_0_1px_#EAECF0]' : ''}`}>
+    <article className={`relative w-[196px] shrink-0 rounded-xl bg-white overflow-hidden flex flex-col ${inProgress ? 'shadow-[inset_0_0_0_1px_#EAECF0,0_2px_8px_rgba(16,24,40,0.08)]' : 'shadow-[0_2px_8px_rgba(16,24,40,0.08)]'}`}>
       <button type="button" onClick={onOpen} className="flex-1 flex flex-col text-left cursor-pointer" aria-label={c.title}>
         <img src={c.image} alt="" className="block w-full h-28 object-cover" draggable={false} />
         <span className={`block w-full ${inProgress ? 'px-2 pb-4' : 'px-3 pb-[15px]'}`}>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Bell, Plus } from "lucide-react";
+import { Bell, Plus, UserRound } from "lucide-react";
 import { COMPLIANCE_PERCENT, MYCPE_AVATAR } from "../data/mycpeHomeData";
 
 const ComplianceRing: React.FC = () => {
@@ -46,7 +46,10 @@ export const McAppHeader: React.FC<{
   unread?: number;
   onOpen: (title: string) => void;
   onOpenProfile: () => void;
+  /** No account yet: a plain person icon instead of a photo */
+  guest?: boolean;
 }> = ({
+  guest = false,
   complianceAdded,
   bordered = true,
   unread = 0,
@@ -113,12 +116,18 @@ export const McAppHeader: React.FC<{
         className="w-[46px] h-[46px] rounded-full border-2 border-mc-line overflow-hidden cursor-pointer"
         aria-label="Profile"
       >
-        <img
-          src={MYCPE_AVATAR}
-          alt=""
-          className="w-full h-full object-cover"
-          draggable={false}
-        />
+        {guest ? (
+          <span className="w-full h-full bg-mc-primary-tint text-mc-primary flex items-center justify-center">
+            <UserRound className="w-[22px] h-[22px] stroke-[1.6]" aria-hidden="true" />
+          </span>
+        ) : (
+          <img
+            src={MYCPE_AVATAR}
+            alt=""
+            className="w-full h-full object-cover"
+            draggable={false}
+          />
+        )}
       </button>
     </div>
   </header>

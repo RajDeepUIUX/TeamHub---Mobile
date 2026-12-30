@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 
 /** App tour: a spotlight that glides from one part of Home to the next, with a card pointing at it */
@@ -42,6 +42,8 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  // A 100px square: how many screen pixels one of the app's pixels takes (the studio zooms the phone)
+  const probe = useRef<HTMLDivElement>(null);
   const step = steps[i];
 
   const measure = useCallback(() => {
@@ -50,8 +52,18 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
     if (!host || !el) return;
     const h = host.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    setBox({ w: h.width, h: h.height });
-    setRect({ top: r.top - h.top - PAD, left: Math.max(4, r.left - h.left - PAD), width: Math.min(h.width - 8, r.width + PAD * 2), height: r.height + PAD * 2 });
+    // The studio shows the phone zoomed: screen pixels back to the app's own
+    const p = probe.current?.getBoundingClientRect();
+    const sx = p?.width ? p.width / 100 : 1;
+    const sy = p?.height ? p.height / 100 : 1;
+    const w = h.width / sx;
+    const hh = h.height / sy;
+    const top = (r.top - h.top) / sy;
+    const left = (r.left - h.left) / sx;
+    const width = r.width / sx;
+    const height = r.height / sy;
+    setBox({ w, h: hh });
+    setRect({ top: top - PAD, left: Math.max(4, left - PAD), width: Math.min(w - 8, width + PAD * 2), height: height + PAD * 2 });
   }, [root, step?.target]);
 
   // Bring the step into view, then light it up
@@ -89,6 +101,7 @@ export const McAppTour: React.FC<{ root: React.RefObject<HTMLElement | null>; on
 
   return (
     <div className="absolute inset-0 z-[60] animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div ref={probe} className="absolute left-0 top-0 w-[100px] h-[100px] invisible pointer-events-none" aria-hidden="true" />
       {/* Taps on the dimmed area don't reach the app */}
       <div className="absolute inset-0" onClick={(e) => e.stopPropagation()} />
       {rect && (

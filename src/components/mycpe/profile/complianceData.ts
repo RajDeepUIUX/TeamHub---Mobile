@@ -272,6 +272,8 @@ export interface SetupLicense {
   cycleStart: string;
   cycleEnd: string;
   answers: Partial<Record<QuestionKey, string>>;
+  /** CPA (US) only, optional: the NASBA CPE ID without "CPE-"; one for all CPA licenses */
+  cpeId?: string;
 }
 
 /** Profile setup's licenses: "Alabama - CPA (US)" per state, "Ontario - CPA Canada" per province, then the short code ("EA") */

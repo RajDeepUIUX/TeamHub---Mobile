@@ -13,7 +13,7 @@ import { McProfileSetup } from './auth/McProfileSetup';
 import { McSubscribe } from './subscription/McSubscribe';
 import { McMain, McView } from './home/McMain';
 import { McPending } from './common/McPage';
-import { DEFAULT_ACCOUNT, McAccount, McHomeState, NEW_HOME, RETURNING_HOME } from './data/mycpeHomeData';
+import { DEFAULT_ACCOUNT, GUEST_HOME, McAccount, McHomeState, NEW_HOME, RETURNING_HOME } from './data/mycpeHomeData';
 import { MyCpePlanId } from './data/mycpeAuthData';
 import { readSession, writeSession } from '../../utils/studioSession';
 
@@ -33,11 +33,16 @@ const initialStage = (): McStage =>
   initialPage() ? 'home' : (STAGES.find((x) => x === params().get('screen')) ?? (fromUrl() ? undefined : STAGES.find((x) => x === readSession<McStage>('mc.app.stage'))) ?? 'splash');
 /** Kept for a reload, unless a ?screen= link says where to open */
 const kept = <T,>(key: string): T | undefined => (fromUrl() ? undefined : readSession<T>(`mc.app.${key}`));
+/** A guest hasn't signed in: no name or email anywhere */
+const GUEST_ACCOUNT: McAccount = { firstName: '', lastName: '', email: '' };
+/** Which account a Home belongs to, and the Home each account starts on */
+const kindOf = (h: McHomeState): MyCpeAccountType => (h.guest ? 'Guest User' : h.newAccount ? 'New Sign Up' : 'Existing User');
+const homeFor = (t: MyCpeAccountType) => (t === 'Guest User' ? GUEST_HOME : t === 'New Sign Up' ? NEW_HOME : RETURNING_HOME);
 
 interface MyCpeAppProps {
   userType: MyCpeUserType;
   onUserTypeChange: (type: MyCpeUserType) => void;
-  /** New Sign Up / Existing User: switching it opens Home as that account */
+  /** Guest User / New Sign Up / Existing User: switching it opens Home as that account */
   accountType: MyCpeAccountType;
   onAccountTypeChange: (type: MyCpeAccountType) => void;
   /** Real phone: no studio toolbar, so its switches show in the app */
@@ -55,9 +60,8 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
   // A Subscriber's plan (the prototype's Subscriber switch starts on Silver)
   const [plan, setPlan] = useState<MyCpePlanId>(() => kept<MyCpePlanId>('plan') ?? 'Silver');
   const [home, setHome] = useState<McHomeState>(() => {
-    const isNew = accountType === 'New Sign Up';
     const saved = kept<McHomeState>('home');
-    return saved && saved.newAccount === isNew ? saved : isNew ? NEW_HOME : RETURNING_HOME;
+    return saved && kindOf(saved) === accountType ? saved : homeFor(accountType);
   });
   // Just signed up: Plans, then Complete your profile, before Home
   const [settingUp, setSettingUp] = useState<boolean>(() => kept<boolean>('settingUp') ?? false);
@@ -76,11 +80,10 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
     writeSession('mc.app.home', home);
   }, [stage, account, plan, home]);
 
-  // The New Sign Up / Existing User switch: straight to that account's Home, no sign-out and sign-in
+  // The Guest User / New Sign Up / Existing User switch: straight to that account's Home, no sign-out and sign-in
   useEffect(() => {
-    const isNew = accountType === 'New Sign Up';
-    if (isNew === home.newAccount) return;
-    setHome(isNew ? NEW_HOME : RETURNING_HOME);
+    if (kindOf(home) === accountType) return;
+    setHome(homeFor(accountType));
     setSettingUp(false);
     setStage('home');
     setMainKey((k) => k + 1);
@@ -120,7 +123,7 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
           </button>
         ))}
       </div>
-      <div role="radiogroup" aria-label="MyCPE account" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-mc-line">
+      <div role="radiogroup" aria-label="MyCPE account" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-mc-line">
         {MYCPE_ACCOUNT_TYPES.map((t) => (
           <button
             key={t}
@@ -143,7 +146,7 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
       case 'splash':
         return <McSplash onDone={() => setStage('onboarding')} />;
       case 'onboarding':
-        return <McOnboarding onGetStarted={() => setStage('signup')} onHaveAccount={() => setStage('signin')} />;
+        return <McOnboarding onGetStarted={() => setStage(accountType === 'Guest User' ? 'home' : 'signup')} onHaveAccount={() => setStage('signin')} />;
       case 'signin':
         return (
           <McSignIn
@@ -219,15 +222,17 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
         return (
           <McMain
             key={mainKey}
-            account={account}
+            account={home.guest ? GUEST_ACCOUNT : account}
             home={home}
-            plan={userType === 'Subscriber' ? plan : null}
+            plan={userType === 'Subscriber' && !home.guest ? plan : null}
             onHomeChange={(patch) => setHome((h) => ({ ...h, ...patch }))}
             onSubscribed={(p) => {
               setPlan(p);
               onUserTypeChange('Subscriber');
             }}
             onAccountChange={setAccount}
+            onCreateAccount={() => setStage('signup')}
+            onSignIn={() => setStage('signin')}
             onLogout={() => {
               view.current = undefined;
               writeSession('mc.app.view', undefined);
@@ -248,17 +253,19 @@ export const MyCpeApp: React.FC<MyCpeAppProps> = ({ userType, onUserTypeChange, 
   };
 
   const canGoBack = stage === 'forgot';
+  // A guest who tapped Create Account can go back to browsing
+  const guestSignup = stage === 'signup' && accountType === 'Guest User';
   return (
     <div className="relative flex-1 min-h-0 flex flex-col bg-white font-mc text-mc-ink select-none">
       {screen()}
 
-      {(canGoBack || (isPhone && ['onboarding', 'signin', 'signup'].includes(stage))) && (
+      {(canGoBack || guestSignup || (isPhone && ['onboarding', 'signin', 'signup'].includes(stage))) && (
         <button
           type="button"
-          onClick={() => (canGoBack ? setStage('signin') : onSwitchProduct(null))}
+          onClick={() => (guestSignup ? setStage('home') : canGoBack ? setStage('signin') : onSwitchProduct(null))}
           className="absolute left-2 z-10 w-10 h-10 flex items-center justify-center text-mc-ink-2 cursor-pointer"
           style={{ top: 'calc(var(--safe-top) + 6px)' }}
-          aria-label={canGoBack ? 'Back to Sign In' : 'Back to HRMS / MyCPE selection'}
+          aria-label={guestSignup ? 'Back' : canGoBack ? 'Back to Sign In' : 'Back to HRMS / MyCPE selection'}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>

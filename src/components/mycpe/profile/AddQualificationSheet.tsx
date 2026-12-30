@@ -259,6 +259,55 @@ export const LicenseField: React.FC<{
   );
 };
 
+/** CPA (US) only, optional: the NASBA CPE ID, with its fixed "CPE-" start; the info icon shows where to find it */
+export const CpeIdField: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
+  const box = useBox();
+  const floating = useFloating();
+  const [tip, setTip] = useState(false);
+  return (
+    <div>
+      {/* The CPE- start always fills the box, so the label sits on the border */}
+      <McLabeled label="CPE ID (optional)" floated>
+        {({ labelId }) => (
+          <div className={`${box()} py-2 flex items-center gap-2 focus-within:border-mc-primary ${floating ? "pl-[11px] pr-1" : "pl-2.5 pr-1"}`}>
+            <span className="h-8 px-2 shrink-0 rounded-lg bg-mc-primary-tint text-mc-indigo text-[13px] font-bold flex items-center" aria-label="Starts with CPE-">
+              CPE-
+            </span>
+            <input
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder="C1523621"
+              aria-labelledby={labelId}
+              className="flex-1 min-w-0 bg-transparent outline-hidden placeholder:text-[#98A2B3] select-text"
+            />
+            <button
+              type="button"
+              onClick={() => setTip((t) => !t)}
+              className="w-10 h-10 shrink-0 flex items-center justify-center text-mc-muted active:text-mc-primary cursor-pointer"
+              aria-label="About CPE ID"
+              aria-expanded={tip}
+            >
+              <Info className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </McLabeled>
+      {tip && (
+        <p role="status" className="mt-2 px-3 py-2 rounded-lg bg-[#101828] text-white text-xs leading-[18px] animate-in fade-in duration-150">
+          Your NASBA CPE ID, shown on your CPA license record in CPAverify.
+        </p>
+      )}
+      <p className="mt-1.5 text-xs leading-[18px] text-mc-muted">
+        Enter your CPE ID as shown on{" "}
+        <a href="https://cpaverify.org/" target="_blank" rel="noreferrer" className="font-semibold text-mc-primary underline underline-offset-2 active:text-mc-indigo">
+          CPAverify
+        </a>
+        , e.g. CPE-C7589. One CPE ID for all your CPA licenses.
+      </p>
+    </div>
+  );
+};
+
 /** One extra question, on its own card */
 export const QuestionCard: React.FC<{
   q: QuestionKey;
