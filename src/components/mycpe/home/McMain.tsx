@@ -519,7 +519,11 @@ export const McMain: React.FC<McMainProps> = ({ account, home, onHomeChange, onS
             bookmarks={bookmarks}
             onBookmark={toggleBookmark}
             onHomeChange={onHomeChange}
-            onSubscribe={() => push({ kind: 'plans', plan: 'Silver' })}
+            onSubscribe={() =>
+              guest
+                ? setAskAccount({ title: 'Create an account to subscribe', text: 'To subscribe, you first need to create an account.' })
+                : push({ kind: 'plans', plan: 'Silver' })
+            }
             onOpenProfile={() => push({ kind: 'profile' })}
             floatingSpace={!subscriber && !guest}
             topics={topics}
